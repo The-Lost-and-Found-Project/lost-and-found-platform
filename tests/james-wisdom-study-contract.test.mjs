@@ -20,7 +20,7 @@ test("James study publishing creates one canonical published study with facilita
   assert.match(src, /requireAdmin\(\)/);
   assert.match(src, /is_published:true/);
   assert.match(src, /JAMES_STUDY_LEADER_NOTES/);
-  assert.match(src, /James discussion study/);
+  assert.match(src, /Discussion-first pilot/);
 });
 
 test("former facilitator URL redirects into the canonical study presentation", () => {
