@@ -18,6 +18,7 @@ type CalendarItem = {
   ministry: string;
   category: string;
   role: string | null;
+  context: string | null;
   href: string;
   kind: "content" | "session";
   assignedToMe: boolean;
@@ -126,11 +127,12 @@ function itemDateKey(item: CalendarItem) { return dateKey(new Date(item.startsAt
 function ministryName(slug: string) { return ministryPortals.find((ministry) => ministry.slug === slug)?.title ?? "L&F"; }
 
 function ItemLink({ item }: { item: CalendarItem }) {
-  const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone }).format(new Date(item.startsAt));
+  const formatTime = (value: string) => new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone }).format(new Date(value));
+  const time = item.endsAt ? `${formatTime(item.startsAt)}–${formatTime(item.endsAt)}` : formatTime(item.startsAt);
   return (
     <Link href={item.href} className="block min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-left hover:border-indigo-300 hover:bg-indigo-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600">
       <span className="block truncate text-xs font-black text-slate-900">{time} · {item.title}</span>
-      <span className="mt-0.5 block truncate text-[11px] text-slate-500">{ministryName(item.ministry)} · {item.category.replaceAll("_", " ")} · {item.role ?? "No role assigned"}</span>
+      <span className="mt-0.5 block truncate text-[11px] text-slate-500">{ministryName(item.ministry)}{item.context ? ` · ${item.context}` : ""} · {item.category.replaceAll("_", " ")} · {item.role ?? "No role assigned"}</span>
       <span className="mt-0.5 block truncate text-[10px] font-semibold text-slate-400">{item.status}</span>
     </Link>
   );
@@ -213,6 +215,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
       ministry: item.ministry_slug,
       category: item.content_type,
       role: userRole(item.created_by),
+      context: null,
       href: "/admin/ministries",
       kind: "content" as const,
       assignedToMe: item.created_by === user.id,
@@ -227,13 +230,12 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
       ministry: session.ministry_slug,
       category: "study_session",
       role: userRole(session.facilitator_user_id),
+      context: session.group_id ? groups.get(session.group_id) ?? null : null,
       href: "/admin/studies#sessions",
       kind: "session" as const,
       assignedToMe: session.facilitator_user_id === user.id || participants.get(session.id)?.has(user.id) === true,
       unassigned: !session.facilitator_user_id,
       status: session.status,
-      groupName: session.group_id ? groups.get(session.group_id) : null,
-      facilitatorName: session.facilitator_user_id ? people.get(session.facilitator_user_id)?.full_name || people.get(session.facilitator_user_id)?.email : null,
     })),
   ].filter((item) => filters.role === "all" || item.role === filters.role)
     .filter((item) => filters.scope !== "personal" || item.assignedToMe)
@@ -320,7 +322,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
         </> : filters.view === "year" ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{months.map((month) => {
           const title = new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" }).format(new Date(`${month}T12:00:00Z`));
           const monthKey = month.slice(0, 7);
-          const monthItems = items.filter((item) => item.startsAt.slice(0, 7) === monthKey || itemDateKey(item).slice(0, 7) === monthKey);
+          const monthItems = items.filter((item) => itemDateKey(item).slice(0, 7) === monthKey);
           return <Link key={month} href={makeHref(filters, { view: "month", date: month })} className="rounded-2xl border border-slate-200 bg-white p-4 hover:border-indigo-300 hover:bg-indigo-50"><span className="font-black text-slate-950">{title}</span><span className="mt-1 block text-sm text-slate-600">{monthItems.length} scheduled item{monthItems.length === 1 ? "" : "s"}</span></Link>;
         })}</div> : <div className="space-y-2">{rangeDays.map((day) => {
           const dayItems = itemsByDay.get(day) ?? [];
