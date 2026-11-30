@@ -48,10 +48,10 @@ function chooseRecommendation(need: Need, style: Style, pace: Pace): Recommendat
   }
 
   if (need === "grow") {
-    if (style === "quiet") return { eyebrow: "Scripture", title: "Start with Scripture and a focused study", copy: "Begin with a study, devotional, or memory rhythm you can work through privately. When you are ready to go deeper, Emmaus is one step away.", href: "/discover", cta: "Open Discover", secondaryHref: "/auth/emmaus?next=/study", secondaryCta: "Go deeper in Emmaus" };
-    if (style === "guided") return { eyebrow: "My Path", title: "Use My Path as your guide", copy: "My Path brings studies, devotions, memory verses, Learning Lab activity, ministry involvement, and relevant next steps together so you do not have to figure out everything at once.", href: "/dashboard", cta: "Open My Path", secondaryHref: "/discover", secondaryCta: "Explore Discover" };
+    if (style === "quiet") return { eyebrow: "Scripture", title: "Start with Scripture and a focused study", copy: "Begin with a study, devotional, or memory rhythm you can work through privately. When you are ready to go deeper, Emmaus is one step away.", href: "/discover", cta: "Find a study or resource", secondaryHref: "/auth/emmaus?next=/study", secondaryCta: "Go deeper in Emmaus" };
+    if (style === "guided") return { eyebrow: "My Path", title: "Use My Path as your guide", copy: "My Path brings studies, devotions, memory verses, Learning Lab activity, ministry involvement, and relevant next steps together so you do not have to figure out everything at once.", href: "/dashboard", cta: "Open My Path", secondaryHref: "/discover", secondaryCta: "Browse all places" };
     if (style === "group") return { eyebrow: "Ministry", title: "Grow in a ministry space", copy: "Choose a ministry environment where Scripture, conversation, and shared practice can reinforce each other over time.", href: "/ministries", cta: "Explore Ministries", secondaryHref: "/community", secondaryCta: "Visit Community" };
-    return { eyebrow: "Learning Lab", title: "Learn by doing", copy: "Use Bible learning, memory practice, and short study experiences to move from play to understanding and application.", href: "/learn", cta: "Open Learning Lab", secondaryHref: "/discover", secondaryCta: "Browse Discover" };
+    return { eyebrow: "Learning Lab", title: "Learn by doing", copy: "Use Bible learning, memory practice, and short study experiences to move from play to understanding and application.", href: "/learn", cta: "Open Learning Lab", secondaryHref: "/discover", secondaryCta: "Browse all places" };
   }
 
   if (need === "connect") {
@@ -65,8 +65,8 @@ function chooseRecommendation(need: Need, style: Style, pace: Pace): Recommendat
   }
 
   if (style === "group") return { eyebrow: "Connection", title: "Start with people, not a program", copy: "Visit the ministry directory and choose the space that feels closest to the kind of community you need right now.", href: "/ministries", cta: "Explore Ministries", secondaryHref: "/community", secondaryCta: "Open Community" };
-  if (style === "quiet") return { eyebrow: "Discover", title: "Start with one useful resource", copy: "Choose a study, devotional, Bible-learning activity, or guided collection. You can move deeper when you are ready.", href: "/discover", cta: "Open Discover", secondaryHref: "/dashboard", secondaryCta: "See My Path" };
-  return { eyebrow: "My Path", title: "Let My Path narrow the next step", copy: "You do not need a perfect plan. Start with the next faithful action already available to you and let your path become clearer through participation.", href: "/dashboard", cta: "Open My Path", secondaryHref: "/discover", secondaryCta: "Explore Discover" };
+  if (style === "quiet") return { eyebrow: "Find", title: "Start with one useful resource", copy: "Choose a study, devotional, Bible-learning activity, or guided collection. You can move deeper when you are ready.", href: "/discover", cta: "Find a study or resource", secondaryHref: "/dashboard", secondaryCta: "See My Path" };
+  return { eyebrow: "My Path", title: "Let My Path narrow the next step", copy: "You do not need a perfect plan. Start with the next faithful action already available to you and let your path become clearer through participation.", href: "/dashboard", cta: "Open My Path", secondaryHref: "/discover", secondaryCta: "Browse all places" };
 }
 
 export default function MinistryCompassClient() {
