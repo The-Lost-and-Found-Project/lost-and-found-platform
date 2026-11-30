@@ -3,6 +3,7 @@
 import { FormEvent,useRef,useState } from "react";
 import { useRouter } from "next/navigation";
 import { createStudy } from "@/app/admin/studies/actions";
+import { STUDY_FORMATS } from "@/lib/studies/study-format";
 
 type Ministry={slug:string;title:string};
 type Tool={type:string;priority:string;title:string;prompt:string;scripture:string;choices:string;answer:string;facilitator_note:string};
@@ -23,6 +24,7 @@ export default function StudyBuilderForm({ministries}:{ministries:Ministry[]}){
  return <form ref={formRef} noValidate onSubmit={submit} className="lfp-card mt-6 grid gap-5 p-6 sm:grid-cols-2">
   <label className="text-sm font-bold">Title <span className="text-rose-700">Required</span><input name="title" required className="mt-1 w-full rounded-xl border p-3"/></label>
   <label className="text-sm font-bold">Subtitle<input name="subtitle" className="mt-1 w-full rounded-xl border p-3"/></label>
+  <label className="text-sm font-bold">Study format <span className="text-rose-700">Required</span><select name="study_format" required defaultValue="" className="mt-1 w-full rounded-xl border p-3"><option value="" disabled>Choose a format</option>{STUDY_FORMATS.map(format=><option key={format.value} value={format.value}>{format.label}</option>)}</select></label>
   <label className="text-sm font-bold">Ministry<select name="ministry_slug" className="mt-1 w-full rounded-xl border p-3"><option value="">L&F General</option>{ministries.map(m=><option key={m.slug} value={m.slug}>{m.title}</option>)}</select></label>
   <label className="text-sm font-bold">Scripture references, one per line<textarea name="scripture_refs" rows={3} className="mt-1 w-full rounded-xl border p-3"/></label>
   <label className="text-sm font-bold sm:col-span-2">Description<textarea name="description" rows={3} className="mt-1 w-full rounded-xl border p-3"/></label>
