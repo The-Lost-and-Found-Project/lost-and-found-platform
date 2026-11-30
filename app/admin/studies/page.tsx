@@ -9,6 +9,7 @@ import {
   publishJamesStudy,
   releaseDailyPath,
   toggleStudy,
+  updateStudyFormat,
 } from "./actions";
 import { ministryPortals } from "@/lib/ministry-hub";
 import {
@@ -19,6 +20,7 @@ import LiveStudySessionForm from "@/components/LiveStudySessionForm";
 import StudyBuilderForm from "@/components/StudyBuilderForm";
 import StudyDeleteButton from "@/components/StudyDeleteButton";
 import { getEffectiveRole, canManageStudies } from "@/lib/effective-role";
+import { getStudyFormatLabel, STUDY_FORMATS } from "@/lib/studies/study-format";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -66,7 +68,7 @@ export default async function StudyPublishingPage({
     { data: supervision },
   ] = await Promise.all([
     db.from("bible_studies")
-      .select("id,title,subtitle,ministry_slug,is_published,created_at,devotional_cards")
+      .select("id,title,subtitle,study_format,ministry_slug,is_published,created_at,devotional_cards")
       .order("created_at", { ascending: false }),
     db.from("profiles")
       .select("id,full_name,email,is_active,role")
@@ -164,7 +166,7 @@ export default async function StudyPublishingPage({
               {isAdmin ? "Study Publishing" : role === "supervisor" ? "Supervisor Study Workspace" : "Facilitator Workspace"}
             </h1>
             <p className="mt-3 max-w-3xl text-slate-600">
-              Studies, groups, and live gatherings are managed here. L&amp;F Live is the live video room; Google Meet is available as a fallback.
+              Publish reusable studies here. Schedule and conduct live video discussions with a saved group.
             </p>
           </div>
           {isAdmin && (
@@ -175,10 +177,10 @@ export default async function StudyPublishingPage({
         </div>
 
         <section id="schedule" className="mt-10 scroll-mt-6 rounded-3xl border border-indigo-100 bg-indigo-50/50 p-5 sm:p-7">
-          <p className="lfp-eyebrow">Live Studies</p>
+          <p className="lfp-eyebrow">Schedule</p>
           <h2 className="mt-2 text-3xl font-black">Schedule a gathering</h2>
           <p className="mt-2 max-w-2xl text-slate-600">
-            Choose a published study and active group. The selected group supplies its facilitator and participant roster.
+            Choose a published Live video discussion study and active group. The group supplies its facilitator and participant roster.
           </p>
 
           <section id="james-study" className="mb-7 mt-6 scroll-mt-6 rounded-2xl border border-[#d9dfd3] bg-[#f4f6f1] p-5 sm:p-6">
@@ -241,6 +243,7 @@ export default async function StudyPublishingPage({
                         </p>
                         <h4 className="mt-1 text-lg font-black">{study?.title || "Bible Study"}</h4>
                         {study?.subtitle && <p className="mt-1 text-sm font-semibold text-[#536449]">{study.subtitle}</p>}
+                        <p className="mt-2 text-xs font-black uppercase tracking-wide text-slate-500">{getStudyFormatLabel(study?.study_format) ?? "Format not set"}</p>
                         <p className="mt-1 text-sm font-bold text-slate-600">
                           {formatSessionTime(session.scheduled_start)} ET{session.scheduled_end ? ` – ${formatSessionTime(session.scheduled_end)} ET` : ""}
                         </p>
@@ -318,13 +321,23 @@ export default async function StudyPublishingPage({
                       <h3 className="font-black">{study.title}</h3>
                       <p className="text-sm text-slate-500">{study.ministry_slug || "L&F General"} · {study.is_published ? "Published" : "Draft"}</p>
                       {study.subtitle && <p className="mt-1 text-xs font-bold text-[#536449]">{study.subtitle}</p>}
+                      <p className="mt-2 text-xs font-black uppercase tracking-wide text-slate-500">{getStudyFormatLabel(study.study_format) ?? "Format needs review"}</p>
+                      <form action={updateStudyFormat} className="mt-2 flex flex-wrap items-center gap-2">
+                        <input type="hidden" name="study_id" value={study.id} />
+                        <label htmlFor={`format-${study.id}`} className="sr-only">Study format for {study.title}</label>
+                        <select id={`format-${study.id}`} name="study_format" defaultValue={study.study_format ?? ""} className="min-h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold">
+                          <option value="" disabled>Choose study format</option>
+                          {STUDY_FORMATS.map((format) => <option key={format.value} value={format.value}>{format.label}</option>)}
+                        </select>
+                        <button className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-700">Save format</button>
+                      </form>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {study.is_published && (
                         <>
                           <Link href={`/studies/${study.id}/present`} target="_blank" className="rounded-xl bg-slate-950 px-3 py-2 text-sm font-bold text-white">Present</Link>
                           <Link href={`/studies/${study.id}`} className="rounded-xl border px-3 py-2 text-sm font-bold">View</Link>
-                          <Link href={`/admin/studies?study_id=${study.id}#schedule`} className="rounded-xl border border-[#536449] px-3 py-2 text-sm font-bold text-[#536449]">Schedule</Link>
+                          {study.study_format === "live_video_discussion" && <Link href={`/admin/studies?study_id=${study.id}#schedule`} className="rounded-xl border border-[#536449] px-3 py-2 text-sm font-bold text-[#536449]">Schedule</Link>}
                         </>
                       )}
                       <form action={toggleStudy}>
