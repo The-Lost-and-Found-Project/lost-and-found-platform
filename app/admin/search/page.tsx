@@ -135,9 +135,9 @@ export default async function AdminSearchPage({
     const sessionQueries: any[] = [];
     const studyIds = [...studyMap.keys()];
     const groupIds = groups.map((group) => group.id);
-    if (studyIds.length) sessionQueries.push(db.from("study_sessions").select("id,bible_study_id,group_id,scheduled_start,status").in("bible_study_id", studyIds).limit(8));
-    if (groupIds.length) sessionQueries.push(db.from("study_sessions").select("id,bible_study_id,group_id,scheduled_start,status").in("group_id", groupIds).limit(8));
-    if (isUuid(query)) sessionQueries.push(db.from("study_sessions").select("id,bible_study_id,group_id,scheduled_start,status").eq("id", query).limit(1));
+    if (studyIds.length) sessionQueries.push(db.from("study_sessions").select("id,bible_study_id,group_id,scheduled_start,status").in("bible_study_id", studyIds).in("status", ["scheduled", "live", "completed"]).order("scheduled_start", { ascending: false }).limit(8));
+    if (groupIds.length) sessionQueries.push(db.from("study_sessions").select("id,bible_study_id,group_id,scheduled_start,status").in("group_id", groupIds).in("status", ["scheduled", "live", "completed"]).order("scheduled_start", { ascending: false }).limit(8));
+    if (isUuid(query)) sessionQueries.push(db.from("study_sessions").select("id,bible_study_id,group_id,scheduled_start,status").eq("id", query).in("status", ["scheduled", "live", "completed"]).limit(1));
     const sessionLookups = await Promise.all(sessionQueries);
     partialResults = partialResults || sessionLookups.some((item) => item.error);
     const sessions = new Map<string, any>();
