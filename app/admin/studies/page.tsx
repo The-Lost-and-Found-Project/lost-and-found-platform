@@ -251,7 +251,12 @@ export default async function StudyPublishingPage({
                       <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-black uppercase text-slate-600">{session.status}</span>
                     </div>
                     <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
-                      <Link href={`/live/${session.id}`} className="lfp-button bg-gradient-to-r from-indigo-700 to-violet-700 text-white">Start gathering · L&amp;F Live</Link>
+                      {session.status === "scheduled" && (
+                        <Link href={`/live/${session.id}`} className="lfp-button bg-gradient-to-r from-indigo-700 to-violet-700 text-white">Start gathering · L&amp;F Live</Link>
+                      )}
+                      {session.status === "live" && (
+                        <Link href={`/live/${session.id}`} className="lfp-button bg-gradient-to-r from-indigo-700 to-violet-700 text-white">Open live gathering</Link>
+                      )}
                       {session.google_meeting_uri ? (
                         <a href={session.google_meeting_uri} target="_blank" rel="noreferrer" className="lfp-button border bg-white text-slate-950">Google Meet fallback</a>
                       ) : (
@@ -263,25 +268,27 @@ export default async function StudyPublishingPage({
                       {study?.is_published && (
                         <Link href={`/studies/${study.id}/present`} target="_blank" className="lfp-button bg-slate-950 text-white">Present Study</Link>
                       )}
-                      {session.status !== "completed" ? (
+                      {session.status === "live" ? (
                         <form action={endStudySession}>
                           <input type="hidden" name="session_id" value={session.id} />
                           <button className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-black text-slate-800">End Session</button>
                         </form>
-                      ) : (
+                      ) : session.status === "completed" ? (
                         <span className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-black text-slate-600">Session ended</span>
-                      )}
-                      {session.daily_path_released_at ? (
-                        <span className="rounded-xl bg-violet-50 px-3 py-2 text-sm font-black text-violet-700">Daily Path released</span>
-                      ) : Array.isArray(study?.devotional_cards) && study.devotional_cards.length ? (
-                        <form action={releaseDailyPath}>
-                          <input type="hidden" name="session_id" value={session.id} />
-                          <button className="rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-sm font-black text-violet-800">
-                            Release Daily Path · {study.devotional_cards.length} days
-                          </button>
-                        </form>
-                      ) : (
-                        <span className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-black text-amber-800">No Daily Path in this study</span>
+                      ) : null}
+                      {session.status === "completed" && (
+                        session.daily_path_released_at ? (
+                          <span className="rounded-xl bg-violet-50 px-3 py-2 text-sm font-black text-violet-700">Daily Path released</span>
+                        ) : Array.isArray(study?.devotional_cards) && study.devotional_cards.length ? (
+                          <form action={releaseDailyPath}>
+                            <input type="hidden" name="session_id" value={session.id} />
+                            <button className="rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-sm font-black text-violet-800">
+                              Release Daily Path · {study.devotional_cards.length} days
+                            </button>
+                          </form>
+                        ) : (
+                          <span className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-black text-amber-800">No Daily Path in this study</span>
+                        )
                       )}
                       {study?.is_published && (
                         <Link href={`/studies/${study.id}`} className="rounded-xl border px-3 py-2 text-sm font-black">View member study</Link>

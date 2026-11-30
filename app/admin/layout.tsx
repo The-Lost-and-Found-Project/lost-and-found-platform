@@ -13,18 +13,23 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ? getEffectiveRole(profile.role, profile.preview_role)
     : "member";
   const isAdmin = activeRole === "admin";
+  const isSupervisor = activeRole === "supervisor";
   const hasStudyAccess = canManageStudies(activeRole);
+  const { data: ministryLeadership } = user && profile?.is_active === true && !isAdmin
+    ? await supabase.from("ministry_memberships").select("ministry_slug").eq("user_id", user.id).eq("membership_role", "leader").limit(1)
+    : { data: [] };
+  const hasMinistryAccess = isAdmin || (ministryLeadership?.length ?? 0) > 0;
 
   return (
     <div className="min-h-screen bg-[#f7f5ef] text-[#20241f]">
       <header className="border-b border-[#e5e1d8] bg-[#fbfaf7]">
         <div className="lfp-shell flex flex-wrap items-center justify-between gap-3 py-4">
-          <Link href={isAdmin ? "/admin" : "/admin/studies"} className="group">
+          <Link href={isAdmin ? "/admin" : hasStudyAccess ? "/admin/studies" : hasMinistryAccess ? "/admin/ministries" : "/dashboard"} className="group">
             <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#6b765d]">
-              {isAdmin ? "Administration" : hasStudyAccess ? "Study workspace" : "L&F workspace"}
+              {isAdmin ? "Administration" : hasStudyAccess ? "Study workspace" : hasMinistryAccess ? "Ministry workspace" : "L&F workspace"}
             </p>
             <p className="mt-1 text-base font-black text-[#20241f] group-hover:text-[#536449]">
-              {isAdmin ? "Ministry control center" : hasStudyAccess ? "Facilitator & supervisor tools" : "Member app"}
+              {isAdmin ? "Ministry control center" : hasStudyAccess ? "Facilitator & supervisor tools" : hasMinistryAccess ? "Ministry leader tools" : "Member app"}
             </p>
           </Link>
           <Link href="/dashboard" className="rounded-full border border-[#d9d5cb] bg-transparent px-4 py-2.5 text-xs font-black text-[#41463e] hover:border-[#9aa38e] hover:bg-white">
@@ -34,7 +39,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </header>
       <div className="lfp-shell grid gap-6 py-5 lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-9">
         <aside className="lg:sticky lg:top-5 lg:self-start">
-          <AdminSectionNav isAdmin={isAdmin} canManageStudies={hasStudyAccess} />
+          <AdminSectionNav
+            isAdmin={isAdmin}
+            isSupervisor={isSupervisor}
+            canManageStudies={hasStudyAccess}
+            canManageMinistries={hasMinistryAccess}
+          />
         </aside>
         <main className="min-w-0">{children}</main>
       </div>
