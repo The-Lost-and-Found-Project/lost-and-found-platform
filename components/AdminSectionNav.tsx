@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const adminNav = [
   { href: "/admin", label: "Command Center", description: "Today’s priorities", exact: true },
+  { href: "/admin/calendar", label: "Calendar", description: "Master and personal schedules" },
   { href: "/admin/meetings", label: "Meetings", description: "Live and upcoming sessions" },
   { href: "/admin/prayer-review", label: "Visitor Prayer Review", description: "Public visitor submissions" },
   { href: "/admin/content", label: "Praise & Testimonies", description: "Community content review" },
