@@ -62,7 +62,7 @@ export default function BottomNav() {
     <div className={`mx-auto grid rounded-[1.6rem] border border-white/80 bg-white/88 p-1.5 shadow-[0_18px_55px_rgba(15,23,42,0.2)] backdrop-blur-2xl ${items.length === 2 ? "max-w-md grid-cols-2" : items.length === 1 ? "max-w-xs grid-cols-1" : inAdmin ? "max-w-3xl grid-cols-5" : "max-w-xl grid-cols-5"}`}>
       {items.map(item => {
         const active = inAdmin
-          ? pathname === item.href || (item.href !== "/dashboard" && item.href !== "/admin" && pathname.startsWith(`${item.href}/`))
+          ? pathname === item.href || (item.href!=="/dashboard"&&item.href!=="/admin" && pathname.startsWith(`${item.href}/`))
           : isMemberSectionActive(pathname, item.href);
         return <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={`relative flex min-h-14 min-w-0 flex-col items-center justify-center rounded-[1.25rem] px-1 py-1.5 text-[10px] font-black transition sm:text-[11px] ${active ? "bg-slate-950 text-white shadow-lg" : "text-slate-500 hover:bg-slate-100 hover:text-slate-950"} ${item.featured && !active ? "text-blue-700" : ""}`}>
           <span className={`flex h-7 w-7 items-center justify-center rounded-full text-lg leading-none ${item.featured && !active ? "bg-blue-50" : ""}`}>{item.icon}</span>
