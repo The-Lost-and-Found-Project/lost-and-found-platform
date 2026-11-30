@@ -3,80 +3,121 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-type AdminNavItem = { href: string; label: string; description: string; exact?: boolean };
-type AdminNavGroup = { title: string; items: AdminNavItem[] };
+type NavItem = { href: string; label: string; exact?: boolean };
+type NavGroup = { label: string; items: NavItem[] };
 
-const adminGroups: AdminNavGroup[] = [
-  { title: "Start here", items: [
-    { href: "/admin", label: "Command Center", description: "Today’s priorities", exact: true },
-  ] },
-  { title: "Schedule & live", items: [
-    { href: "/admin/calendar", label: "Calendar", description: "Master and personal schedules" },
-    { href: "/admin/meetings", label: "Meetings", description: "Live and upcoming sessions" },
-    { href: "/admin/live", label: "Live Operations", description: "Streaming control" },
-  ] },
-  { title: "People & care", items: [
-    { href: "/admin/users", label: "People & Leadership", description: "Members and roles" },
-    { href: "/admin/applications", label: "Applications", description: "Review requests to join or serve" },
-    { href: "/admin/prayer-review", label: "Visitor Prayer Review", description: "Public visitor submissions" },
-    { href: "/admin/content", label: "Praise & Testimonies", description: "Community content review" },
-    { href: "/admin/marriage-journey", label: "Marriage Assignments", description: "Couple journey assignments" },
-  ] },
-  { title: "Studies & ministry", items: [
-    { href: "/admin/studies", label: "Studies & Discipleship", description: "Studies and gatherings" },
-    { href: "/admin/ministries", label: "Ministry Operations", description: "Events and publishing" },
-    { href: "/admin/creator", label: "Creator Studio", description: "Create ministry resources" },
-    { href: "/admin/library", label: "Content Library", description: "Manage approved resources" },
-  ] },
-  { title: "Communication & reports", items: [
-    { href: "/admin/notifications", label: "Communication", description: "Announcements" },
-    { href: "/admin/feedback", label: "Feedback", description: "Member input" },
-    { href: "/admin/analytics", label: "Reports", description: "Trends and outcomes" },
-  ] },
+const adminGroups: NavGroup[] = [
+  {
+    label: "Schedule",
+    items: [
+      { href: "/admin/calendar", label: "Calendar" },
+      { href: "/admin/meetings", label: "Gatherings & sessions" },
+      { href: "/admin/live", label: "Live operations" },
+    ],
+  },
+  {
+    label: "Studies",
+    items: [
+      { href: "/admin/studies", label: "Study publishing", exact: true },
+      { href: "/admin/studies/groups", label: "Study groups" },
+      { href: "/admin/creator", label: "Creator Studio" },
+      { href: "/admin/library", label: "Resource library" },
+    ],
+  },
+  {
+    label: "People & care",
+    items: [
+      { href: "/admin/users", label: "People & roles" },
+      { href: "/admin/prayer-review", label: "Visitor prayer review" },
+      { href: "/admin/content", label: "Praise & testimonies" },
+      { href: "/admin/marriage-journey", label: "Couple assignments" },
+    ],
+  },
+  { label: "Ministry", items: [{ href: "/admin/ministries", label: "Ministry operations" }] },
+  {
+    label: "Communication & reports",
+    items: [
+      { href: "/admin/notifications", label: "Notifications" },
+      { href: "/admin/feedback", label: "Feedback" },
+      { href: "/admin/analytics", label: "Reports" },
+    ],
+  },
 ];
 
-const studyNav: AdminNavItem[] = [
-  { href: "/admin/studies", label: "Study workspace", description: "Manage studies, groups, and live sessions" },
-];
-
-function isActive(pathname: string, item: AdminNavItem) {
-  return item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
+function isSelected(pathname: string, item: NavItem) {
+  return item.exact
+    ? pathname === item.href
+    : pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
 
-function NavLink({ item, active }: { item: AdminNavItem; active: boolean }) {
-  return <Link href={item.href} title={item.description} aria-current={active ? "page" : undefined} className={`group block rounded-lg border-l-2 px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78856d] ${active ? "border-[#536449] bg-[#e9ece5] text-[#33412d]" : "border-transparent text-[#55594f] hover:border-[#a9b09f] hover:bg-white/70 hover:text-[#242820]"}`}>
-    <span className="block truncate">{item.label}</span>
-  </Link>;
+function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
+  const selected = isSelected(pathname, item);
+  return (
+    <Link
+      href={item.href}
+      aria-current={selected ? "page" : undefined}
+      className={`block rounded-lg border-l-2 px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78856d] ${selected ? "border-[#536449] bg-[#e9ece5] text-[#33412d]" : "border-transparent text-[#55594f] hover:border-[#a9b09f] hover:bg-white/70 hover:text-[#242820]"}`}
+    >
+      <span className="block truncate">{item.label}</span>
+    </Link>
+  );
 }
 
 export default function AdminSectionNav({
   isAdmin,
+  isSupervisor,
   canManageStudies,
+  canManageMinistries,
 }: {
   isAdmin: boolean;
+  isSupervisor: boolean;
   canManageStudies: boolean;
+  canManageMinistries: boolean;
 }) {
   const pathname = usePathname();
-  if (isAdmin) {
-    return <nav aria-label="Administration sections" className="space-y-4">
-      <p className="px-3 text-[10px] font-black uppercase tracking-[0.18em] text-[#87897f]">Admin workspace</p>
-      {adminGroups.map(group => {
-        const active = group.items.some(item => isActive(pathname, item));
-        const items = group.items;
-        return <details key={group.title} open={active} className="group">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-[10px] font-black uppercase tracking-[0.13em] text-[#777a70] hover:text-[#40483a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78856d] [&::-webkit-details-marker]:hidden">
-            <span>{group.title}</span><span aria-hidden="true" className="text-[#a0a095] transition group-open:rotate-180">⌄</span>
-          </summary>
-          <div className="grid gap-0.5">{items.map(item => <NavLink key={item.href} item={item} active={isActive(pathname, item)} />)}</div>
-        </details>;
-      })}
-    </nav>;
-  }
+  const groups: NavGroup[] = isAdmin
+    ? adminGroups
+    : [
+        ...(canManageStudies
+          ? [{ label: "Studies", items: [{ href: "/admin/studies", label: "Study publishing", exact: true }] }]
+          : []),
+        ...(isSupervisor
+          ? [{ label: "Schedule", items: [{ href: "/admin/live", label: "Live operations" }] }]
+          : []),
+        ...(canManageMinistries
+          ? [{ label: "Ministry", items: [{ href: "/admin/ministries", label: "Ministry operations" }] }]
+          : []),
+      ];
 
-  const visibleNav = canManageStudies ? studyNav : [];
-  if (visibleNav.length === 0) return null;
-  return <nav aria-label="Study workspace sections">
-    <p className="px-3 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Study workspace</p>
-    <div className="mt-2 grid gap-1">{visibleNav.map(item => <NavLink key={item.href} item={item} active={isActive(pathname, item)} />)}</div>
-  </nav>;
+  if (!isAdmin && groups.length === 0) return null;
+  const homeHref = isAdmin ? "/admin" : canManageStudies ? "/admin/studies" : "/admin/ministries";
+
+  return (
+    <nav aria-label={isAdmin ? "Admin work areas" : "Work areas"} className="max-h-[calc(100vh-2.5rem)] space-y-4 overflow-y-auto pr-1">
+      <div>
+        <p className="px-3 text-[10px] font-black uppercase tracking-[0.18em] text-[#87897f]">Workspace</p>
+        <div className="mt-1">
+          <NavLink item={{ href: homeHref, label: isAdmin ? "Home" : "Workspace", exact: true }} pathname={pathname} />
+        </div>
+      </div>
+      {groups.map((group) => {
+        const items = group.items.map((item) => <NavLink key={item.href} item={item} pathname={pathname} />);
+        const active = group.items.some((item) => isSelected(pathname, item));
+        return (
+          <div key={group.label}>
+            <details className="group rounded-lg lg:hidden" open={active || undefined}>
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-[10px] font-black uppercase tracking-[0.13em] text-[#777a70] hover:text-[#40483a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78856d] [&::-webkit-details-marker]:hidden">
+                <span>{group.label}</span><span aria-hidden="true" className="text-[#a0a095] transition group-open:rotate-180">⌄</span>
+              </summary>
+              <div className="grid gap-0.5">{items}</div>
+            </details>
+            <section aria-label={group.label} className="hidden lg:block">
+              <h2 className="px-3 py-1 text-[10px] font-black uppercase tracking-[0.13em] text-[#777a70]">{group.label}</h2>
+              <div className="grid gap-0.5">{items}</div>
+            </section>
+          </div>
+        );
+      })}
+    </nav>
+  );
 }
