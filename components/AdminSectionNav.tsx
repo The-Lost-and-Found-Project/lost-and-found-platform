@@ -99,6 +99,13 @@ export default function AdminSectionNav({
 
   return (
     <nav aria-label={isAdmin ? "Admin work areas" : "Work areas"} className="max-h-[calc(100vh-2.5rem)] space-y-4 overflow-y-auto pr-1">
+      {isAdmin && <form action="/admin/search" method="get" role="search" className="px-2">
+        <label htmlFor="admin-quick-find" className="sr-only">Find an admin record</label>
+        <div className="flex gap-1">
+          <input id="admin-quick-find" name="q" type="search" placeholder="Find people, studies…" className="min-w-0 flex-1 rounded-lg border border-[#d9d5cb] bg-white px-3 py-2 text-sm text-[#242820] placeholder:text-[#8a8b82] focus:border-[#78856d] focus:outline-none focus:ring-2 focus:ring-[#78856d]/30" />
+          <button className="rounded-lg bg-[#536449] px-3 py-2 text-xs font-black text-white hover:bg-[#3f4d37]">Find</button>
+        </div>
+      </form>}
       <div>
         <p className="px-3 text-[10px] font-black uppercase tracking-[0.18em] text-[#87897f]">Workspace</p>
         <div className="mt-1">

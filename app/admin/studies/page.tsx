@@ -235,7 +235,7 @@ export default async function StudyPublishingPage({
                 const group = session.group_id ? groupMap.get(session.group_id) : null;
                 const count = participantCount.get(session.id) ?? 0;
                 return (
-                  <article key={session.id} className="rounded-2xl border bg-white p-5 shadow-sm">
+                  <article key={session.id} id={`session-${session.id}`} className="rounded-2xl border bg-white p-5 shadow-sm">
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div>
                         <p className="text-xs font-black uppercase tracking-widest text-indigo-700">
@@ -316,7 +316,7 @@ export default async function StudyPublishingPage({
               <h2 className="text-2xl font-black">Study Library</h2>
               <div className="mt-4 grid gap-3">
                 {studies?.map((study) => (
-                  <article key={study.id} className="lfp-card flex flex-wrap items-center justify-between gap-3 p-5">
+                  <article key={study.id} id={`study-${study.id}`} className="lfp-card flex flex-wrap items-center justify-between gap-3 p-5">
                     <div>
                       <h3 className="font-black">{study.title}</h3>
                       <p className="text-sm text-slate-500">{study.ministry_slug || "L&F General"} · {study.is_published ? "Published" : "Draft"}</p>
