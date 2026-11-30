@@ -36,7 +36,7 @@ test("Emmaus auth routes remove the surrounding L&F application chrome",async()=
   source("app","emmaus","loading.tsx")
  ]);
  assert.match(frame,/emmausAuth=p==="\/emmaus\/login"\|\|p==="\/emmaus\/signup"/);
- assert.match(frame,/if\(focused\|\|emmausAuth\)return/);
+ assert.match(frame,/if\(admin\|\|focused\|\|emmausAuth\)return/);
  assert.match(layout,/Emmaus — Walking Through Scripture/);
  assert.match(layout,/applicationName:"Emmaus"/);
  assert.match(layout,/siteName:"Emmaus"/);

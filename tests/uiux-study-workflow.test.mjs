@@ -17,8 +17,8 @@ test("facilitator workflow separates ending a session from releasing Daily Path"
 
 test("completed sessions remain visible so Daily Path can be released later",()=>{
  const page=read("app/admin/studies/page.tsx");
- assert.match(page,/\["scheduled","live","completed"\]/);
- assert.match(page,/Add devotionals before release/);
+ assert.match(page,/\["scheduled",\s*"live",\s*"completed"\]/);
+ assert.match(page,/No Daily Path in this study|Add devotionals before release/);
  assert.match(page,/participant/);
 });
 

@@ -7,6 +7,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { provisionMeetSpace } from "@/lib/google-meet/server";
 import { sendPushToUsers } from "@/lib/push/send";
 import { getEffectiveRole } from "@/lib/effective-role";
+import { JAMES_STUDY_CARDS, JAMES_STUDY_DESCRIPTION, JAMES_STUDY_SUBTITLE, JAMES_STUDY_TITLE } from "@/lib/studies/james-wisdom-study";
+import { JAMES_STUDY_LEADER_NOTES } from "@/lib/studies/james-wisdom-leader-notes";
 
 const val=(f:FormData,k:string)=>String(f.get(k)||"").trim()||null;
 const lines=(v:string|null)=>(v?v.split("\n").map(x=>x.trim()).filter(Boolean):[]);
@@ -41,13 +43,33 @@ export async function createStudy(f:FormData){
  if(error||!data){console.error("Bible Study save failed",{code:error?.code,message:error?.message,details:error?.details,hint:error?.hint,userId:user.id,title});return{ok:false,message:error?.message||"The study could not be saved."};}
  console.info("Bible Study saved",{id:data.id,userId:user.id,title:data.title});revalidatePath("/studies");revalidatePath("/admin/studies");return{ok:true,id:data.id,title:data.title};
 }
+
+export async function publishJamesStudy(){
+ const{user}=await requireAdmin();const db=createAdminClient();
+ const slides=JAMES_STUDY_CARDS.map(card=>({title:card.phase,scripture:card.passage||"",body:card.detail,discussion:card.passage?"":card.question,notes:JAMES_STUDY_LEADER_NOTES[card.id]||"",timing_notes:`${card.minutes} minutes suggested`}));
+ const payload={title:JAMES_STUDY_TITLE,subtitle:JAMES_STUDY_SUBTITLE,description:JAMES_STUDY_DESCRIPTION,ministry_slug:"mens-study",scripture_refs:["James 1:1–4","James 1:5–8","James 1:9–12"],slides,devotional_cards:[],is_published:true,updated_at:new Date().toISOString()};
+ const{data:matches,error:lookupError}=await db.from("bible_studies").select("id,subtitle").eq("ministry_slug","mens-study").eq("title",JAMES_STUDY_TITLE).limit(5);
+ if(lookupError)throw new Error("The James study could not be checked in Study Publishing.");
+ const existing=(matches||[]).find(row=>[JAMES_STUDY_SUBTITLE,"James 1:5–8 · Discussion-first pilot"].includes(row.subtitle||""));
+ let id=existing?.id;
+ if(id){
+  const{error}=await db.from("bible_studies").update(payload).eq("id",id);
+  if(error)throw new Error("The James study could not be published for scheduling.");
+ }else{
+  const{data,error}=await db.from("bible_studies").insert({...payload,created_by:user.id}).select("id").single();
+  if(error||!data)throw new Error(error?.message||"The James study could not be added to Study Publishing.");
+  id=data.id;
+ }
+ revalidatePath("/studies");revalidatePath("/admin/studies");redirect(`/admin/studies?study_id=${id}#schedule`);
+}
+
 export async function toggleStudy(f:FormData){const{s}=await requireAdmin();const id=String(f.get("id"));const published=f.get("published")==="true";const{error}=await s.from("bible_studies").update({is_published:!published,updated_at:new Date().toISOString()}).eq("id",id);if(error)throw new Error(error.message);revalidatePath("/studies");revalidatePath("/admin/studies");}
 
 export async function createLiveSession(f:FormData){
  const bibleStudyId=val(f,"bible_study_id"),ministrySlug=val(f,"ministry_slug"),groupId=val(f,"group_id"),facilitatorUserId=val(f,"facilitator_user_id"),scheduledStart=val(f,"scheduled_start"),scheduledEnd=val(f,"scheduled_end");
  if(!groupId)return{ok:false,message:"Choose a saved study group first."};const ctx=await requireScheduler(groupId);const db=createAdminClient();let participantIds=Array.from(new Set(f.getAll("participant_user_id").map(String).filter(Boolean)));
  if(!bibleStudyId)return{ok:false,message:"Choose a Bible study."};if(!ministrySlug||!ministrySlugs.has(ministrySlug))return{ok:false,message:"Choose a ministry for the live study."};if(!scheduledStart||Number.isNaN(Date.parse(scheduledStart)))return{ok:false,message:"Choose a valid start date and time."};if(scheduledEnd&&new Date(scheduledEnd)<=new Date(scheduledStart))return{ok:false,message:"The end time must be after the start time."};
- const{data:study,error:studyError}=await db.from("bible_studies").select("id,title").eq("id",bibleStudyId).maybeSingle();if(studyError||!study)return{ok:false,message:"Bible study not found."};
+ const{data:study,error:studyError}=await db.from("bible_studies").select("id,title,is_published").eq("id",bibleStudyId).maybeSingle();if(studyError||!study||!study.is_published)return{ok:false,message:"Choose a published Bible study."};
  const{data:g,error:groupError}=await db.from("study_groups").select("id,ministry_slug,status").eq("id",groupId).maybeSingle();if(groupError||!g||g.status!=="active")return{ok:false,message:"Choose an active study group."};if(g.ministry_slug!==ministrySlug)return{ok:false,message:"The selected group belongs to a different ministry."};
  const{data:roster,error:rosterError}=await db.from("study_group_members").select("user_id,group_role").eq("group_id",groupId).eq("membership_status","active");if(rosterError)return{ok:false,message:"The group roster could not be loaded."};const allowed=new Set((roster||[]).map(r=>r.user_id));participantIds=participantIds.filter(id=>allowed.has(id));
  if(!participantIds.length)return{ok:false,message:"Select at least one participant from this group."};

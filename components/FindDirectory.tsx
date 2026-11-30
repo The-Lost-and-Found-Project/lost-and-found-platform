@@ -33,13 +33,12 @@ const standardSections: Section[] = [
   ] },
 ];
 
-export default function FindDirectory({ isStudyLeader, isAdmin, showStudyPilot }: { isStudyLeader: boolean; isAdmin: boolean; showStudyPilot: boolean }) {
+export default function FindDirectory({ isStudyLeader, isAdmin }: { isStudyLeader: boolean; isAdmin: boolean }) {
   const [query, setQuery] = useState("");
   const sections = useMemo(() => {
     const all = [...standardSections];
     if (isStudyLeader) all.push({ title: "Study leadership", destinations: [
-      ...(showStudyPilot ? [{ href: "/studies/discovery-pilot", label: "James study pilot", description: "Open the discussion-first facilitator guide.", keywords: "james bible pilot facilitator discussion" }] : []),
-      { href: "/admin/studies", label: "Study workspace", description: "Manage studies, groups, and live sessions.", keywords: "facilitator supervisor groups studies" },
+      { href: "/admin/studies", label: "Study Publishing & Live Gatherings", description: "Publish studies, manage groups, and schedule live sessions.", keywords: "facilitator supervisor groups studies james publishing schedule live" },
     ] });
     if (isAdmin) all.push({ title: "Ministry leadership", destinations: [
       { href: "/admin", label: "Administration", description: "Open ministry operations and member care tools.", keywords: "admin requests people roles reports" },
@@ -48,7 +47,7 @@ export default function FindDirectory({ isStudyLeader, isAdmin, showStudyPilot }
     const normalized = query.trim().toLocaleLowerCase();
     if (!normalized) return all;
     return all.map(section => ({ ...section, destinations: section.destinations.filter(item => `${item.label} ${item.description} ${item.keywords}`.toLocaleLowerCase().includes(normalized)) })).filter(section => section.destinations.length > 0);
-  }, [isAdmin, isStudyLeader, query, showStudyPilot]);
+  }, [isAdmin, isStudyLeader, query]);
 
   const resultCount = sections.reduce((sum, section) => sum + section.destinations.length, 0);
   return <>

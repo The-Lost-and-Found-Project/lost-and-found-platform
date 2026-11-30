@@ -38,7 +38,6 @@ const adminGroups: AdminNavGroup[] = [
 const studyNav: AdminNavItem[] = [
   { href: "/admin/studies", label: "Study workspace", description: "Manage studies, groups, and live sessions" },
 ];
-const studyPilotNav: AdminNavItem = { href: "/studies/discovery-pilot", label: "James study pilot", description: "Discussion-first live study" };
 
 function isActive(pathname: string, item: AdminNavItem) {
   return item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -53,19 +52,17 @@ function NavLink({ item, active }: { item: AdminNavItem; active: boolean }) {
 export default function AdminSectionNav({
   isAdmin,
   canManageStudies,
-  showStudyPilot,
 }: {
   isAdmin: boolean;
   canManageStudies: boolean;
-  showStudyPilot: boolean;
 }) {
   const pathname = usePathname();
   if (isAdmin) {
     return <nav aria-label="Administration sections" className="space-y-4">
       <p className="px-3 text-[10px] font-black uppercase tracking-[0.18em] text-[#87897f]">Admin workspace</p>
       {adminGroups.map(group => {
-        const active = group.items.some(item => isActive(pathname, item)) || (group.title === "Studies & ministry" && showStudyPilot && pathname === studyPilotNav.href);
-        const items = group.title === "Studies & ministry" && showStudyPilot ? [...group.items, studyPilotNav] : group.items;
+        const active = group.items.some(item => isActive(pathname, item));
+        const items = group.items;
         return <details key={group.title} open={active} className="group">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-[10px] font-black uppercase tracking-[0.13em] text-[#777a70] hover:text-[#40483a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78856d] [&::-webkit-details-marker]:hidden">
             <span>{group.title}</span><span aria-hidden="true" className="text-[#a0a095] transition group-open:rotate-180">⌄</span>
@@ -76,7 +73,7 @@ export default function AdminSectionNav({
     </nav>;
   }
 
-  const visibleNav = canManageStudies ? [...studyNav, ...(showStudyPilot ? [studyPilotNav] : [])] : [];
+  const visibleNav = canManageStudies ? studyNav : [];
   if (visibleNav.length === 0) return null;
   return <nav aria-label="Study workspace sections">
     <p className="px-3 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Study workspace</p>

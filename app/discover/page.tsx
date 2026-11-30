@@ -11,7 +11,6 @@ export default async function DiscoverPage() {
   const { data: profile } = await supabase.from("profiles").select("role,preview_role,is_active").eq("id", user.id).maybeSingle();
   const role = profile?.is_active === true ? getEffectiveRole(profile.role, profile.preview_role) : "member";
   const isStudyLeader = canManageStudies(role);
-  const showStudyPilot = isStudyLeader && process.env.LNF_DISCOVERY_PILOT_ENABLED === "true";
 
   return <main className="lfp-page min-h-screen pb-28">
     <section className="border-b border-slate-200 bg-gradient-to-br from-white via-slate-50 to-indigo-50/70">
@@ -19,7 +18,7 @@ export default async function DiscoverPage() {
         <p className="lfp-eyebrow">Find</p>
         <h1 className="mt-2 text-4xl font-black tracking-[-.045em] text-slate-950 sm:text-5xl">What would help you take your next step?</h1>
         <p className="mt-3 max-w-2xl text-base leading-7 text-slate-600">Start with one honest need. Choose a lane or search by what you need. Scripture, prayer, community, and your account each have a clear home.</p>
-        <FindDirectory isStudyLeader={isStudyLeader} isAdmin={role === "admin"} showStudyPilot={showStudyPilot} />
+        <FindDirectory isStudyLeader={isStudyLeader} isAdmin={role === "admin"} />
       </div>
     </section>
     <section className="lfp-shell pb-10">

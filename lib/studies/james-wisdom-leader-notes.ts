@@ -1,5 +1,5 @@
 /** Server-only facilitator notes: never import from a participant projector route. */
-export const JAMES_DISCOVERY_LEADER_NOTES:Readonly<Record<string,string>>={
+export const JAMES_STUDY_LEADER_NOTES:Readonly<Record<string,string>>={
  remember:"Invite two or three men to share an observation from last week's James 1:1–4 passage. Ask another man to build on it. Do not teach a recap sermon or claim that anyone completed the previous challenge.",
  read:"Have two men read James 1:5–8 aloud using a licensed Bible or Bible app. First invite listening, then ask them to mark commands, what God gives, the wave image and its warning. Do not reveal the explanation yet.",
  observe:"Let everyone think or write quietly. Ask for one command, one fact about God's character, and one phrase that raises an honest question. Silence is part of participation.",
