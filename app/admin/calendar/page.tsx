@@ -268,7 +268,10 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
           <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">L&amp;F calendar</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Gatherings and study sessions from the current L&amp;F schedule. Personal view shows items assigned to you or created by you.</p>
         </div>
-        <Link href="/admin/meetings" className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-black text-slate-800 hover:bg-slate-50">Meetings workspace</Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/studies#schedule" className="rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white hover:bg-slate-800">Schedule a gathering</Link>
+          <Link href="/admin/meetings" className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-black text-slate-800 hover:bg-slate-50">Gatherings &amp; sessions</Link>
+        </div>
       </header>
 
       <form action="/admin/calendar" method="get" className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-7">
