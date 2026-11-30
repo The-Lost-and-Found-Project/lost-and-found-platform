@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getEffectiveRole } from "@/lib/effective-role";
 import { ministryPortals } from "@/lib/ministry-hub";
+import { getStudyFormatLabel } from "@/lib/studies/study-format";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -19,6 +20,7 @@ type CalendarItem = {
   category: string;
   role: string | null;
   context: string | null;
+  studyFormat: string | null;
   href: string;
   kind: "content" | "session";
   assignedToMe: boolean;
@@ -132,7 +134,7 @@ function ItemLink({ item }: { item: CalendarItem }) {
   return (
     <Link href={item.href} className="block min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-left hover:border-indigo-300 hover:bg-indigo-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600">
       <span className="block truncate text-xs font-black text-slate-900">{time} · {item.title}</span>
-      <span className="mt-0.5 block truncate text-[11px] text-slate-500">{ministryName(item.ministry)}{item.context ? ` · ${item.context}` : ""} · {item.category.replaceAll("_", " ")} · {item.role ?? "No role assigned"}</span>
+      <span className="mt-0.5 block truncate text-[11px] text-slate-500">{ministryName(item.ministry)}{item.context ? ` · ${item.context}` : ""} · {item.category.replaceAll("_", " ")} · {item.role ?? "No role assigned"}{item.kind === "session" ? ` · ${item.studyFormat ?? "Format not set"}` : ""}</span>
       <span className="mt-0.5 block truncate text-[10px] font-semibold text-slate-400">{item.status}</span>
     </Link>
   );
@@ -192,7 +194,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
   const groupIds = [...new Set(sessions.flatMap((session) => session.group_id ? [session.group_id] : []))];
   const [participantsResult, studiesResult, groupsResult, peopleResult] = await Promise.all([
     sessionIds.length ? db.from("study_session_participants").select("study_session_id,user_id").in("study_session_id", sessionIds) : Promise.resolve({ data: [] }),
-    studyIds.length ? db.from("bible_studies").select("id,title").in("id", studyIds) : Promise.resolve({ data: [] }),
+    studyIds.length ? db.from("bible_studies").select("id,title,study_format").in("id", studyIds) : Promise.resolve({ data: [] }),
     groupIds.length ? db.from("study_groups").select("id,name").in("id", groupIds) : Promise.resolve({ data: [] }),
     userIds.length ? db.from("profiles").select("id,full_name,email,role,preview_role").in("id", userIds) : Promise.resolve({ data: [] }),
   ]);
@@ -202,7 +204,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
     ids.add(row.user_id);
     participants.set(row.study_session_id, ids);
   }
-  const studies = new Map((studiesResult.data ?? []).map((study: any) => [study.id, study.title]));
+  const studies = new Map((studiesResult.data ?? []).map((study: any) => [study.id, study]));
   const groups = new Map((groupsResult.data ?? []).map((group: any) => [group.id, group.name]));
   const people = new Map((peopleResult.data ?? []).map((person: any) => [person.id, person]));
   const userRole = (id: string | null) => id ? getEffectiveRole(people.get(id)?.role, people.get(id)?.preview_role) : null;
@@ -216,6 +218,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
       category: item.content_type,
       role: userRole(item.created_by),
       context: null,
+      studyFormat: null,
       href: "/admin/ministries",
       kind: "content" as const,
       assignedToMe: item.created_by === user.id,
@@ -224,13 +227,14 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
     })),
     ...sessions.map((session: any) => ({
       id: `session-${session.id}`,
-      title: studies.get(session.bible_study_id) ?? "Bible study",
+      title: studies.get(session.bible_study_id)?.title ?? "Bible study",
       startsAt: session.scheduled_start,
       endsAt: session.scheduled_end,
       ministry: session.ministry_slug,
       category: "study_session",
       role: userRole(session.facilitator_user_id),
       context: session.group_id ? groups.get(session.group_id) ?? null : null,
+      studyFormat: getStudyFormatLabel(studies.get(session.bible_study_id)?.study_format),
       href: "/admin/studies#sessions",
       kind: "session" as const,
       assignedToMe: session.facilitator_user_id === user.id || participants.get(session.id)?.has(user.id) === true,
