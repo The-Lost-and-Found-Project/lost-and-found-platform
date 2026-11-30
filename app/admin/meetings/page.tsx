@@ -60,9 +60,10 @@ function SessionRow({
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
+        {session.status === "scheduled" && <Link href={`/live/${session.id}`} className="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-black text-white hover:bg-slate-800">Start gathering</Link>}
         {isLive && <Link href={`/live/${session.id}`} className="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-black text-white hover:bg-slate-800">Open live room</Link>}
-        {session.google_meeting_uri && <a href={session.google_meeting_uri} target="_blank" rel="noreferrer" className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-black text-slate-800 hover:bg-slate-50">Open Meet</a>}
-        <Link href="/admin/studies#sessions" className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-black text-slate-800 hover:bg-slate-50">Manage session</Link>
+        {session.status !== "completed" && session.google_meeting_uri && <a href={session.google_meeting_uri} target="_blank" rel="noreferrer" className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-black text-slate-800 hover:bg-slate-50">Open Meet</a>}
+        <Link href="/admin/studies#sessions" className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-black text-slate-800 hover:bg-slate-50">{session.status === "completed" ? "Review session" : "Manage session"}</Link>
       </div>
     </article>
   );
