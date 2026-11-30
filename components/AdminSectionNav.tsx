@@ -16,14 +16,6 @@ const adminGroups: NavGroup[] = [
     ],
   },
   {
-    label: "Studies & publishing",
-    items: [
-      { href: "/admin/studies", label: "Study publishing", exact: true },
-      { href: "/admin/creator", label: "Creator Studio" },
-      { href: "/admin/library", label: "Resource library" },
-    ],
-  },
-  {
     label: "People & Care",
     items: [
       { href: "/admin/users", label: "People & roles" },
@@ -37,6 +29,14 @@ const adminGroups: NavGroup[] = [
     items: [
       { href: "/admin/ministries", label: "Ministry operations" },
       { href: "/admin/studies/groups", label: "Study groups" },
+    ],
+  },
+  {
+    label: "Studies & Publishing",
+    items: [
+      { href: "/admin/studies", label: "Study publishing", exact: true },
+      { href: "/admin/creator", label: "Creator Studio" },
+      { href: "/admin/library", label: "Resource library" },
     ],
   },
   {
