@@ -56,7 +56,7 @@ export async function saveGroupMembers(formData: FormData) {
     .eq("membership_status", "active");
 
   if (currentMembersError) {
-    throw new Error("Unable to load the current group membership. No changes were made.");
+    redirect(`/admin/studies/groups?issue=load&group=${encodeURIComponent(groupId)}`);
   }
 
   if (memberIds.size > 0) {
@@ -71,7 +71,7 @@ export async function saveGroupMembers(formData: FormData) {
     );
 
     if (upsertError) {
-      throw new Error("Unable to save the selected members. Existing group membership was preserved.");
+      redirect(`/admin/studies/groups?issue=save&group=${encodeURIComponent(groupId)}`);
     }
   }
 
@@ -88,7 +88,9 @@ export async function saveGroupMembers(formData: FormData) {
       .in("user_id", deselectedActiveIds);
 
     if (deleteError) {
-      throw new Error("Members were saved, but some deselected memberships could not be removed. Review the group and try again.");
+      revalidatePath("/admin/studies/groups");
+      revalidatePath("/admin/studies");
+      redirect(`/admin/studies/groups?issue=partial&group=${encodeURIComponent(groupId)}`);
     }
   }
 
