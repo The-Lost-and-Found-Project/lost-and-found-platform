@@ -12,20 +12,19 @@ const adminGroups: NavGroup[] = [
     items: [
       { href: "/admin/calendar", label: "Calendar" },
       { href: "/admin/meetings", label: "Gatherings & sessions" },
-      { href: "/admin/live", label: "Live operations" },
+      { href: "/admin/live", label: "Live session oversight" },
     ],
   },
   {
-    label: "Studies",
+    label: "Studies & publishing",
     items: [
       { href: "/admin/studies", label: "Study publishing", exact: true },
-      { href: "/admin/studies/groups", label: "Study groups" },
       { href: "/admin/creator", label: "Creator Studio" },
       { href: "/admin/library", label: "Resource library" },
     ],
   },
   {
-    label: "People & care",
+    label: "People & Care",
     items: [
       { href: "/admin/users", label: "People & roles" },
       { href: "/admin/prayer-review", label: "Visitor prayer review" },
@@ -33,9 +32,15 @@ const adminGroups: NavGroup[] = [
       { href: "/admin/marriage-journey", label: "Couple assignments" },
     ],
   },
-  { label: "Ministry", items: [{ href: "/admin/ministries", label: "Ministry operations" }] },
   {
-    label: "Communication & reports",
+    label: "Ministries & Groups",
+    items: [
+      { href: "/admin/ministries", label: "Ministry operations" },
+      { href: "/admin/studies/groups", label: "Study groups" },
+    ],
+  },
+  {
+    label: "Communication & Reports",
     items: [
       { href: "/admin/notifications", label: "Notifications" },
       { href: "/admin/feedback", label: "Feedback" },
@@ -82,7 +87,7 @@ export default function AdminSectionNav({
           ? [{ label: "Studies", items: [{ href: "/admin/studies", label: "Study publishing", exact: true }] }]
           : []),
         ...(isSupervisor
-          ? [{ label: "Schedule", items: [{ href: "/admin/live", label: "Live operations" }] }]
+          ? [{ label: "Schedule", items: [{ href: "/admin/live", label: "Live session oversight" }] }]
           : []),
         ...(canManageMinistries
           ? [{ label: "Ministry", items: [{ href: "/admin/ministries", label: "Ministry operations" }] }]
