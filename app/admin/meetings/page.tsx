@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getEffectiveRole } from "@/lib/effective-role";
+import { getStudyFormatLabel } from "@/lib/studies/study-format";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -31,12 +32,16 @@ function formatTime(value: string | null) {
 function SessionRow({
   session,
   studyTitle,
+  studySubtitle,
+  studyFormat,
   groupName,
   facilitatorName,
   participantCount,
 }: {
   session: Session;
   studyTitle: string;
+  studySubtitle: string | null;
+  studyFormat: string | null;
   groupName: string;
   facilitatorName: string;
   participantCount: number;
@@ -51,6 +56,8 @@ function SessionRow({
             {isLive ? "Live now" : session.status}
           </span>
         </div>
+        {studySubtitle && <p className="mt-1 text-sm font-semibold text-slate-600">{studySubtitle}</p>}
+        <p className="mt-1 text-xs font-black uppercase tracking-wide text-slate-500">{getStudyFormatLabel(studyFormat) ?? "Format not set"}</p>
         <p className="mt-1 text-sm font-semibold text-slate-600">
           {groupName} · {formatTime(session.scheduled_start)} ET
           {session.scheduled_end ? ` – ${formatTime(session.scheduled_end)} ET` : ""}
@@ -93,12 +100,12 @@ export default async function AdminMeetingsPage() {
   const facilitatorIds = [...new Set(allSessions.flatMap((session) => session.facilitator_user_id ? [session.facilitator_user_id] : []))];
   const sessionIds = allSessions.map((session) => session.id);
   const [studiesResult, groupsResult, facilitatorsResult, participantsResult] = await Promise.all([
-    studyIds.length ? db.from("bible_studies").select("id,title").in("id", studyIds) : Promise.resolve({ data: [] }),
+    studyIds.length ? db.from("bible_studies").select("id,title,subtitle,study_format").in("id", studyIds) : Promise.resolve({ data: [] }),
     groupIds.length ? db.from("study_groups").select("id,name").in("id", groupIds) : Promise.resolve({ data: [] }),
     facilitatorIds.length ? db.from("profiles").select("id,full_name,email").in("id", facilitatorIds) : Promise.resolve({ data: [] }),
     sessionIds.length ? db.from("study_session_participants").select("study_session_id").in("study_session_id", sessionIds) : Promise.resolve({ data: [] }),
   ]);
-  const studyNames = new Map((studiesResult.data ?? []).map((study: any) => [study.id, study.title]));
+  const studyMap = new Map((studiesResult.data ?? []).map((study: any) => [study.id, study]));
   const groupNames = new Map((groupsResult.data ?? []).map((group: any) => [group.id, group.name]));
   const facilitatorNames = new Map((facilitatorsResult.data ?? []).map((person: any) => [person.id, person.full_name || person.email || "Assigned facilitator"]));
   const participantCounts = new Map<string, number>();
@@ -110,7 +117,9 @@ export default async function AdminMeetingsPage() {
     <SessionRow
       key={session.id}
       session={session}
-      studyTitle={studyNames.get(session.bible_study_id) ?? "Bible study"}
+      studyTitle={studyMap.get(session.bible_study_id)?.title ?? "Bible study"}
+      studySubtitle={studyMap.get(session.bible_study_id)?.subtitle ?? null}
+      studyFormat={studyMap.get(session.bible_study_id)?.study_format ?? null}
       groupName={session.group_id ? groupNames.get(session.group_id) ?? "Study group" : "L&F gathering"}
       facilitatorName={session.facilitator_user_id ? facilitatorNames.get(session.facilitator_user_id) ?? "Assigned facilitator" : "Organizer only"}
       participantCount={participantCounts.get(session.id) ?? 0}
@@ -150,7 +159,8 @@ export default async function AdminMeetingsPage() {
         <p className="text-xs font-black uppercase tracking-[0.16em] text-indigo-700">Next gathering</p>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-black text-slate-950">{studyNames.get(next.bible_study_id) ?? "Bible study"}</h2>
+            <h2 className="text-2xl font-black text-slate-950">{studyMap.get(next.bible_study_id)?.title ?? "Bible study"}</h2>
+            <p className="mt-1 text-xs font-black uppercase tracking-wide text-slate-500">{getStudyFormatLabel(studyMap.get(next.bible_study_id)?.study_format) ?? "Format not set"}</p>
             <p className="mt-1 text-sm font-semibold text-slate-600">{next.group_id ? groupNames.get(next.group_id) ?? "Study group" : "L&F gathering"} · {formatTime(next.scheduled_start)} ET</p>
           </div>
           <Link href="/admin/studies#sessions" className="font-black text-indigo-800 underline underline-offset-4">Open session management</Link>

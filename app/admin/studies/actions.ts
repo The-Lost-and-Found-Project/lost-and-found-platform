@@ -9,6 +9,7 @@ import { sendPushToUsers } from "@/lib/push/send";
 import { getEffectiveRole } from "@/lib/effective-role";
 import { JAMES_STUDY_CARDS, JAMES_STUDY_DESCRIPTION, JAMES_STUDY_SUBTITLE, JAMES_STUDY_TITLE } from "@/lib/studies/james-wisdom-study";
 import { JAMES_STUDY_LEADER_NOTES } from "@/lib/studies/james-wisdom-leader-notes";
+import { isStudyFormat } from "@/lib/studies/study-format";
 
 const val=(f:FormData,k:string)=>String(f.get(k)||"").trim()||null;
 const lines=(v:string|null)=>(v?v.split("\n").map(x=>x.trim()).filter(Boolean):[]);
@@ -35,10 +36,10 @@ async function canManageGroup(userId:string,role:string,groupId:string){
 async function requireScheduler(groupId?:string|null){const ctx=await currentUser();if(!groupId||!await canManageGroup(ctx.user.id,ctx.role,groupId))redirect("/dashboard");return ctx;}
 
 export async function createStudy(f:FormData){
- const{user}=await requireAdmin();const db=createAdminClient();const title=val(f,"title");if(!title)return{ok:false,message:"Add a study title before saving."};let slides:any[]=[];let devotionals:any[]=[];
+ const{user}=await requireAdmin();const db=createAdminClient();const title=val(f,"title");if(!title)return{ok:false,message:"Add a study title before saving."};const studyFormat=val(f,"study_format");if(!isStudyFormat(studyFormat))return{ok:false,message:"Choose how members will participate in this study."};let slides:any[]=[];let devotionals:any[]=[];
  try{slides=JSON.parse(String(f.get("slides")||"[]"));devotionals=JSON.parse(String(f.get("devotional_cards")||"[]"));}catch{return{ok:false,message:"Study sections could not be saved. Please try again."};}
  const ministry=val(f,"ministry_slug");if(ministry&&!ministrySlugs.has(ministry))return{ok:false,message:"Choose a valid ministry."};
- const payload={title,subtitle:val(f,"subtitle"),description:val(f,"description"),ministry_slug:ministry,scripture_refs:lines(val(f,"scripture_refs")),slides,devotional_cards:devotionals,meeting_url:val(f,"meeting_url"),downloadable_url:val(f,"downloadable_url"),is_published:f.get("is_published")==="on",created_by:user.id};
+ const payload={title,subtitle:val(f,"subtitle"),study_format:studyFormat,description:val(f,"description"),ministry_slug:ministry,scripture_refs:lines(val(f,"scripture_refs")),slides,devotional_cards:devotionals,meeting_url:val(f,"meeting_url"),downloadable_url:val(f,"downloadable_url"),is_published:f.get("is_published")==="on",created_by:user.id};
  const{data,error}=await db.from("bible_studies").insert(payload).select("id,title").single();
  if(error||!data){console.error("Bible Study save failed",{code:error?.code,message:error?.message,details:error?.details,hint:error?.hint,userId:user.id,title});return{ok:false,message:error?.message||"The study could not be saved."};}
  console.info("Bible Study saved",{id:data.id,userId:user.id,title:data.title});revalidatePath("/studies");revalidatePath("/admin/studies");return{ok:true,id:data.id,title:data.title};
@@ -47,7 +48,7 @@ export async function createStudy(f:FormData){
 export async function publishJamesStudy(){
  const{user}=await requireAdmin();const db=createAdminClient();
  const slides=JAMES_STUDY_CARDS.map(card=>({title:card.phase,scripture:card.passage||"",body:card.detail,discussion:card.passage?"":card.question,notes:JAMES_STUDY_LEADER_NOTES[card.id]||"",timing_notes:`${card.minutes} minutes suggested`}));
- const payload={title:JAMES_STUDY_TITLE,subtitle:JAMES_STUDY_SUBTITLE,description:JAMES_STUDY_DESCRIPTION,ministry_slug:"mens-study",scripture_refs:["James 1:1–4","James 1:5–8","James 1:9–12"],slides,devotional_cards:[],is_published:true,updated_at:new Date().toISOString()};
+ const payload={title:JAMES_STUDY_TITLE,subtitle:JAMES_STUDY_SUBTITLE,study_format:"live_video_discussion",description:JAMES_STUDY_DESCRIPTION,ministry_slug:"mens-study",scripture_refs:["James 1:1–4","James 1:5–8","James 1:9–12"],slides,devotional_cards:[],is_published:true,updated_at:new Date().toISOString()};
  const{data:matches,error:lookupError}=await db.from("bible_studies").select("id,subtitle").eq("ministry_slug","mens-study").eq("title",JAMES_STUDY_TITLE).limit(5);
  if(lookupError)throw new Error("The James study could not be checked in Study Publishing.");
  const existing=(matches||[]).find(row=>[JAMES_STUDY_SUBTITLE,"James 1:5–8 · Discussion-first pilot"].includes(row.subtitle||""));
@@ -63,13 +64,26 @@ export async function publishJamesStudy(){
  revalidatePath("/studies");revalidatePath("/admin/studies");redirect(`/admin/studies?study_id=${id}#schedule`);
 }
 
+export async function updateStudyFormat(f:FormData){
+ await requireAdmin();
+ const id=val(f,"study_id");
+ const format=val(f,"study_format");
+ if(!id||!isStudyFormat(format))throw new Error("Choose a valid study format.");
+ const db=createAdminClient();
+ const{error}=await db.from("bible_studies").update({study_format:format,updated_at:new Date().toISOString()}).eq("id",id);
+ if(error)throw new Error("The study format could not be saved.");
+ revalidatePath("/admin/studies");
+ revalidatePath("/studies");
+ revalidatePath(`/studies/${id}`);
+}
+
 export async function toggleStudy(f:FormData){const{s}=await requireAdmin();const id=String(f.get("id"));const published=f.get("published")==="true";const{error}=await s.from("bible_studies").update({is_published:!published,updated_at:new Date().toISOString()}).eq("id",id);if(error)throw new Error(error.message);revalidatePath("/studies");revalidatePath("/admin/studies");}
 
 export async function createLiveSession(f:FormData){
  const bibleStudyId=val(f,"bible_study_id"),ministrySlug=val(f,"ministry_slug"),groupId=val(f,"group_id"),facilitatorUserId=val(f,"facilitator_user_id"),scheduledStart=val(f,"scheduled_start"),scheduledEnd=val(f,"scheduled_end");
  if(!groupId)return{ok:false,message:"Choose a saved study group first."};const ctx=await requireScheduler(groupId);const db=createAdminClient();let participantIds=Array.from(new Set(f.getAll("participant_user_id").map(String).filter(Boolean)));
  if(!bibleStudyId)return{ok:false,message:"Choose a Bible study."};if(!ministrySlug||!ministrySlugs.has(ministrySlug))return{ok:false,message:"Choose a ministry for the live study."};if(!scheduledStart||Number.isNaN(Date.parse(scheduledStart)))return{ok:false,message:"Choose a valid start date and time."};if(scheduledEnd&&new Date(scheduledEnd)<=new Date(scheduledStart))return{ok:false,message:"The end time must be after the start time."};
- const{data:study,error:studyError}=await db.from("bible_studies").select("id,title,is_published").eq("id",bibleStudyId).maybeSingle();if(studyError||!study||!study.is_published)return{ok:false,message:"Choose a published Bible study."};
+ const{data:study,error:studyError}=await db.from("bible_studies").select("id,title,is_published,study_format").eq("id",bibleStudyId).maybeSingle();if(studyError||!study||!study.is_published)return{ok:false,message:"Choose a published Bible study."};if(!isStudyFormat(study.study_format))return{ok:false,message:"Set the study format in Study Publishing before scheduling."};if(study.study_format!=="live_video_discussion")return{ok:false,message:"Only Live video discussion studies can be scheduled in the L&F Live workflow."};
  const{data:g,error:groupError}=await db.from("study_groups").select("id,ministry_slug,status").eq("id",groupId).maybeSingle();if(groupError||!g||g.status!=="active")return{ok:false,message:"Choose an active study group."};if(g.ministry_slug!==ministrySlug)return{ok:false,message:"The selected group belongs to a different ministry."};
  const{data:roster,error:rosterError}=await db.from("study_group_members").select("user_id,group_role").eq("group_id",groupId).eq("membership_status","active");if(rosterError)return{ok:false,message:"The group roster could not be loaded."};const allowed=new Set((roster||[]).map(r=>r.user_id));participantIds=participantIds.filter(id=>allowed.has(id));
  if(!participantIds.length)return{ok:false,message:"Select at least one participant from this group."};

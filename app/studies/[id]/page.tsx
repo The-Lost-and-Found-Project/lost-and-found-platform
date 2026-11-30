@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import StudyViewer from "@/components/StudyViewer";
 import { ministryPortals } from "@/lib/ministry-hub";
+import { getStudyFormatLabel } from "@/lib/studies/study-format";
 
 export default async function StudyPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -31,6 +32,7 @@ export default async function StudyPage({ params }: { params: Promise<{ id: stri
   const liveSession = assignedSessions[0] || null;
 
   const ministry = ministryPortals.find((m) => m.slug === study.ministry_slug);
+  const studyFormat = getStudyFormatLabel(study.study_format);
   const slides = Array.isArray(study.slides)
     ? study.slides.map((slide: any) => ({
         title: slide?.title,
@@ -50,6 +52,9 @@ export default async function StudyPage({ params }: { params: Promise<{ id: stri
           <p className="lfp-eyebrow">{ministry?.title || "L&F Bible Study"}</p>
           <h1 className="mt-2 text-4xl font-black sm:text-5xl">{study.title}</h1>
           {study.subtitle && <p className="mt-2 text-xl font-bold text-slate-500">{study.subtitle}</p>}
+          <span className={`mt-3 inline-flex rounded-full px-3 py-1 text-xs font-black ${studyFormat ? "bg-indigo-50 text-indigo-800" : "bg-amber-50 text-amber-900"}`}>
+            {studyFormat ?? "Format not set"}
+          </span>
           {study.description && <p className="mt-4 max-w-4xl text-lg leading-8 text-slate-600">{study.description}</p>}
           {study.scripture_refs?.length > 0 && (
             <div className="mt-5 flex flex-wrap gap-2">
