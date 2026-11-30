@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const adminNav = [
+type AdminNavItem = { href: string; label: string; description: string; exact?: boolean };
+
+const adminNav: AdminNavItem[] = [
   { href: "/admin", label: "Command Center", description: "Today’s priorities", exact: true },
   { href: "/admin/calendar", label: "Calendar", description: "Master and personal schedules" },
   { href: "/admin/meetings", label: "Meetings", description: "Live and upcoming sessions" },
@@ -18,18 +20,22 @@ const adminNav = [
   { href: "/admin/live", label: "Live Operations", description: "Streaming control" },
 ];
 
+const studyPilotNav: AdminNavItem = { href: "/studies/discovery-pilot", label: "James study pilot", description: "Discussion-first live study" };
+
 export default function AdminSectionNav({
   isAdmin,
   canManageStudies,
+  showStudyPilot,
 }: {
   isAdmin: boolean;
   canManageStudies: boolean;
+  showStudyPilot: boolean;
 }) {
   const pathname = usePathname();
   const visibleNav = isAdmin
-    ? adminNav
+    ? showStudyPilot ? [...adminNav, studyPilotNav] : adminNav
     : canManageStudies
-      ? adminNav.filter((item) => item.href === "/admin/studies")
+      ? [...adminNav.filter((item) => item.href === "/admin/studies"), ...(showStudyPilot ? [studyPilotNav] : [])]
       : [];
 
   if (visibleNav.length === 0) return null;

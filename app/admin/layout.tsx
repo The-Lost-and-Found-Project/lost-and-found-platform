@@ -14,6 +14,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     : "member";
   const isAdmin = activeRole === "admin";
   const hasStudyAccess = canManageStudies(activeRole);
+  const showStudyPilot = process.env.LNF_DISCOVERY_PILOT_ENABLED === "true";
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -27,6 +28,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               {isAdmin ? "Ministry control center" : hasStudyAccess ? "Facilitator & supervisor tools" : "Member app"}
             </p>
           </Link>
+          {hasStudyAccess && showStudyPilot && <Link href="/studies/discovery-pilot" className="rounded-xl bg-indigo-700 px-3 py-2 text-xs font-black text-white hover:bg-indigo-800">Open James study pilot</Link>}
           <Link href="/dashboard" className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-black text-slate-800 hover:border-indigo-300 hover:bg-indigo-50">
             Return to member app
           </Link>
@@ -34,7 +36,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </header>
       <div className="lfp-shell grid gap-6 py-5 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
         <aside className="lg:sticky lg:top-5 lg:self-start">
-          <AdminSectionNav isAdmin={isAdmin} canManageStudies={hasStudyAccess} />
+          <AdminSectionNav isAdmin={isAdmin} canManageStudies={hasStudyAccess} showStudyPilot={showStudyPilot} />
         </aside>
         <main className="min-w-0">{children}</main>
       </div>
