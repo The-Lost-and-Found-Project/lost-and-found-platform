@@ -18,14 +18,29 @@ const adminNav = [
   { href: "/admin/live", label: "Live Operations", description: "Streaming control" },
 ];
 
-export default function AdminSectionNav() {
+export default function AdminSectionNav({
+  isAdmin,
+  canManageStudies,
+}: {
+  isAdmin: boolean;
+  canManageStudies: boolean;
+}) {
   const pathname = usePathname();
+  const visibleNav = isAdmin
+    ? adminNav
+    : canManageStudies
+      ? adminNav.filter((item) => item.href === "/admin/studies")
+      : [];
+
+  if (visibleNav.length === 0) return null;
 
   return (
     <nav aria-label="Administration sections">
-      <p className="px-3 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Admin workspace</p>
+      <p className="px-3 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">
+        {isAdmin ? "Admin workspace" : "Study workspace"}
+      </p>
       <div className="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-1">
-        {adminNav.map((item) => {
+        {visibleNav.map((item) => {
           const active = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
           return (
             <Link
