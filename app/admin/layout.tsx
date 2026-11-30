@@ -17,24 +17,24 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const showStudyPilot = process.env.LNF_DISCOVERY_PILOT_ENABLED === "true";
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
+    <div className="min-h-screen bg-[#f7f5ef] text-[#20241f]">
+      <header className="border-b border-[#e5e1d8] bg-[#fbfaf7]">
         <div className="lfp-shell flex flex-wrap items-center justify-between gap-3 py-4">
           <Link href={isAdmin ? "/admin" : "/admin/studies"} className="group">
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-600">
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#6b765d]">
               {isAdmin ? "Administration" : hasStudyAccess ? "Study workspace" : "L&F workspace"}
             </p>
-            <p className="mt-1 text-base font-black text-slate-950 group-hover:text-indigo-700">
+            <p className="mt-1 text-base font-black text-[#20241f] group-hover:text-[#536449]">
               {isAdmin ? "Ministry control center" : hasStudyAccess ? "Facilitator & supervisor tools" : "Member app"}
             </p>
           </Link>
-          {hasStudyAccess && showStudyPilot && <Link href="/studies/discovery-pilot" className="rounded-xl bg-indigo-700 px-3 py-2 text-xs font-black text-white hover:bg-indigo-800">Open James study pilot</Link>}
-          <Link href="/dashboard" className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-black text-slate-800 hover:border-indigo-300 hover:bg-indigo-50">
+          {hasStudyAccess && showStudyPilot && <Link href="/studies/discovery-pilot" className="rounded-full bg-[#536449] px-4 py-2.5 text-xs font-black text-white hover:bg-[#3f4d37]">Open James study pilot</Link>}
+          <Link href="/dashboard" className="rounded-full border border-[#d9d5cb] bg-transparent px-4 py-2.5 text-xs font-black text-[#41463e] hover:border-[#9aa38e] hover:bg-white">
             Return to member app
           </Link>
         </div>
       </header>
-      <div className="lfp-shell grid gap-6 py-5 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
+      <div className="lfp-shell grid gap-6 py-5 lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-9">
         <aside className="lg:sticky lg:top-5 lg:self-start">
           <AdminSectionNav isAdmin={isAdmin} canManageStudies={hasStudyAccess} showStudyPilot={showStudyPilot} />
         </aside>

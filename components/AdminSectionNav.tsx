@@ -45,9 +45,8 @@ function isActive(pathname: string, item: AdminNavItem) {
 }
 
 function NavLink({ item, active }: { item: AdminNavItem; active: boolean }) {
-  return <Link href={item.href} aria-current={active ? "page" : undefined} className={`group block rounded-xl border px-3 py-2.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${active ? "border-slate-950 bg-slate-950 text-white shadow-sm" : "border-transparent text-slate-700 hover:border-slate-200 hover:bg-white"}`}>
-    <span className="block text-sm font-black">{item.label}</span>
-    <span className={`mt-0.5 block text-xs leading-5 ${active ? "text-slate-300" : "text-slate-400 group-hover:text-slate-600"}`}>{item.description}</span>
+  return <Link href={item.href} title={item.description} aria-current={active ? "page" : undefined} className={`group block rounded-lg border-l-2 px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78856d] ${active ? "border-[#536449] bg-[#e9ece5] text-[#33412d]" : "border-transparent text-[#55594f] hover:border-[#a9b09f] hover:bg-white/70 hover:text-[#242820]"}`}>
+    <span className="block truncate">{item.label}</span>
   </Link>;
 }
 
@@ -62,16 +61,16 @@ export default function AdminSectionNav({
 }) {
   const pathname = usePathname();
   if (isAdmin) {
-    return <nav aria-label="Administration sections" className="space-y-2">
-      <p className="px-3 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Admin workspace</p>
+    return <nav aria-label="Administration sections" className="space-y-4">
+      <p className="px-3 text-[10px] font-black uppercase tracking-[0.18em] text-[#87897f]">Admin workspace</p>
       {adminGroups.map(group => {
         const active = group.items.some(item => isActive(pathname, item)) || (group.title === "Studies & ministry" && showStudyPilot && pathname === studyPilotNav.href);
         const items = group.title === "Studies & ministry" && showStudyPilot ? [...group.items, studyPilotNav] : group.items;
-        return <details key={group.title} open={active} className="group rounded-2xl border border-slate-200 bg-white/70 p-2 open:bg-white">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm font-black text-slate-800 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 [&::-webkit-details-marker]:hidden">
-            <span>{group.title}</span><span aria-hidden="true" className="text-slate-400 transition group-open:rotate-180">⌄</span>
+        return <details key={group.title} open={active} className="group">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-[10px] font-black uppercase tracking-[0.13em] text-[#777a70] hover:text-[#40483a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78856d] [&::-webkit-details-marker]:hidden">
+            <span>{group.title}</span><span aria-hidden="true" className="text-[#a0a095] transition group-open:rotate-180">⌄</span>
           </summary>
-          <div className="grid gap-1 px-1 pb-1 pt-1">{items.map(item => <NavLink key={item.href} item={item} active={isActive(pathname, item)} />)}</div>
+          <div className="grid gap-0.5">{items.map(item => <NavLink key={item.href} item={item} active={isActive(pathname, item)} />)}</div>
         </details>;
       })}
     </nav>;
