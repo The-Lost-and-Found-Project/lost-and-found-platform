@@ -17,11 +17,21 @@ export default async function DiscoverPage() {
     <section className="border-b border-slate-200 bg-gradient-to-br from-white via-slate-50 to-indigo-50/70">
       <div className="lfp-shell py-9 sm:py-12">
         <p className="lfp-eyebrow">Find</p>
-        <h1 className="mt-2 text-4xl font-black tracking-[-.045em] text-slate-950 sm:text-5xl">Where would you like to go?</h1>
-        <p className="mt-3 max-w-2xl text-base leading-7 text-slate-600">Search by what you need, or choose a place below. Scripture, prayer, community, and your account each have a clear home.</p>
+        <h1 className="mt-2 text-4xl font-black tracking-[-.045em] text-slate-950 sm:text-5xl">What would help you take your next step?</h1>
+        <p className="mt-3 max-w-2xl text-base leading-7 text-slate-600">Start with one honest need. Choose a lane or search by what you need. Scripture, prayer, community, and your account each have a clear home.</p>
         <FindDirectory isStudyLeader={isStudyLeader} isAdmin={role === "admin"} showStudyPilot={showStudyPilot} />
       </div>
     </section>
-    <div className="lfp-shell py-8 text-sm text-slate-500">If you are unsure where to begin, start with Scripture and ask God to guide your next step.</div>
+    <section className="lfp-shell pb-10">
+      <details className="rounded-2xl border border-slate-200 bg-white px-5 py-4">
+        <summary className="cursor-pointer font-black text-slate-900">Which place should I choose?</summary>
+        <div className="mt-3 max-w-4xl space-y-2 text-sm leading-6 text-slate-600">
+          <p>Use the Library when you already know you want a study, devotional, collection, audio, or video resource. It also includes Devotions.</p>
+          <p>Use Learning Lab for Bible Trivia, Language Insights, Memory Verses, and active learning.</p>
+          <p>Use Emmaus when a passage deserves slower, deeper study in Scripture.</p>
+        </div>
+      </details>
+      <p className="mt-4 text-sm text-slate-500">If you are unsure where to begin, start with Scripture and ask God to guide your next step.</p>
+    </section>
   </main>;
 }
