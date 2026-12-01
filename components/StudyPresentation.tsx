@@ -45,6 +45,7 @@ export default function StudyPresentation({
   // Mobile is intentionally a clean control/output surface. Facilitator notes
   // stay available, but are opt-in so a phone never becomes an overfull editor.
   const [showNotes, setShowNotes] = useState(false);
+  const [showNavigator, setShowNavigator] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     indexRef.current = index;
@@ -167,6 +168,14 @@ export default function StudyPresentation({
           </button>
           <button
             type="button"
+            onClick={() => setShowNavigator((v) => !v)}
+            aria-pressed={showNavigator}
+            className="rounded-xl bg-white/10 px-3 py-2 text-sm font-black transition hover:bg-white/15"
+          >
+            {showNavigator ? "Hide slides" : "Show slides"}
+          </button>
+          <button
+            type="button"
             onClick={() => setShowNotes((v) => !v)}
             aria-pressed={showNotes}
             className="rounded-xl bg-white/10 px-3 py-2 text-sm font-black transition hover:bg-white/15"
@@ -247,6 +256,8 @@ export default function StudyPresentation({
           </aside>
         )}
       </main>
+
+      {showNavigator && !isAudience && <nav aria-label="Slide navigator" className="border-t border-white/10 bg-slate-900 px-4 py-3 sm:px-6"><div className="flex gap-3 overflow-x-auto pb-1">{slides.map((item, slideIndex) => <button key={slideIndex} type="button" onClick={() => { setIndex(slideIndex); broadcastSlide(slideIndex); }} className={"min-w-40 rounded-xl border p-3 text-left transition " + (slideIndex === index ? "border-amber-300 bg-amber-300/15" : "border-white/10 bg-white/5 hover:bg-white/10")}><span className="text-[0.65rem] font-black uppercase tracking-widest text-slate-400">Slide {slideIndex + 1}</span><span className="mt-1 block truncate text-sm font-black">{item.title || "Untitled slide"}</span></button>)}</div></nav>}
 
       <footer className={isAudience ? "hidden" : "sticky bottom-0 flex items-center justify-between border-t border-white/10 bg-slate-950/95 px-4 py-3 backdrop-blur sm:px-6"}>
         <button
