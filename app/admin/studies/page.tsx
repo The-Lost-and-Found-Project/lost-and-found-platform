@@ -123,6 +123,10 @@ export default async function StudyPublishingPage({
   const sessions = (allSessions ?? []).filter(
     (session) => role === "admin" || (session.group_id && allowedGroupIds.has(session.group_id)),
   );
+  const activeSessions = sessions.filter(
+    (session) => session.status !== "completed" && !session.ended_at && !session.live_ended_at,
+  );
+  const completedSessionCount = sessions.length - activeSessions.length;
   const participantCount = new Map<string, number>();
   for (const row of sessionParticipants ?? []) {
     participantCount.set(row.study_session_id, (participantCount.get(row.study_session_id) ?? 0) + 1);
@@ -230,17 +234,19 @@ export default async function StudyPublishingPage({
             <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-4">
               <div>
                 <p className="lfp-eyebrow">Operations</p>
-                <h3 id="sessions" className="mt-1 scroll-mt-6 text-2xl font-black tracking-tight text-slate-950">Study sessions</h3>
+                <h3 id="sessions" className="mt-1 scroll-mt-6 text-2xl font-black tracking-tight text-slate-950">Upcoming &amp; active sessions</h3>
+                {completedSessionCount > 0 && <p className="mt-1 text-sm text-slate-500">{completedSessionCount} completed {completedSessionCount === 1 ? "session" : "sessions"} kept in the study log</p>}
               </div>
               <Link href="/admin/studies/log" className="text-sm font-black text-slate-700 underline decoration-slate-300 underline-offset-4 hover:text-slate-950">Open study log <span aria-hidden="true">→</span></Link>
             </div>
             <div className="mt-5 grid gap-4">
-              {!sessions.length && (
-                <div className="rounded-2xl border border-dashed bg-white p-6 text-sm font-bold text-slate-500">
-                  No live studies are scheduled yet.
+              {!activeSessions.length && (
+                <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-dashed border-slate-300 bg-white p-6">
+                  <p className="text-sm font-bold text-slate-500">No upcoming or active study sessions.</p>
+                  {completedSessionCount > 0 && <Link href="/admin/studies/log" className="text-sm font-black text-slate-700 underline underline-offset-4">Review study log →</Link>}
                 </div>
               )}
-              {sessions.map((session) => {
+              {activeSessions.map((session) => {}
                 const study = studyMap.get(session.bible_study_id);
                 const facilitator = session.facilitator_user_id ? peopleMap.get(session.facilitator_user_id) : null;
                 const group = session.group_id ? groupMap.get(session.group_id) : null;
