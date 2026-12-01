@@ -152,6 +152,8 @@ export default function StudyPresentation({
         previous();
       }
       if (e.key.toLowerCase() === "n") setShowNotes((v) => !v);
+      if (e.key.toLowerCase() === "t") setTimerRunning((value) => !value);
+      if (e.key.toLowerCase() === "r") { setTimerRunning(false); setElapsedSeconds(0); }
       if (e.key.toLowerCase() === "f") root.current?.requestFullscreen?.();
       if (e.key === "Escape" && document.fullscreenElement) {
         document.exitFullscreen?.();
@@ -223,7 +225,7 @@ export default function StudyPresentation({
             <h1 className={"mt-4 text-3xl font-black leading-tight sm:mt-5 sm:text-6xl " + (slide.slide_type === "title" ? "sm:text-7xl" : "") + (slide.scale === "compact" ? " sm:text-4xl" : slide.scale === "large" ? " sm:text-7xl" : slide.scale === "hero" ? " sm:text-8xl" : "")}>
               {slide.title}
             </h1>
-            {slide.media_url && <img src={slide.media_url} alt={slide.media_alt || ""} className="mt-6 max-h-56 w-full rounded-2xl object-cover sm:max-h-80" />}
+            {slide.media_url && <img src={slide.media_url} alt={slide.media_alt || ""} className={"mt-6 max-h-56 w-full rounded-2xl sm:max-h-80 " + (slide.media_fit === "contain" ? "object-contain" : "object-cover")} />}
             {slide.scripture && (
               <div className="mt-5 sm:mt-6">
                 {slide.translation && <p className="text-xs font-black uppercase tracking-widest text-indigo-500">{slide.translation} translation</p>}
@@ -266,7 +268,7 @@ export default function StudyPresentation({
             <div className="mt-4 space-y-4 text-sm leading-6 text-slate-200"><div><p className="text-xs font-black uppercase tracking-widest text-slate-400">Talking points</p><p className="mt-2 whitespace-pre-line">{slide.notes || "No presenter notes for this slide."}</p></div>{slide.context && <div><p className="text-xs font-black uppercase tracking-widest text-amber-300">Context</p><p className="mt-2 whitespace-pre-line">{slide.context}</p></div>}{slide.word_insights && <div><p className="text-xs font-black uppercase tracking-widest text-amber-300">Word insights</p><p className="mt-2 whitespace-pre-line">{slide.word_insights}</p></div>}{slide.cross_references && <div><p className="text-xs font-black uppercase tracking-widest text-amber-300">Cross-references</p><p className="mt-2 whitespace-pre-line">{slide.cross_references}</p></div>}{slide.theology && <div><p className="text-xs font-black uppercase tracking-widest text-amber-300">Biblical background</p><p className="mt-2 whitespace-pre-line">{slide.theology}</p></div>}{slide.prayer_points?.length ? <div><p className="text-xs font-black uppercase tracking-widest text-amber-300">Prayer points</p><ul className="mt-2 list-disc space-y-1 pl-5">{slide.prayer_points.map((point) => <li key={point}>{point}</li>)}</ul></div> : null}{slide.toolbox?.length ? <div><p className="text-xs font-black uppercase tracking-widest text-amber-300">Session toolbox</p><div className="mt-2 space-y-3">{slide.toolbox.map((tool,index) => <div key={(tool.title || "tool") + index} className="rounded-xl bg-white/5 p-3"><p className="font-black text-white">{tool.title || "Untitled tool"}</p>{tool.prompt && <p className="mt-1 whitespace-pre-line">{tool.prompt}</p>}{tool.facilitator_note && <p className="mt-2 text-slate-400">{tool.facilitator_note}</p>}</div>)}</div></div> : null}{slide.transition && <div><p className="text-xs font-black uppercase tracking-widest text-amber-300">Transition</p><p className="mt-2 whitespace-pre-line">{slide.transition}</p></div>}</div>
             <p className="mt-8 text-xs leading-5 text-slate-400">
               Share only the slide tab/window in Google Meet if you want these
-              notes to remain private. Keyboard: ←/→ slides · 1–9 jump · N notes · F full
+              notes to remain private. Keyboard: ←/→ slides · 1–9 jump · N notes · T timer · R reset · F full
               screen.
             </p>
           </aside>
