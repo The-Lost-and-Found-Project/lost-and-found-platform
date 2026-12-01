@@ -420,7 +420,6 @@ export default async function StudyPublishingPage({
                   </article>
                 ))}
               </div>
-              </div>
             </section>
             </details>
           </>
