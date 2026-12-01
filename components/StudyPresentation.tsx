@@ -58,6 +58,12 @@ export default function StudyPresentation({
     indexRef.current = index;
   }, [index]);
 
+  useEffect(() => {
+    if (!isAudience && window.matchMedia("(min-width: 1024px)").matches) {
+      setShowNavigator(true);
+    }
+  }, [isAudience]);
+
   const slide =
     slides[index] || {
       title: "Study materials are being prepared.",
