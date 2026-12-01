@@ -4,13 +4,16 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getEffectiveRole } from "@/lib/effective-role";
 import { getStudyFormatLabel } from "@/lib/studies/study-format";
+import GeneralMeetingLauncher from "@/components/GeneralMeetingLauncher";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 type Session = {
   id: string;
-  bible_study_id: string;
+  bible_study_id: string | null;
+  meeting_type: string | null;
+  meeting_title: string | null;
   group_id: string | null;
   facilitator_user_id: string | null;
   scheduled_start: string;
@@ -57,7 +60,7 @@ function SessionRow({
           </span>
         </div>
         {studySubtitle && <p className="mt-1 text-sm font-semibold text-slate-600">{studySubtitle}</p>}
-        <p className="mt-1 text-xs font-black uppercase tracking-wide text-slate-500">{getStudyFormatLabel(studyFormat) ?? "Format not set"}</p>
+        <p className="mt-1 text-xs font-black uppercase tracking-wide text-slate-500">{session.meeting_type === "general" ? "General meeting" : getStudyFormatLabel(studyFormat) ?? "Format not set"}</p>
         <p className="mt-1 text-sm font-semibold text-slate-600">
           {groupName} · {formatTime(session.scheduled_start)} ET
           {session.scheduled_end ? ` – ${formatTime(session.scheduled_end)} ET` : ""}
@@ -70,13 +73,14 @@ function SessionRow({
         {session.status === "scheduled" && <Link href={`/live/${session.id}`} className="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-black text-white hover:bg-slate-800">Start gathering</Link>}
         {isLive && <Link href={`/live/${session.id}`} className="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-black text-white hover:bg-slate-800">Open live room</Link>}
         {session.status !== "completed" && session.google_meeting_uri && <a href={session.google_meeting_uri} target="_blank" rel="noreferrer" className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-black text-slate-800 hover:bg-slate-50">Open Meet</a>}
-        <Link href="/admin/studies#sessions" className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-black text-slate-800 hover:bg-slate-50">{session.status === "completed" ? "Review session" : "Manage session"}</Link>
+        <Link href={session.meeting_type === "general" ? "/admin/meetings" : "/admin/studies#sessions"} className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-black text-slate-800 hover:bg-slate-50">{session.meeting_type === "general" ? "Meeting details" : session.status === "completed" ? "Review session" : "Manage session"}</Link>
       </div>
     </article>
   );
 }
 
-export default async function AdminMeetingsPage() {
+export default async function AdminMeetingsPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const search = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=%2Fadmin%2Fmeetings");
@@ -86,16 +90,17 @@ export default async function AdminMeetingsPage() {
   const db = createAdminClient();
   const now = new Date();
   const recentSince = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
-  const [liveResult, upcomingResult, recentResult] = await Promise.all([
-    db.from("study_sessions").select("id,bible_study_id,group_id,facilitator_user_id,scheduled_start,scheduled_end,ended_at,status,google_meeting_uri").eq("status", "live").order("scheduled_start", { ascending: true }).limit(25),
-    db.from("study_sessions").select("id,bible_study_id,group_id,facilitator_user_id,scheduled_start,scheduled_end,ended_at,status,google_meeting_uri").eq("status", "scheduled").gte("scheduled_start", now.toISOString()).order("scheduled_start", { ascending: true }).limit(40),
-    db.from("study_sessions").select("id,bible_study_id,group_id,facilitator_user_id,scheduled_start,scheduled_end,ended_at,status,google_meeting_uri").eq("status", "completed").gte("ended_at", recentSince).order("ended_at", { ascending: false }).limit(20),
+  const [liveResult, upcomingResult, recentResult, peopleResult] = await Promise.all([
+    db.from("study_sessions").select("id,bible_study_id,meeting_type,meeting_title,group_id,facilitator_user_id,scheduled_start,scheduled_end,ended_at,status,google_meeting_uri").eq("status", "live").order("scheduled_start", { ascending: true }).limit(25),
+    db.from("study_sessions").select("id,bible_study_id,meeting_type,meeting_title,group_id,facilitator_user_id,scheduled_start,scheduled_end,ended_at,status,google_meeting_uri").eq("status", "scheduled").gte("scheduled_start", now.toISOString()).order("scheduled_start", { ascending: true }).limit(40),
+    db.from("study_sessions").select("id,bible_study_id,meeting_type,meeting_title,group_id,facilitator_user_id,scheduled_start,scheduled_end,ended_at,status,google_meeting_uri").eq("status", "completed").gte("ended_at", recentSince).order("ended_at", { ascending: false }).limit(20),
+    db.from("profiles").select("id,full_name,email").eq("is_active", true).order("full_name", { ascending: true }).limit(300),
   ]);
   const live = (liveResult.data ?? []) as Session[];
   const upcoming = (upcomingResult.data ?? []) as Session[];
   const recent = (recentResult.data ?? []) as Session[];
   const allSessions = [...live, ...upcoming, ...recent];
-  const studyIds = [...new Set(allSessions.map((session) => session.bible_study_id))];
+  const studyIds = [...new Set(allSessions.flatMap((session) => session.bible_study_id ? [session.bible_study_id] : []))];
   const groupIds = [...new Set(allSessions.flatMap((session) => session.group_id ? [session.group_id] : []))];
   const facilitatorIds = [...new Set(allSessions.flatMap((session) => session.facilitator_user_id ? [session.facilitator_user_id] : []))];
   const sessionIds = allSessions.map((session) => session.id);
@@ -117,9 +122,9 @@ export default async function AdminMeetingsPage() {
     <SessionRow
       key={session.id}
       session={session}
-      studyTitle={studyMap.get(session.bible_study_id)?.title ?? "Bible study"}
-      studySubtitle={studyMap.get(session.bible_study_id)?.subtitle ?? null}
-      studyFormat={studyMap.get(session.bible_study_id)?.study_format ?? null}
+      studyTitle={studyMap.get(session.bible_study_id || "")?.title ?? session.meeting_title ?? "L&F Live meeting"}
+      studySubtitle={studyMap.get(session.bible_study_id || "")?.subtitle ?? null}
+      studyFormat={studyMap.get(session.bible_study_id || "")?.study_format ?? null}
       groupName={session.group_id ? groupNames.get(session.group_id) ?? "Study group" : "L&F gathering"}
       facilitatorName={session.facilitator_user_id ? facilitatorNames.get(session.facilitator_user_id) ?? "Assigned facilitator" : "Organizer only"}
       participantCount={participantCounts.get(session.id) ?? 0}
@@ -132,13 +137,15 @@ export default async function AdminMeetingsPage() {
         <div>
           <p className="text-xs font-black uppercase tracking-[0.18em] text-indigo-700">Administration · Meetings</p>
           <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Gatherings &amp; sessions</h1>
-          <p className="mt-2 max-w-2xl text-base leading-7 text-slate-600">See what is live, what is coming up, and where to continue managing each study session.</p>
+          <p className="mt-2 max-w-2xl text-base leading-7 text-slate-600">Start an L&amp;F Live room at any time, invite members, and add a study once everyone is together.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/admin/studies#schedule" className="rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white hover:bg-slate-800">Schedule a gathering</Link>
           <Link href="/admin/studies/groups" className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-black text-slate-800 hover:bg-slate-50">Manage study groups</Link>
         </div>
       </header>
+
+      <GeneralMeetingLauncher people={peopleResult.data ?? []} error={search.error} />
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Meeting overview">
         {[
@@ -159,8 +166,8 @@ export default async function AdminMeetingsPage() {
         <p className="text-xs font-black uppercase tracking-[0.16em] text-indigo-700">Next gathering</p>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-black text-slate-950">{studyMap.get(next.bible_study_id)?.title ?? "Bible study"}</h2>
-            <p className="mt-1 text-xs font-black uppercase tracking-wide text-slate-500">{getStudyFormatLabel(studyMap.get(next.bible_study_id)?.study_format) ?? "Format not set"}</p>
+            <h2 className="text-2xl font-black text-slate-950">{studyMap.get(next.bible_study_id || "")?.title ?? next.meeting_title ?? "L&F Live meeting"}</h2>
+            <p className="mt-1 text-xs font-black uppercase tracking-wide text-slate-500">{next.meeting_type === "general" ? "General meeting · add a study in the room" : getStudyFormatLabel(studyMap.get(next.bible_study_id || "")?.study_format) ?? "Format not set"}</p>
             <p className="mt-1 text-sm font-semibold text-slate-600">{next.group_id ? groupNames.get(next.group_id) ?? "Study group" : "L&F gathering"} · {formatTime(next.scheduled_start)} ET</p>
           </div>
           <Link href="/admin/studies#sessions" className="font-black text-indigo-800 underline underline-offset-4">Open session management</Link>

@@ -76,6 +76,7 @@ export default async function StudyPublishingPage({
       .order("full_name", { ascending: true }),
     db.from("study_sessions")
       .select("id,bible_study_id,ministry_slug,group_id,facilitator_user_id,scheduled_start,scheduled_end,status,ended_at,live_ended_at,daily_path_released_at,google_meeting_uri,google_meeting_code,live_provider,live_room_name")
+      .not("bible_study_id", "is", null)
       .in("status", ["scheduled", "live", "completed"])
       .order("scheduled_start", { ascending: false })
       .limit(60),

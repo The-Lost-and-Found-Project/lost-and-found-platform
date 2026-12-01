@@ -16,7 +16,7 @@ type CalendarItem = {
   title: string;
   startsAt: string;
   endsAt: string | null;
-  ministry: string;
+  ministry: string | null;
   category: string;
   role: string | null;
   context: string | null;
@@ -126,7 +126,7 @@ function shiftDate(filters: Filters, amount: number) {
 }
 
 function itemDateKey(item: CalendarItem) { return dateKey(new Date(item.startsAt)); }
-function ministryName(slug: string) { return ministryPortals.find((ministry) => ministry.slug === slug)?.title ?? "L&F"; }
+function ministryName(slug: string | null) { return ministryPortals.find((ministry) => ministry.slug === slug)?.title ?? "L&F"; }
 
 function ItemLink({ item }: { item: CalendarItem }) {
   const formatTime = (value: string) => new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone }).format(new Date(value));
@@ -175,9 +175,11 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
   if (filters.category !== "all") contentQuery = contentQuery.eq("content_type", filters.category);
   if (filters.scope === "personal" || filters.assignment === "mine") contentQuery = contentQuery.eq("created_by", user.id);
   if (filters.assignment === "unassigned") contentQuery = contentQuery.is("created_by", null);
-  let sessionsQuery = db.from("study_sessions").select("id,bible_study_id,ministry_slug,group_id,facilitator_user_id,scheduled_start,scheduled_end,status").in("status", ["scheduled", "live", "completed"]).gte("scheduled_start", rangeStart).lt("scheduled_start", rangeEnd).order("scheduled_start", { ascending: true }).limit(1000);
+  let sessionsQuery = db.from("study_sessions").select("id,bible_study_id,meeting_type,meeting_title,ministry_slug,group_id,facilitator_user_id,scheduled_start,scheduled_end,status").in("status", ["scheduled", "live", "completed"]).gte("scheduled_start", rangeStart).lt("scheduled_start", rangeEnd).order("scheduled_start", { ascending: true }).limit(1000);
   if (filters.ministry !== "all") sessionsQuery = sessionsQuery.eq("ministry_slug", filters.ministry);
-  if (filters.category !== "all" && filters.category !== "study") sessionsQuery = sessionsQuery.limit(0);
+  if (filters.category !== "all" && !["study", "gathering"].includes(filters.category)) sessionsQuery = sessionsQuery.limit(0);
+  if (filters.category === "study") sessionsQuery = sessionsQuery.eq("meeting_type", "study");
+  if (filters.category === "gathering") sessionsQuery = sessionsQuery.eq("meeting_type", "general");
   if (filters.scope === "personal" && filters.assignment === "unassigned") sessionsQuery = sessionsQuery.limit(0);
   if (filters.assignment === "unassigned") sessionsQuery = sessionsQuery.is("facilitator_user_id", null);
   const [contentResult, sessionsResult] = await Promise.all([contentQuery, sessionsQuery]);
@@ -190,7 +192,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
     ...content.flatMap((item) => item.created_by ? [item.created_by] : []),
     ...sessions.flatMap((session) => session.facilitator_user_id ? [session.facilitator_user_id] : []),
   ])];
-  const studyIds = [...new Set(sessions.map((session) => session.bible_study_id))];
+  const studyIds = [...new Set(sessions.flatMap((session) => session.bible_study_id ? [session.bible_study_id] : []))];
   const groupIds = [...new Set(sessions.flatMap((session) => session.group_id ? [session.group_id] : []))];
   const [participantsResult, studiesResult, groupsResult, peopleResult] = await Promise.all([
     sessionIds.length ? db.from("study_session_participants").select("study_session_id,user_id").in("study_session_id", sessionIds) : Promise.resolve({ data: [] }),
@@ -227,15 +229,15 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
     })),
     ...sessions.map((session: any) => ({
       id: `session-${session.id}`,
-      title: studies.get(session.bible_study_id)?.title ?? "Bible study",
+      title: studies.get(session.bible_study_id || "")?.title ?? session.meeting_title ?? "L&F Live meeting",
       startsAt: session.scheduled_start,
       endsAt: session.scheduled_end,
       ministry: session.ministry_slug,
-      category: "study_session",
+      category: session.meeting_type === "general" ? "gathering" : "study",
       role: userRole(session.facilitator_user_id),
       context: session.group_id ? groups.get(session.group_id) ?? null : null,
-      studyFormat: getStudyFormatLabel(studies.get(session.bible_study_id)?.study_format),
-      href: "/admin/studies#sessions",
+      studyFormat: session.meeting_type === "general" ? "General meeting" : getStudyFormatLabel(studies.get(session.bible_study_id || "")?.study_format),
+      href: session.meeting_type === "general" ? "/admin/meetings" : "/admin/studies#sessions",
       kind: "session" as const,
       assignedToMe: session.facilitator_user_id === user.id || participants.get(session.id)?.has(user.id) === true,
       unassigned: !session.facilitator_user_id,
