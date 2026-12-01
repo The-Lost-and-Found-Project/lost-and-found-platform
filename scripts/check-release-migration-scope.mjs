@@ -43,7 +43,7 @@ const currentBase=[
 const liveStudio=[
 ["20261201180000_lf_live_custom_slide_state.sql","580da7da5ad76fa7469307dafe3ce9814bd2b0d6b2d3732f48c294db992b9856"],
 ["20261201190000_lf_live_breakout_rooms.sql","d5821791b004aac0597af1c911d2027c645573044b449a2fce6c70f5d9335432"],
-["20261201210000_live_facilitator_private_notes.sql","633b8a459ce4696169c739b0326e122908defc7d0726688da8fd4b41cb0a4283"]
+["20261201212657_live_facilitator_private_notes.sql","633b8a459ce4696169c739b0326e122908defc7d0726688da8fd4b41cb0a4283"]
 ];
 const auditedFixes=[
 ["20261201193500_isolate_study_group_membership_helper.sql","3dc62b5569f616d1a1a717f7f1eb10a405d4f4681e48a4ed95444058444439df"]
