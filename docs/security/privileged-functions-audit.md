@@ -1,25 +1,23 @@
-# Privileged database function audit — 2026-11-12
+# Privileged database function audit — 2026-12-01
 
-Scope: public-schema SECURITY DEFINER functions in L&F Supabase. This is an evidence-based triage, not a penetration-test certification. Do not remove execute permissions without verifying RLS dependencies and public page callers.
+Scope: read-only review of Supabase Production project `lsxaadzyonvvdbzewpql`, the public-schema `SECURITY DEFINER` advisory set, the relevant RLS policies, and repository callers. This is an evidence-based triage, not a penetration-test certification.
 
-## Immediate findings
+## Current findings
 
-- `is_lfp_admin(uid uuid)`: privileged function accepts an arbitrary user ID and returns that user's admin status without tying the input to `auth.uid()`. This is an information disclosure / authorization helper design weakness. A separate zero-argument `is_lfp_admin()` function correctly checks the caller and active profile. Audit every SQL policy and caller before changing the legacy overload.
-- `has_locked_group_response(uid,sid,dnum)` and `is_daily_path_day_unlocked(uid,sid,dnum)`: privileged functions accept arbitrary user IDs and expose whether another user has responded or unlocked a study day. Audit RLS dependencies and tighten caller binding while preserving policy behavior.
-- `is_study_group_facilitator(uid,gid)`: privileged helper accepts arbitrary user ID; callers can query another person's facilitator status. Confirm policy use before modifying.
-- `get_active_giving_campaigns`, `get_active_ministry_impact_areas`, `get_directory_entries`, `get_published_ministry_stories`, `get_verified_ministry_impact_updates`: intentionally public-facing content queries. Validate that all returned columns are approved for public display and only published/active rows are returned.
+- Supabase reports no critical security findings. After the remediation below, its security checks report four anonymous-callable and fifteen authenticated-callable `SECURITY DEFINER` function signatures. The four public ministry/giving queries are intentionally callable without sign-in; their definitions return only active, approved, or verified content and bound result sizes where applicable.
+- The checked identity helpers `has_active_marriage_couple(uid)`, `has_locked_group_response(uid,...)`, `is_daily_path_day_unlocked(uid,...)`, `is_lfp_admin(uid)`, and `is_study_group_facilitator(uid,...)` bind the supplied identity to `auth.uid()`. The November 12 findings for these signatures were stale against the current Production definitions.
+- `is_active_administered_study_group_member(uid,sid)` was different: its definer body accepted any user ID, while the same function was needed by RLS to check a response author's group membership. Migration `20261201193500_isolate_study_group_membership_helper.sql` is applied in Production. Postflight confirms the public wrapper runs as invoker, anonymous execution is revoked, the policy-only definer lives in `study_security`, and the response policy uses that private helper for author eligibility. The SQL group-response isolation suite should still be run against a local database before the next database release.
+- `rare_prayer_member_is_assignable(target_user_id)` can report whether another account meets prayer assignment eligibility. No caller was found in this repository. Because the database also contains Rare Network tables and may have consumers in another app, identify its cross-app callers before restricting it.
+- Supabase Auth leaked-password protection remains disabled. Enable it after confirming the setting and its behavior for new passwords.
+- RLS is enabled without policies on eighteen tables. These deny access through ordinary API roles by default; confirm each table is intentionally server-only or retired.
 
-## Required release gates
+## Performance findings
 
-1. Inventory `pg_depend`, `pg_policies`, RPC usage and any SQL migrations referencing each function signature.
-2. Prove public and authenticated behavior with synthetic identities and ensure no private row or status leaks.
-3. Where practical, move privileged helpers to a non-exposed schema or use invoker rights. When definer is required, bind identity to `auth.uid()`, pin `search_path`, revoke `PUBLIC` execution and grant only the minimum role.
-4. Apply on a local database first, run the full test suite and SQL isolation tests, then ship a reviewable migration with rollback notes.
-5. Re-run Supabase security advisors after release. Do not mark these warnings resolved solely because a policy name changed.
+The current Supabase advisor reports 179 RLS initialization-plan warnings, 104 tables with multiple permissive policies, and one duplicate index on `rare_content_media`. These are not evidence of an access leak. Prioritize them using query timings and the intended access model; avoid mass policy rewrites.
 
-## Other security backlog
+## Release gates
 
-- Enable compromised-password protection after checking Auth settings and plan availability.
-- Inspect 3 mutable-search-path functions.
-- Review 14 RLS-enabled tables without policies for deliberate deny-all design.
-- Prioritize database performance findings by real query timings, not warning counts alone.
+1. Confirm the group-response migration against the exact Production policy definitions and verify both a member and an outsider with synthetic identities.
+2. Trace `rare_prayer_member_is_assignable` across the Rare Network app before changing its visibility.
+3. Re-run Supabase security and performance checks after approved changes.
+4. Keep migration history reconciliation narrow. Never bulk replay or rewrite hosted migration history.

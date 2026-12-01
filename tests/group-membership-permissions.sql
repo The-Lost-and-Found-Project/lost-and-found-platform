@@ -16,6 +16,7 @@ insert into public.study_group_members(group_id,user_id,group_role,membership_st
 set local role authenticated;
 select set_config('request.jwt.claim.sub','cccccccc-cccc-4ccc-8ccc-cccccccccccc',true);
 do $$begin if not public.is_active_administered_study_group_member(auth.uid(),'33333333-3333-4333-8333-333333333333') then raise exception 'active member denied'; end if; end$$;
+do $$begin if public.is_active_administered_study_group_member('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','33333333-3333-4333-8333-333333333333') then raise exception 'caller probed another member'; end if; end$$;
 set local role postgres;
 update public.study_group_members set membership_status='inactive' where user_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 set local role authenticated;
