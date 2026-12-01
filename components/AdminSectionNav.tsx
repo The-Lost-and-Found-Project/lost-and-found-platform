@@ -62,11 +62,20 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
     <Link
       href={item.href}
       aria-current={selected ? "page" : undefined}
-      className={`block rounded-lg border-l-2 px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78856d] ${selected ? "border-[#536449] bg-[#e9ece5] text-[#33412d]" : "border-transparent text-[#55594f] hover:border-[#a9b09f] hover:bg-white/70 hover:text-[#242820]"}`}
+      className={`block rounded-xl border-l-2 px-3 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78856d] ${
+        selected
+          ? "border-[#536449] bg-[#e9ece5] text-[#33412d]"
+          : "border-transparent text-[#55594f] hover:border-[#a9b09f] hover:bg-white/70 hover:text-[#242820]"
+      }`}
     >
       <span className="block truncate">{item.label}</span>
     </Link>
   );
+}
+
+function GroupLabel({ group, pathname }: { group: NavGroup; pathname: string }) {
+  const active = group.items.some((item) => isSelected(pathname, item));
+  return { active };
 }
 
 export default function AdminSectionNav({
@@ -97,40 +106,63 @@ export default function AdminSectionNav({
 
   if (!isAdmin && groups.length === 0) return null;
   const homeHref = isAdmin ? "/admin" : canManageStudies ? "/admin/studies" : "/admin/ministries";
+  const homeLabel = isAdmin ? "Home" : "Workspace";
 
   return (
-    <nav aria-label={isAdmin ? "Admin work areas" : "Work areas"} className="max-h-[calc(100vh-2.5rem)] space-y-4 overflow-y-auto pr-1">
-      {isAdmin && <form action="/admin/search" method="get" role="search" className="px-2">
-        <label htmlFor="admin-quick-find" className="sr-only">Find an admin record</label>
-        <div className="flex gap-1">
-          <input id="admin-quick-find" name="q" type="search" placeholder="Find people, studies…" className="min-w-0 flex-1 rounded-lg border border-[#d9d5cb] bg-white px-3 py-2 text-sm text-[#242820] placeholder:text-[#8a8b82] focus:border-[#78856d] focus:outline-none focus:ring-2 focus:ring-[#78856d]/30" />
-          <button className="rounded-lg bg-[#536449] px-3 py-2 text-xs font-black text-white hover:bg-[#3f4d37]">Find</button>
-        </div>
-      </form>}
-      <div>
-        <p className="px-3 text-[10px] font-black uppercase tracking-[0.18em] text-[#87897f]">Workspace</p>
-        <div className="mt-1">
-          <NavLink item={{ href: homeHref, label: isAdmin ? "Home" : "Workspace", exact: true }} pathname={pathname} />
-        </div>
-      </div>
-      {groups.map((group) => {
-        const items = group.items.map((item) => <NavLink key={item.href} item={item} pathname={pathname} />);
-        const active = group.items.some((item) => isSelected(pathname, item));
-        return (
-          <div key={group.label}>
-            <details className="group rounded-lg lg:hidden" open={active || undefined}>
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-[10px] font-black uppercase tracking-[0.13em] text-[#777a70] hover:text-[#40483a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78856d] [&::-webkit-details-marker]:hidden">
-                <span>{group.label}</span><span aria-hidden="true" className="text-[#a0a095] transition group-open:rotate-180">⌄</span>
-              </summary>
-              <div className="grid gap-0.5">{items}</div>
-            </details>
-            <section aria-label={group.label} className="hidden lg:block">
-              <h2 className="px-3 py-1 text-[10px] font-black uppercase tracking-[0.13em] text-[#777a70]">{group.label}</h2>
-              <div className="grid gap-0.5">{items}</div>
-            </section>
+    <nav aria-label={isAdmin ? "Admin work areas" : "Work areas"} className="space-y-2">
+      {isAdmin && (
+        <form action="/admin/search" method="get" role="search">
+          <label htmlFor="admin-quick-find" className="sr-only">Find an admin record</label>
+          <div className="flex gap-2">
+            <input
+              id="admin-quick-find"
+              name="q"
+              type="search"
+              placeholder="Find people, studies…"
+              className="min-w-0 flex-1 rounded-xl border border-[#d9d5cb] bg-white px-3 py-2.5 text-sm text-[#242820] placeholder:text-[#8a8b82] focus:border-[#78856d] focus:outline-none focus:ring-2 focus:ring-[#78856d]/30"
+            />
+            <button className="rounded-xl bg-[#536449] px-3.5 py-2.5 text-xs font-black text-white hover:bg-[#3f4d37]">Find</button>
           </div>
-        );
-      })}
+        </form>
+      )}
+
+      <div className="lg:hidden">
+        <NavLink item={{ href: homeHref, label: homeLabel, exact: true }} pathname={pathname} />
+        <details className="mt-2 overflow-hidden rounded-xl border border-[#dedacf] bg-white/70">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-3 text-sm font-black text-[#41463e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78856d] [&::-webkit-details-marker]:hidden">
+            <span>{isAdmin ? "Admin menu" : "Work areas"}</span>
+            <span aria-hidden="true" className="text-[#8c9185]">⌄</span>
+          </summary>
+          <div className="space-y-2 border-t border-[#e7e3db] p-2">
+            {groups.map((group) => {
+              const { active } = GroupLabel({ group, pathname });
+              return (
+                <details key={group.label} className="overflow-hidden rounded-lg border border-[#e7e3db] bg-[#fbfaf7]" open={active || undefined}>
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 text-[11px] font-black uppercase tracking-[0.12em] text-[#777a70] [&::-webkit-details-marker]:hidden">
+                    <span>{group.label}</span><span aria-hidden="true" className="text-[#a0a095]">⌄</span>
+                  </summary>
+                  <div className="grid gap-0.5 border-t border-[#e7e3db] p-1.5">
+                    {group.items.map((item) => <NavLink key={item.href} item={item} pathname={pathname} />)}
+                  </div>
+                </details>
+              );
+            })}
+          </div>
+        </details>
+      </div>
+
+      <div className="hidden space-y-4 lg:block">
+        <div>
+          <p className="px-3 text-[10px] font-black uppercase tracking-[0.18em] text-[#87897f]">Workspace</p>
+          <div className="mt-1"><NavLink item={{ href: homeHref, label: homeLabel, exact: true }} pathname={pathname} /></div>
+        </div>
+        {groups.map((group) => (
+          <section key={group.label} aria-label={group.label}>
+            <h2 className="px-3 py-1 text-[10px] font-black uppercase tracking-[0.13em] text-[#777a70]">{group.label}</h2>
+            <div className="grid gap-0.5">{group.items.map((item) => <NavLink key={item.href} item={item} pathname={pathname} />)}</div>
+          </section>
+        ))}
+      </div>
     </nav>
   );
 }
