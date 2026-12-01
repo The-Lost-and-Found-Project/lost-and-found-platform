@@ -7,6 +7,7 @@ import StudyPresentation from "@/components/StudyPresentation";
 export const dynamic = "force-dynamic";
 
 type PageProps = { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> };
+type PresentationSession = { id: string; status: string; facilitator_user_id: string | null; created_by: string | null; scheduled_start: string };
 
 export default async function PresentStudyPage({ params, searchParams }: PageProps) {
   const [{ id }, search] = await Promise.all([params, searchParams]);
@@ -23,12 +24,12 @@ export default async function PresentStudyPage({ params, searchParams }: PagePro
   if (!study?.is_published) notFound();
 
   const { data: sessions } = await db.from("study_sessions").select("id,status,facilitator_user_id,created_by,scheduled_start").eq("bible_study_id", id).in("status", ["scheduled", "live"]).is("live_ended_at", null).order("scheduled_start", { ascending: true }).limit(12);
-  const eligible = (sessions || []).filter((session) => role === "admin" || session.facilitator_user_id === user.id || (!session.facilitator_user_id && session.created_by === user.id));
-  let liveSession = eligible.find((session) => session.status === "live") || eligible[0] || null;
+  const eligible = ((sessions || []) as PresentationSession[]).filter((session) => role === "admin" || session.facilitator_user_id === user.id || (!session.facilitator_user_id && session.created_by === user.id));
+  let liveSession: PresentationSession | null = eligible.find((session) => session.status === "live") || eligible[0] || null;
   if (!liveSession && sessions?.length) {
     const ids = sessions.map((session) => session.id);
     const { data: assignments } = await db.from("study_session_participants").select("study_session_id").eq("user_id", user.id).in("study_session_id", ids);
-    const assignedIds = new Set((assignments || []).map((row) => row.study_session_id));
+    const assignedIds = new Set((assignments || []).map((row: { study_session_id: string }) => row.study_session_id));
     liveSession = sessions.find((session) => assignedIds.has(session.id)) || null;
   }
 
