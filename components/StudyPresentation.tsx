@@ -223,6 +223,9 @@ export default function StudyPresentation({
             style={{ background: slide.background === "ink" ? "#111827" : slide.background === "sage" ? "#e8eee4" : slide.background === "gold" ? "#fff4cc" : "#fff" }}
             className={"aspect-video w-full max-w-6xl overflow-auto rounded-2xl p-5 shadow-2xl sm:p-14 " + (slide.background === "ink" ? "text-white " : "text-slate-950 ") + (slide.align === "center" ? "text-center" : slide.align === "right" ? "text-right" : "text-left")}
           >
+            <p className={"text-[0.68rem] font-black uppercase tracking-[0.2em] sm:text-xs " + (slide.accent === "gold" ? "text-amber-700" : slide.accent === "sage" ? "text-emerald-700" : slide.accent === "rose" ? "text-rose-700" : slide.background === "ink" ? "text-amber-300" : "text-indigo-700")}>
+              {slide.slide_type === "scripture" ? "Scripture" : slide.slide_type === "discussion" ? "Discussion" : slide.slide_type === "announcement" ? "Announcement" : subtitle || "Bible Study"}
+            </p>
             <h1 className={"mt-4 text-3xl font-black leading-tight sm:mt-5 sm:text-6xl " + (slide.slide_type === "title" ? "sm:text-7xl" : "") + (slide.scale === "compact" ? " sm:text-4xl" : slide.scale === "large" ? " sm:text-7xl" : slide.scale === "hero" ? " sm:text-8xl" : "")}>
               {slide.title}
             </h1>
