@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 
 type Slide = {
   title?: string;
@@ -19,13 +20,17 @@ export default function StudyPresentation({
   title,
   subtitle,
   slides,
+  roomId,
 }: {
   title: string;
   subtitle?: string | null;
   slides: Slide[];
+  roomId?: string;
 }) {
   const router = useRouter();
   const [index, setIndex] = useState(0);
+  const [syncStatus, setSyncStatus] = useState<"off" | "connecting" | "live">("off");
+  const channelRef = useRef<any>(null);
   // Mobile is intentionally a clean control/output surface. Facilitator notes
   // stay available, but are opt-in so a phone never becomes an overfull editor.
   const [showNotes, setShowNotes] = useState(false);
@@ -36,12 +41,28 @@ export default function StudyPresentation({
       body: "Check back soon.",
     };
 
+  function broadcastSlide(nextIndex: number) {
+    channelRef.current?.send({
+      type: "broadcast",
+      event: "slide_change",
+      payload: { index: nextIndex },
+    });
+  }
+
   function previous() {
-    setIndex((i) => Math.max(0, i - 1));
+    setIndex((i) => {
+      const nextIndex = Math.max(0, i - 1);
+      broadcastSlide(nextIndex);
+      return nextIndex;
+    });
   }
 
   function next() {
-    setIndex((i) => Math.min(Math.max(slides.length - 1, 0), i + 1));
+    setIndex((i) => {
+      const nextIndex = Math.min(Math.max(slides.length - 1, 0), i + 1);
+      broadcastSlide(nextIndex);
+      return nextIndex;
+    });
   }
 
   function exitPresentation() {
@@ -51,6 +72,29 @@ export default function StudyPresentation({
     }
     router.push("/studies");
   }
+
+  useEffect(() => {
+    if (!roomId) return;
+
+    const supabase = createClient();
+    const channel = supabase
+      .channel("presentation:" + roomId, { config: { broadcast: { ack: true } } })
+      .on("broadcast", { event: "slide_change" }, ({ payload }) => {
+        const incoming = Number(payload?.index);
+        if (Number.isInteger(incoming)) {
+          setIndex(Math.max(0, Math.min(slides.length - 1, incoming)));
+        }
+      })
+      .subscribe((status) => {
+        setSyncStatus(status === "SUBSCRIBED" ? "live" : "connecting");
+      });
+
+    channelRef.current = channel;
+    return () => {
+      channelRef.current = null;
+      void supabase.removeChannel(channel);
+    };
+  }, [roomId, slides.length]);
 
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -81,9 +125,10 @@ export default function StudyPresentation({
             The Lost &amp; Found Project · Live presentation
           </p>
           <p className="mt-1 truncate font-black">{title}</p>
-          <p className="mt-1 text-xs text-slate-400">
-            Desktop: full facilitator workspace · Mobile: live control
-          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+            <span>Desktop: full facilitator workspace · Mobile: live control</span>
+            {roomId && <span className={"rounded-full px-2 py-0.5 font-black " + (syncStatus === "live" ? "bg-emerald-400/15 text-emerald-300" : "bg-white/10 text-slate-300")}>{syncStatus === "live" ? "Live synced" : "Connecting live sync"}</span>}
+          </div>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <button
