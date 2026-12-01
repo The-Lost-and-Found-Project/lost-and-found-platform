@@ -100,6 +100,20 @@ export default function StudyPresentation({
     window.open("/studies/" + roomId + "/present/view", "_blank", "noopener,noreferrer");
   }
 
+  async function shareAudienceLink() {
+    if (!roomId) return;
+    const url = window.location.origin + "/studies/" + roomId + "/present/view";
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: title + " · Audience view", url });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+    await copyAudienceLink();
+  }
+
   async function copyAudienceLink() {
     if (!roomId) return;
     const url = window.location.origin + "/studies/" + roomId + "/present/view";
@@ -220,10 +234,17 @@ export default function StudyPresentation({
             </button>
             <button
               type="button"
+              onClick={shareAudienceLink}
+              className="rounded-xl border border-sky-300/30 bg-sky-300/10 px-3 py-2 text-sm font-black text-sky-200 transition hover:bg-sky-300/20"
+            >
+              Share link
+            </button>
+            <button
+              type="button"
               onClick={copyAudienceLink}
               className="rounded-xl border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-sm font-black text-amber-200 transition hover:bg-amber-300/20"
             >
-              {shareCopied ? "Audience link copied" : "Copy audience link"}
+              {shareCopied ? "Audience link copied" : "Copy link"}
             </button>
           </>}
           {!isAudience && <div className="flex items-center gap-2 rounded-xl bg-white/5 px-2 py-1"><span className="min-w-12 text-center text-sm font-black tabular-nums">{Math.floor(elapsedSeconds / 60)}:{String(elapsedSeconds % 60).padStart(2, "0")}</span><button type="button" onClick={() => setTimerRunning((value) => !value)} className="rounded-lg bg-white/10 px-2 py-1 text-xs font-black">{timerRunning ? "Pause" : "Start"}</button><button type="button" onClick={() => { setTimerRunning(false); setElapsedSeconds(0); }} className="rounded-lg bg-white/10 px-2 py-1 text-xs font-black">Reset</button></div>}
