@@ -33,8 +33,9 @@ The current L&F Live code already supports:
 - In-meeting custom slides with title, text, Scripture reference, discussion prompt, background, and a visual mark.
 - Up to eight active breakout rooms, facilitator assignment, assignment to the main room, and participant self-selection when enabled.
 - A private facilitator panel for prepared Emmaus material.
+- Facilitator screen sharing to the teaching stage is in the current feature branch; new rooms use facilitator-only screen-share permissions.
 
-The studio does not yet have an organization tenant model, an organization portal, organization-scoped roles, or usage metering and limits. A private editable facilitator notebook is in active implementation and is not yet released. Screen sharing is currently disabled in the Daily room configuration. Recording, live transcription, polls, and collaborative whiteboarding are not part of the current studio implementation.
+The studio does not yet have an organization tenant model, an organization portal, organization-scoped roles, or usage metering and limits. Screen sharing and the private editable facilitator notebook are in active implementation and are not yet released. Rooms created before the screen-share change may need to be replaced before sharing works. Recording, live transcription, polls, and collaborative whiteboarding are not part of the current studio implementation.
 
 The organization tenancy design must be built before partner organizations can create or manage meetings. Current L&F role checks and service-role routes do not provide tenant isolation by themselves.
 
