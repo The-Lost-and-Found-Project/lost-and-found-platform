@@ -17,6 +17,7 @@ export default function PresentationRemote({
   const channelRef = useRef<any>(null);
   const [index, setIndex] = useState(0);
   const [status, setStatus] = useState<"connecting" | "live">("connecting");
+  const [retryKey, setRetryKey] = useState(0);
 
   function send(nextIndex: number) {
     const bounded = Math.max(0, Math.min(Math.max(slideCount - 1, 0), nextIndex));
@@ -52,7 +53,7 @@ export default function PresentationRemote({
       channelRef.current = null;
       void supabase.removeChannel(channel);
     };
-  }, [roomId, slideCount]);
+  }, [roomId, slideCount, retryKey]);
 
   return (
     <main className="min-h-screen bg-slate-950 px-4 pb-8 pt-[max(1rem,env(safe-area-inset-top))] text-white">
@@ -64,7 +65,8 @@ export default function PresentationRemote({
           </div>
           <span className={"rounded-full px-2.5 py-1 text-xs font-black " + (status === "live" ? "bg-emerald-400/15 text-emerald-300" : "bg-white/10 text-slate-300")}>
             {status === "live" ? "Connected" : "Connecting"}
-          </span>
+          </span><button type="button" onClick={() => setRetryKey((value) => value + 1)} className="rounded-lg border border-white/10 px-2.5 py-1 text-xs font-black text-slate-300">Retry</button>
+          
         </header>
 
         <section className="flex flex-1 flex-col justify-center py-8">
