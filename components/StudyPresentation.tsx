@@ -21,13 +21,16 @@ export default function StudyPresentation({
   subtitle,
   slides,
   roomId,
+  mode = "presenter",
 }: {
   title: string;
   subtitle?: string | null;
   slides: Slide[];
   roomId?: string;
+  mode?: "presenter" | "audience";
 }) {
   const router = useRouter();
+  const isAudience = mode === "audience";
   const [index, setIndex] = useState(0);
   const [syncStatus, setSyncStatus] = useState<"off" | "connecting" | "live">("off");
   const channelRef = useRef<any>(null);
@@ -42,6 +45,7 @@ export default function StudyPresentation({
     };
 
   function broadcastSlide(nextIndex: number) {
+    if (isAudience) return;
     channelRef.current?.send({
       type: "broadcast",
       event: "slide_change",
@@ -130,7 +134,7 @@ export default function StudyPresentation({
             {roomId && <span className={"rounded-full px-2 py-0.5 font-black " + (syncStatus === "live" ? "bg-emerald-400/15 text-emerald-300" : "bg-white/10 text-slate-300")}>{syncStatus === "live" ? "Live synced" : "Connecting live sync"}</span>}
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        {!isAudience && <div className="flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             onClick={exitPresentation}
@@ -153,7 +157,7 @@ export default function StudyPresentation({
           >
             Full screen
           </button>
-        </div>
+        </div>}
       </header>
 
       <main
@@ -206,7 +210,7 @@ export default function StudyPresentation({
           </article>
         </section>
 
-        {showNotes && (
+        {showNotes && !isAudience && (
           <aside className="border-t border-white/10 bg-slate-900 p-5 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:border-l lg:border-t-0">
             <p className="text-xs font-black uppercase tracking-widest text-amber-300">
               Facilitator notes
@@ -223,7 +227,7 @@ export default function StudyPresentation({
         )}
       </main>
 
-      <footer className="sticky bottom-0 flex items-center justify-between border-t border-white/10 bg-slate-950/95 px-4 py-3 backdrop-blur sm:px-6">
+      <footer className={isAudience ? "hidden" : "sticky bottom-0 flex items-center justify-between border-t border-white/10 bg-slate-950/95 px-4 py-3 backdrop-blur sm:px-6"}>
         <button
           type="button"
           disabled={index === 0}
