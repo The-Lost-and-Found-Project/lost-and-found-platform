@@ -134,7 +134,7 @@ export default function StudyPresentation({
             {roomId && <span className={"rounded-full px-2 py-0.5 font-black " + (syncStatus === "live" ? "bg-emerald-400/15 text-emerald-300" : "bg-white/10 text-slate-300")}>{syncStatus === "live" ? "Live synced" : "Connecting live sync"}</span>}
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        {!isAudience && <div className="flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             onClick={exitPresentation}
@@ -157,7 +157,7 @@ export default function StudyPresentation({
           >
             Full screen
           </button>
-        </div>
+        </div>}
       </header>
 
       <main
