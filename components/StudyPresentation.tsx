@@ -8,6 +8,7 @@ type Slide = {
   title?: string;
   slide_type?: string;
   background?: string;
+  align?: string;
   media_url?: string;
   body?: string;
   scripture?: string;
@@ -207,10 +208,7 @@ export default function StudyPresentation({
             aria-live="polite"
             aria-label={"Slide " + Math.min(index + 1, slides.length || 1) + " of " + (slides.length || 1)}
             style={{ background: slide.background === "ink" ? "#111827" : slide.background === "sage" ? "#e8eee4" : slide.background === "gold" ? "#fff4cc" : "#fff" }}
-            className={"aspect-video w-full max-w-6xl overflow-auto rounded-2xl p-5 shadow-2xl sm:p-14 " + (slide.background === "ink" ? "text-white" : "text-slate-950")}
-          >
-            <p className={"text-[0.68rem] font-black uppercase tracking-[0.2em] sm:text-xs " + (slide.background === "ink" ? "text-amber-300" : "text-indigo-700")}>
-              {slide.slide_type === "scripture" ? "Scripture" : slide.slide_type === "discussion" ? "Discussion" : slide.slide_type === "announcement" ? "Announcement" : subtitle || "Bible Study"}
+            className={"aspect-video w-full max-w-6xl overflow-auto rounded-2xl p-5 shadow-2xl sm:p-14 " + (slide.background === "ink" ? "text-white " : "text-slate-950 ") + (slide.align === "center" ? "text-center" : slide.align === "right" ? "text-right" : "text-left")}
             </p>
             <h1 className={"mt-4 text-3xl font-black leading-tight sm:mt-5 sm:text-6xl " + (slide.slide_type === "title" ? "sm:text-7xl" : "")}>
               {slide.title}
