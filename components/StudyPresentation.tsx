@@ -40,6 +40,7 @@ export default function StudyPresentation({
   const isAudience = mode === "audience";
   const [index, setIndex] = useState(0);
   const [syncStatus, setSyncStatus] = useState<"off" | "connecting" | "live">("off");
+  const [retryKey, setRetryKey] = useState(0);
   const channelRef = useRef<any>(null);
   const indexRef = useRef(0);
   // Mobile is intentionally a clean control/output surface. Facilitator notes
@@ -122,7 +123,7 @@ export default function StudyPresentation({
       channelRef.current = null;
       void supabase.removeChannel(channel);
     };
-  }, [roomId, slides.length]);
+  }, [roomId, slides.length, retryKey]);
 
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -155,7 +156,7 @@ export default function StudyPresentation({
           <p className="mt-1 truncate font-black">{title}</p>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
             <span>Desktop: full facilitator workspace · Mobile: live control</span>
-            {roomId && <span className={"rounded-full px-2 py-0.5 font-black " + (syncStatus === "live" ? "bg-emerald-400/15 text-emerald-300" : "bg-white/10 text-slate-300")}>{syncStatus === "live" ? "Live synced" : "Connecting live sync"}</span>}
+            {roomId && <span className={"rounded-full px-2 py-0.5 font-black " + (syncStatus === "live" ? "bg-emerald-400/15 text-emerald-300" : "bg-white/10 text-slate-300")}>{syncStatus === "live" ? "Live synced" : "Connecting live sync"}</span> {roomId && syncStatus !== "live" && <button type="button" onClick={() => setRetryKey((value) => value + 1)} className="rounded-lg border border-white/10 px-2 py-1 font-black text-slate-300">Retry</button>}}
           </div>
         </div>
         {!isAudience && <div className="flex flex-wrap items-center justify-end gap-2">
