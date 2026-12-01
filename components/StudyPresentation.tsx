@@ -51,6 +51,7 @@ export default function StudyPresentation({
   const [showNotes, setShowNotes] = useState(false);
   const [showNavigator, setShowNavigator] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
+  const [showShortcuts, setShowShortcuts] = useState(false);
   const [timerRunning, setTimerRunning] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const root = useRef<HTMLDivElement>(null);
@@ -190,6 +191,7 @@ export default function StudyPresentation({
         e.preventDefault();
         previous();
       }
+      if (e.key === "?" || (e.key === "/" && e.shiftKey)) setShowShortcuts((v) => !v);
       if (e.key.toLowerCase() === "n") setShowNotes((v) => !v);
       if (e.key.toLowerCase() === "t") setTimerRunning((value) => !value);
       if (e.key.toLowerCase() === "r") { setTimerRunning(false); setElapsedSeconds(0); }
@@ -271,6 +273,14 @@ export default function StudyPresentation({
           >
             Full screen
           </button>
+          <button
+            type="button"
+            onClick={() => setShowShortcuts((value) => !value)}
+            aria-pressed={showShortcuts}
+            className="rounded-xl bg-white/10 px-3 py-2 text-sm font-black transition hover:bg-white/15"
+          >
+            {showShortcuts ? "Hide keys" : "Keyboard help"}
+          </button>
         </div>}
         {isAudience && <button
           type="button"
@@ -300,6 +310,21 @@ export default function StudyPresentation({
           />
         </div>
       </div>
+
+      {showShortcuts && !isAudience && (
+        <div className="border-b border-white/10 bg-slate-900 px-4 py-3 text-xs text-slate-300 sm:px-6">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className="font-black uppercase tracking-widest text-amber-300">Keyboard</span>
+            <span>←/→ or Page Up/Down: move</span>
+            <span>1–9: jump to slide</span>
+            <span>N: notes</span>
+            <span>T: timer</span>
+            <span>R: reset timer</span>
+            <span>F: full screen</span>
+            <span>?: this help</span>
+          </div>
+        </div>
+      )}
 
       <main
         className={showNotes ? "grid min-h-[calc(100vh-8rem)] lg:grid-cols-[minmax(0,1fr)_22rem]" : "grid min-h-[calc(100vh-8rem)]"}
