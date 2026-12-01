@@ -331,7 +331,7 @@ export default async function StudyPublishingPage({
                         </p>
                       </div>
                     </div>
-                    <div className="flex flex-wrap gap-2 border-t border-[#dedacf] px-1 py-4">
+                    <div aria-label={"Actions for " + (study?.title || "study session")} className="flex flex-wrap gap-2 border-t border-[#dedacf] px-1 py-4">
                       {sessionIsScheduled && (
                         <Link href={`/live/${session.id}`} className="rounded-xl bg-[#536449] px-4 py-2.5 text-sm font-black text-white shadow-sm hover:bg-[#3f4d37]">Start gathering · L&amp;F Live</Link>
                       )}
