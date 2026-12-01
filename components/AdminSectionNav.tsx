@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 type NavItem = { href: string; label: string; exact?: boolean };
 type NavGroup = { label: string; items: NavItem[] };
@@ -90,6 +91,11 @@ export default function AdminSectionNav({
   canManageMinistries: boolean;
 }) {
   const pathname = usePathname();
+  const mobileMenuRef = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (mobileMenuRef.current) mobileMenuRef.current.open = false;
+  }, [pathname]);
+
   const groups: NavGroup[] = isAdmin
     ? adminGroups
     : [
@@ -107,6 +113,8 @@ export default function AdminSectionNav({
   if (!isAdmin && groups.length === 0) return null;
   const homeHref = isAdmin ? "/admin" : canManageStudies ? "/admin/studies" : "/admin/ministries";
   const homeLabel = isAdmin ? "Home" : "Workspace";
+  const currentItem = groups.flatMap((group) => group.items).find((item) => isSelected(pathname, item));
+  const mobileWorkspaceItem = currentItem ?? { href: homeHref, label: homeLabel, exact: true };
 
   return (
     <nav aria-label={isAdmin ? "Admin work areas" : "Work areas"} className="space-y-2">
@@ -127,8 +135,8 @@ export default function AdminSectionNav({
       )}
 
       <div className="lg:hidden">
-        <NavLink item={{ href: homeHref, label: homeLabel, exact: true }} pathname={pathname} />
-        <details className="mt-2 overflow-hidden rounded-xl border border-[#dedacf] bg-white/70">
+        <NavLink item={mobileWorkspaceItem} pathname={pathname} />
+        <details ref={mobileMenuRef} className="mt-2 overflow-hidden rounded-xl border border-[#dedacf] bg-white/70">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-3 text-sm font-black text-[#41463e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78856d] [&::-webkit-details-marker]:hidden">
             <span>{isAdmin ? "Admin menu" : "Work areas"}</span>
             <span aria-hidden="true" className="text-[#8c9185]">⌄</span>
