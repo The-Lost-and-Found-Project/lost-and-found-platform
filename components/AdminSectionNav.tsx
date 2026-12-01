@@ -35,6 +35,7 @@ const adminGroups: NavGroup[] = [
     label: "Studies & Publishing",
     items: [
       { href: "/admin/studies", label: "Study publishing", exact: true },
+      { href: "/admin/studies/log", label: "Study log" },
       { href: "/admin/creator", label: "Creator Studio" },
       { href: "/admin/library", label: "Resource library" },
     ],
