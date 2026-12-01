@@ -92,20 +92,25 @@ export default function AdminHeaderActions({
         <SearchIcon />
       </Link>
       {menuOpen && (
-        <div className="absolute right-0 top-14 z-50 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-[#d9d5cb] bg-[#fbfaf7] p-2 shadow-2xl">
+        <div className="absolute right-0 top-14 z-50 max-h-[calc(100dvh-6rem)] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-[#d9d5cb] bg-[#fbfaf7] p-2 shadow-2xl">
           <div className="flex items-center justify-between px-3 py-2">
             <p className="text-xs font-black uppercase tracking-[0.16em] text-[#6b765d]">Admin menu</p>
             <button type="button" aria-label="Close admin menu" onClick={() => setMenuOpen(false)} className="rounded-full p-1 text-[#777a70] hover:bg-[#e9ece5]"><CloseIcon /></button>
           </div>
           <Link href={homeHref} onClick={() => setMenuOpen(false)} className="block rounded-xl bg-[#e9ece5] px-3 py-3 text-sm font-black text-[#33412d]">Home</Link>
-          <div className="mt-2 space-y-1">
+          <div className="mt-2 space-y-2">
             {groups.map((group) => (
-              <div key={group.label} className="rounded-xl border border-[#e7e3db] bg-white/70 p-2">
-                <p className="px-2 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-[#777a70]">{group.label}</p>
-                {group.items.map((item) => (
-                  <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)} className="block rounded-lg px-2 py-2 text-sm font-semibold text-[#41463e] hover:bg-[#e9ece5]">{item.label}</Link>
-                ))}
-              </div>
+              <details key={group.label} className="overflow-hidden rounded-xl border border-[#e7e3db] bg-white/70">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-3 text-xs font-black uppercase tracking-[0.14em] text-[#777a70] [&::-webkit-details-marker]:hidden">
+                  <span>{group.label}</span>
+                  <span aria-hidden="true" className="text-base text-[#9a9d94]">⌄</span>
+                </summary>
+                <div className="border-t border-[#e7e3db] p-1.5">
+                  {group.items.map((item) => (
+                    <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)} className="block rounded-lg px-2.5 py-2.5 text-sm font-semibold text-[#41463e] hover:bg-[#e9ece5]">{item.label}</Link>
+                  ))}
+                </div>
+              </details>
             ))}
           </div>
         </div>
