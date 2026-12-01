@@ -48,7 +48,7 @@ async function connection(ctx: Context, room?: { id: string; daily_room_name: st
 }
 
 async function activeRooms(ctx: Context) {
-  const { data } = await ctx.db.from("study_session_breakout_rooms").select("id,display_name,daily_room_name,allow_self_select,is_active,created_at").eq("session_id", ctx.session.id).eq("is_active", true).order("created_at", { ascending: true });
+  const { data } = await ctx.db.from("study_session_breakout_rooms").select("id,display_name,daily_room_name,allow_self_select,is_active,created_at,instructions,timer_ends_at").eq("session_id", ctx.session.id).eq("is_active", true).order("created_at", { ascending: true });
   return data || [];
 }
 
@@ -88,6 +88,8 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       allow_self_select: room.allow_self_select,
       is_active: room.is_active,
       created_at: room.created_at,
+      instructions: room.instructions || "",
+      timer_ends_at: room.timer_ends_at,
     })),
     participants,
     currentRoomId,
@@ -103,7 +105,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const action = String(body.action || "");
   const now = new Date().toISOString();
 
-  if (["create", "assign", "toggle-choice", "close-all"].includes(action) && !ctx.facilitator) {
+  if (["create", "assign", "toggle-choice", "close-all", "set-briefing"].includes(action) && !ctx.facilitator) {
     return NextResponse.json({ error: "Facilitator access required." }, { status: 403 });
   }
 
@@ -145,6 +147,26 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (action === "toggle-choice") {
     const roomId = String(body.roomId || "");
     const { data, error } = await ctx.db.from("study_session_breakout_rooms").update({ allow_self_select: Boolean(body.allowSelfSelect) }).eq("session_id", sessionId).eq("id", roomId).eq("is_active", true).select("id").maybeSingle();
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (!data) return NextResponse.json({ error: "That breakout room is no longer active." }, { status: 404 });
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === "set-briefing") {
+    const roomId = String(body.roomId || "");
+    const instructions = typeof body.instructions === "string" ? body.instructions.trim() : null;
+    const durationMinutes = Number(body.durationMinutes);
+    if (!roomId || instructions === null || instructions.length > 600) {
+      return NextResponse.json({ error: "Add instructions of 600 characters or fewer." }, { status: 400 });
+    }
+    if (!Number.isInteger(durationMinutes) || durationMinutes < 0 || durationMinutes > 90) {
+      return NextResponse.json({ error: "Choose a timer from 0 to 90 minutes." }, { status: 400 });
+    }
+    const timer_ends_at = durationMinutes > 0 ? new Date(Date.now() + durationMinutes * 60_000).toISOString() : null;
+    const { data, error } = await ctx.db.from("study_session_breakout_rooms")
+      .update({ instructions, timer_ends_at })
+      .eq("session_id", sessionId).eq("id", roomId).eq("is_active", true)
+      .select("id").maybeSingle();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     if (!data) return NextResponse.json({ error: "That breakout room is no longer active." }, { status: 404 });
     return NextResponse.json({ ok: true });
