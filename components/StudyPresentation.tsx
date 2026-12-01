@@ -9,6 +9,7 @@ type Slide = {
   slide_type?: string;
   background?: string;
   align?: string;
+  scale?: string;
   media_url?: string;
   body?: string;
   scripture?: string;
@@ -210,7 +211,7 @@ export default function StudyPresentation({
             style={{ background: slide.background === "ink" ? "#111827" : slide.background === "sage" ? "#e8eee4" : slide.background === "gold" ? "#fff4cc" : "#fff" }}
             className={"aspect-video w-full max-w-6xl overflow-auto rounded-2xl p-5 shadow-2xl sm:p-14 " + (slide.background === "ink" ? "text-white " : "text-slate-950 ") + (slide.align === "center" ? "text-center" : slide.align === "right" ? "text-right" : "text-left")}
           >
-            <h1 className={"mt-4 text-3xl font-black leading-tight sm:mt-5 sm:text-6xl " + (slide.slide_type === "title" ? "sm:text-7xl" : "")}>
+            <h1 className={"mt-4 text-3xl font-black leading-tight sm:mt-5 sm:text-6xl " + (slide.slide_type === "title" ? "sm:text-7xl" : "") + (slide.scale === "compact" ? " sm:text-4xl" : slide.scale === "large" ? " sm:text-7xl" : slide.scale === "hero" ? " sm:text-8xl" : "")}>
               {slide.title}
             </h1>
             {slide.media_url && <img src={slide.media_url} alt="" className="mt-6 max-h-56 w-full rounded-2xl object-cover sm:max-h-80" />}
