@@ -55,8 +55,13 @@ export default function StudyPresentation({
   const [timerRunning, setTimerRunning] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const root = useRef<HTMLDivElement>(null);
+  const slideRef = useRef<HTMLElement>(null);
   useEffect(() => {
     indexRef.current = index;
+  }, [index]);
+
+  useEffect(() => {
+    slideRef.current?.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   }, [index]);
 
   useEffect(() => {
@@ -331,6 +336,7 @@ export default function StudyPresentation({
       >
         <section className="flex items-center justify-center p-3 sm:p-8">
           <article
+            ref={slideRef}
             aria-live="polite"
             aria-label={"Slide " + Math.min(index + 1, slides.length || 1) + " of " + (slides.length || 1)}
             style={{ background: slide.background === "ink" ? "#111827" : slide.background === "sage" ? "#e8eee4" : slide.background === "gold" ? "#fff4cc" : "#fff" }}
