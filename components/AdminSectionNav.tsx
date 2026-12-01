@@ -21,7 +21,7 @@ const adminGroups: NavGroup[] = [
     items: [
       { href: "/admin/users", label: "People & roles" },
       { href: "/admin/prayer-review", label: "Visitor prayer review" },
-      { href: "/admin/content", label: "Praise & testimonies" },
+      { href: "/admin/content", label: "Praise & Testimonies" },
       { href: "/admin/marriage-journey", label: "Couple assignments" },
     ],
   },

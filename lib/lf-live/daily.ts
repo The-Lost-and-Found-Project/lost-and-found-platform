@@ -29,6 +29,17 @@ export async function ensureDailyRoom(sessionId:string,existingRoom?:string|null
   return dailyFetch<{name:string;url:string}>("/rooms",{method:"POST",body:JSON.stringify({name:roomName(sessionId),privacy:"private",properties:{exp,eject_at_room_exp:true,enable_prejoin_ui:false,enable_screenshare:false,enable_chat:false,start_video_off:true,start_audio_off:true}})});
 }
 
+export function breakoutDailyRoomName(sessionId:string,breakoutId:string){
+  return `lf-b-${sessionId.replace(/-/g,"").slice(0,8)}-${breakoutId.replace(/-/g,"").slice(0,16)}`;
+}
+
+export async function createDailyBreakoutRoom(sessionId:string,breakoutId:string){
+  const name=breakoutDailyRoomName(sessionId,breakoutId);
+  const exp=Math.floor(Date.now()/1000)+(8*60*60);
+  const room=await dailyFetch<{name:string;url:string}>("/rooms",{method:"POST",body:JSON.stringify({name,privacy:"private",properties:{exp,eject_at_room_exp:true,enable_prejoin_ui:false,enable_screenshare:false,enable_chat:false,start_video_off:true,start_audio_off:true}})});
+  return {name:room.name,url:room.url};
+}
+
 export async function createDailyMeetingToken(args:{roomName:string;userId:string;userName:string;owner:boolean}){
   const exp=Math.floor(Date.now()/1000)+(8*60*60);
   const data=await dailyFetch<{token:string}>("/meeting-tokens",{method:"POST",body:JSON.stringify({properties:{room_name:args.roomName,user_id:args.userId,user_name:args.userName,is_owner:args.owner,exp}})});

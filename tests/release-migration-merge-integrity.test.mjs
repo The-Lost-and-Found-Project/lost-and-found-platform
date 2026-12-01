@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { expected, currentBase } from "../scripts/check-release-migration-scope.mjs";
+import { expected, currentBase, liveStudio } from "../scripts/check-release-migration-scope.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const prerequisite = "20261110224156_restore_daily_path_release_gate.sql";
@@ -19,7 +19,7 @@ function withFixture(fn) {
     mkdirSync(scriptDir, { recursive: true });
     copyFileSync(join(root, "scripts", "check-release-migration-scope.mjs"),
       join(scriptDir, "check-release-migration-scope.mjs"));
-    for (const [name] of [...expected, ...currentBase]) {
+    for (const [name] of [...expected, ...currentBase, ...liveStudio]) {
       copyFileSync(join(root, "supabase", "migrations", name), join(migrationDir, name));
     }
     return fn(tmp, migrationDir);
@@ -34,8 +34,23 @@ function runCheck(cwd) {
   });
 }
 
-test("the exact eight release migrations coexist with pinned current-base migrations before #182 merges", () => {
+test("the exact reviewed release and pinned current-base migrations pass the scope guard", () => {
   withFixture((cwd) => assert.equal(runCheck(cwd).status, 0));
+});
+
+test("new or edited L&F Live migrations require an exact pinned checksum", () => {
+  withFixture((cwd, dir) => {
+    writeFileSync(join(dir, "20261201999999_unreviewed.sql"), "SELECT 1;\n");
+    const added = runCheck(cwd);
+    assert.notEqual(added.status, 0);
+    assert.match(added.stderr, /Unexpected December L&F Live migration/);
+
+    rmSync(join(dir, "20261201999999_unreviewed.sql"));
+    writeFileSync(join(dir, liveStudio[1][0]), "-- altered breakout schema\n");
+    const altered = runCheck(cwd);
+    assert.notEqual(altered.status, 0);
+    assert.match(altered.stderr, /Migration changed without review/);
+  });
 });
 
 test("a corrupted or substituted #182 corrective migration is always rejected", () => {
