@@ -133,11 +133,15 @@ export default function StudyPresentation({
   }
 
   function exitPresentation() {
-    if (window.history.length > 1) {
-      router.back();
+    if (isAudience) {
+      if (window.history.length > 1) {
+        router.back();
+        return;
+      }
+      router.push("/studies");
       return;
     }
-    router.push("/studies");
+    router.push(roomId ? "/admin/studies?study_id=" + roomId + "#sessions" : "/admin/studies#sessions");
   }
 
   useEffect(() => {
@@ -229,7 +233,7 @@ export default function StudyPresentation({
             onClick={exitPresentation}
             className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm font-black text-slate-200 transition hover:bg-white/10"
           >
-            ← Exit presentation
+            ← Return to session controls
           </button>
           {roomId && <>
             <button
