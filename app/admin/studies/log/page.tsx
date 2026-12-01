@@ -138,7 +138,7 @@ export default async function StudyLogPage() {
                   </div>
                   {roster.length > 0 && (
                     <p className="mt-3 text-sm text-slate-600">
-                      Roster: {roster.map((id) => id === session.facilitator_user_id ? null : id).filter(Boolean).map((id) => id).length} assigned member{roster.length === 1 ? "" : "s"}
+                      Assigned roster: {roster.length} participant{roster.length === 1 ? "" : "s"}.
                     </p>
                   )}
                 </article>
