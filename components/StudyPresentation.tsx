@@ -205,7 +205,7 @@ export default function StudyPresentation({
             className="rounded-xl border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-sm font-black text-amber-200 transition hover:bg-amber-300/20"
           >
             {shareCopied ? "Audience link copied" : "Copy audience link"}
-          </button>
+          </button>}
           {!isAudience && <div className="flex items-center gap-2 rounded-xl bg-white/5 px-2 py-1"><span className="min-w-12 text-center text-sm font-black tabular-nums">{Math.floor(elapsedSeconds / 60)}:{String(elapsedSeconds % 60).padStart(2, "0")}</span><button type="button" onClick={() => setTimerRunning((value) => !value)} className="rounded-lg bg-white/10 px-2 py-1 text-xs font-black">{timerRunning ? "Pause" : "Start"}</button><button type="button" onClick={() => { setTimerRunning(false); setElapsedSeconds(0); }} className="rounded-lg bg-white/10 px-2 py-1 text-xs font-black">Reset</button></div>}
           <button
             type="button"
