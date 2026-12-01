@@ -211,9 +211,10 @@ export default function StudyPresentation({
             </h1>
             {slide.media_url && <img src={slide.media_url} alt="" className="mt-6 max-h-56 w-full rounded-2xl object-cover sm:max-h-80" />}
             {slide.scripture && (
-              <p className="mt-5 text-lg font-black text-indigo-700 sm:mt-6 sm:text-2xl">
-                {slide.scripture}
-              </p>
+              <div className="mt-5 sm:mt-6">
+                {slide.translation && <p className="text-xs font-black uppercase tracking-widest text-indigo-500">{slide.translation} translation</p>}
+                <p className="mt-1 text-lg font-black text-indigo-700 sm:text-2xl">{slide.scripture}</p>
+              </div>
             )}
             {slide.body && (
               <p className="mt-5 whitespace-pre-line text-lg leading-8 text-slate-700 sm:mt-6 sm:text-2xl sm:leading-9">
