@@ -174,6 +174,9 @@ export default async function StudyPublishingPage({
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Link href="/admin/studies/studio" className="rounded-xl bg-[#20241f] px-4 py-2.5 text-sm font-black text-white shadow-sm hover:bg-black">
+              Presentation Studio
+            </Link>
             <Link href="#schedule" className="rounded-xl bg-[#536449] px-4 py-2.5 text-sm font-black text-white shadow-sm hover:bg-[#3f4d37]">
               Schedule
             </Link>
@@ -360,7 +363,7 @@ export default async function StudyPublishingPage({
 
         {isAdmin && (
           <>
-            <details className="mt-10 overflow-hidden rounded-[2rem] border border-slate-200 bg-white/80 shadow-sm">
+            <details id="builder" className="mt-10 scroll-mt-6 overflow-hidden rounded-[2rem] border border-slate-200 bg-white/80 shadow-sm">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-5 sm:px-7 [&::-webkit-details-marker]:hidden">
                 <div>
                   <p className="lfp-eyebrow">Create</p>
