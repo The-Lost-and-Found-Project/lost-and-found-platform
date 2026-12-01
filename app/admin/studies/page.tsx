@@ -285,8 +285,10 @@ export default async function StudyPublishingPage({
                           <button className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-black text-slate-800">End Session</button>
                         </form>
                       ) : sessionIsCompleted ? (
-                        <span className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-black text-slate-600">Session ended</span>
-                        <Link href={`/admin/studies/log#log-${session.id}`} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-black text-slate-800">Review in study log</Link>
+                        <>
+                          <span className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-black text-slate-600">Session ended</span>
+                          <Link href={`/admin/studies/log#log-${session.id}`} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-black text-slate-800">Review in study log</Link>
+                        </>
                       ) : null}
                       {sessionIsCompleted && (
                         session.daily_path_released_at ? (
