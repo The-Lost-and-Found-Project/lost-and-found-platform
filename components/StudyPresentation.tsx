@@ -207,7 +207,7 @@ export default function StudyPresentation({
 
   return (
     <div ref={root} className="min-h-screen bg-slate-950 text-white">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-6">
+      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-slate-950/95 px-4 py-3 backdrop-blur sm:px-6">
         <div className="min-w-0">
           <p className="text-[0.68rem] font-black uppercase tracking-[0.18em] text-amber-300">
             The Lost &amp; Found Project · Live presentation
@@ -218,7 +218,7 @@ export default function StudyPresentation({
             {roomId && <><span className={"rounded-full px-2 py-0.5 font-black " + (syncStatus === "live" ? "bg-emerald-400/15 text-emerald-300" : "bg-white/10 text-slate-300")}>{syncStatus === "live" ? "Live synced" : "Connecting live sync"}</span>{syncStatus !== "live" && <button type="button" onClick={() => setRetryKey((value) => value + 1)} className="rounded-lg border border-white/10 px-2 py-1 font-black text-slate-300">Retry</button>}</>}
           </div>
         </div>
-        {!isAudience && <div className="flex flex-wrap items-center justify-end gap-2">
+        {!isAudience && <div role="toolbar" aria-label="Presentation controls" className="flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             onClick={exitPresentation}
