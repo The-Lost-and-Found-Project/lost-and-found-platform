@@ -6,6 +6,21 @@ Extend L&F Live from an L&F study studio into a reusable, tenant-isolated meetin
 
 This blueprint is a product and engineering plan, not approved bylaws, a partner contract, or a fee schedule. Do not charge an organization or represent a partner as approved until the governing documents, operating terms, and pricing have been reviewed and approved.
 
+## Governance document review
+
+The Drive copies reviewed are the [L&F bylaws PDF](https://drive.google.com/file/d/1w2mMl5dhr5c0U2Co-pnd9jeIifF8tJln/view), the [bylaws source DOCX](https://drive.google.com/file/d/1C8MR-x2sqt4iJkmfnD7OxEK5oEhpNqIV/view), the [North Carolina Articles PDF](https://drive.google.com/file/d/1bk5RLTIRMODo6TTpAzvT-2Wwq5R-mtlB/view), and the [North Carolina nonprofit legal packet](https://drive.google.com/file/d/1FGFybb7KZiom_4puWRitNm1_ulUMhvV_/view).
+
+Initial findings for board and counsel review:
+
+- The stated purposes—Christ-centered mentorship, discipleship, biblical teaching, recovery and restoration support, and community outreach—give a clear mission frame for a partner study service when its actual activities advance those purposes.
+- The bylaws require all funds to serve the mission, put financial oversight with the Board and Treasurer, and require proposed bylaw amendments to be presented at least 30 days in advance and approved by a two-thirds Board vote. Any amendment or fee authorization should follow that process unless counsel confirms a different controlling rule.
+- The Articles authorize reasonable compensation and distributions in furtherance of the stated purposes, but the copies reviewed do not expressly describe operating a shared technology service, serving outside ministry partners, or setting cost-recovery fees. They also do not show an express statement about whether the corporation will have members.
+- The Articles PDF copy has blank execution fields, and the separate legal packet is labeled “New Formation – Not Yet Filed.” Those Drive copies therefore do not establish which Articles were ultimately filed or the corporation’s current state status. The official North Carolina record and the executed, filed Articles should be confirmed before relying on them. North Carolina says Articles are filed with the Secretary of State and that bylaws are not filed there; its nonprofit filing checklist includes a statement about whether the corporation will have members. See the [North Carolina filing requirements](https://www.sosnc.gov/manual/launching_a_business/nonprofit_corporation_requirements).
+- The bylaws PDF states an adoption date of February 21, 2026, but its signature line is blank; the source DOCX still has blank adoption fields. Confirm the signed, board-adopted copy and retain it with the minutes.
+- Cost recovery is not automatically tax-free just because proceeds support the mission. The IRS evaluates whether a regularly carried-on trade or business is substantially related to the exempt purpose, with separate unrelated-business-income rules. Have a nonprofit tax professional review the actual service and pricing model before recurring partner fees are set. See the [IRS unrelated business income overview](https://www.irs.gov/charities-non-profits/unrelated-business-income-defined).
+
+Prepare a board packet—not a unilateral Drive edit—with (1) a proposed amendment or resolution authorizing a mission-aligned partner technology/meeting program and cost-recovery policy, (2) partner eligibility and access/suspension authority, (3) fee waivers and financial reporting, and (4) privacy, safeguarding, content rights, and service terms. Keep operational detail in board-approved policies and a separate partner agreement instead of overloading the bylaws. Treat the fee as off until board action, record verification, and professional review are complete.
+
 ## Current foundation and gaps
 
 The current L&F Live code already supports:
@@ -18,7 +33,7 @@ The current L&F Live code already supports:
 - Up to eight active breakout rooms, facilitator assignment, assignment to the main room, and participant self-selection when enabled.
 - A private facilitator panel for prepared Emmaus material.
 
-The studio does not yet have an organization tenant model, an organization portal, organization-scoped roles, a private editable facilitator notebook, or usage metering and limits. Screen sharing is currently disabled in the Daily room configuration. Recording, live transcription, polls, and collaborative whiteboarding are not part of the current studio implementation.
+The studio does not yet have an organization tenant model, an organization portal, organization-scoped roles, or usage metering and limits. A private editable facilitator notebook is in active implementation and is not yet released. Screen sharing is currently disabled in the Daily room configuration. Recording, live transcription, polls, and collaborative whiteboarding are not part of the current studio implementation.
 
 The organization tenancy design must be built before partner organizations can create or manage meetings. Current L&F role checks and service-role routes do not provide tenant isolation by themselves.
 
