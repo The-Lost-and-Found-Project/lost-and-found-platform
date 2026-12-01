@@ -227,7 +227,7 @@ export default async function StudyPublishingPage({
           />
 
           <div className="mt-8">
-            <h3 id="sessions" className="scroll-mt-6 text-xl font-black">Scheduled sessions</h3>
+            <div className="flex flex-wrap items-center justify-between gap-3"><h3 id="sessions" className="scroll-mt-6 text-xl font-black">Study sessions</h3><Link href="/admin/studies/log" className="text-sm font-black text-[#536449] hover:text-[#35432e]">Open study log →</Link></div>
             <div className="mt-4 grid gap-3">
               {!sessions.length && (
                 <div className="rounded-2xl border border-dashed bg-white p-6 text-sm font-bold text-slate-500">
@@ -286,6 +286,7 @@ export default async function StudyPublishingPage({
                         </form>
                       ) : sessionIsCompleted ? (
                         <span className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-black text-slate-600">Session ended</span>
+                        <Link href={`/admin/studies/log#log-${session.id}`} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-black text-slate-800">Review in study log</Link>
                       ) : null}
                       {sessionIsCompleted && (
                         session.daily_path_released_at ? (
