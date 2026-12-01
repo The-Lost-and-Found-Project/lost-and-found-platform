@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import AdminCommandCenter from "@/components/AdminCommandCenter";
 import { getEffectiveRole } from "@/lib/effective-role";
+import { getStudyFormatLabel } from "@/lib/studies/study-format";
 
 export default async function AdminPage() {
   const supabase = await createClient();
@@ -36,12 +37,22 @@ export default async function AdminPage() {
   const scheduledSessions = sessionScheduleResult.data ?? [];
   const studyIds = [...new Set(scheduledSessions.map((session) => session.bible_study_id))];
   const { data: studies } = studyIds.length
-    ? await deliveryClient.from("bible_studies").select("id,title").in("id", studyIds)
+    ? await deliveryClient.from("bible_studies").select("id,title,study_format").in("id", studyIds)
     : { data: [] };
-  const studyTitles = new Map((studies ?? []).map((study) => [study.id, study.title]));
+  const studyDetails = new Map((studies ?? []).map((study) => [study.id, { title: study.title, format: getStudyFormatLabel(study.study_format) }]));
   const upcomingSchedule = [
     ...(contentScheduleResult.data ?? []).map((item) => ({ id: `content-${item.id}`, title: item.title, startsAt: item.starts_at, href: "/admin/calendar", kind: item.content_type.replaceAll("_", " ") })),
-    ...scheduledSessions.map((session) => ({ id: `session-${session.id}`, title: studyTitles.get(session.bible_study_id) ?? "Live study", startsAt: session.scheduled_start, href: "/admin/meetings", kind: session.status === "live" ? "Live now" : "Study session" })),
+    ...scheduledSessions.map((session) => {
+      const study = studyDetails.get(session.bible_study_id);
+      return {
+        id: `session-${session.id}`,
+        title: study?.title ?? "Live study",
+        startsAt: session.scheduled_start,
+        href: "/admin/meetings",
+        kind: session.status === "live" ? "Live now" : "Study session",
+        context: study?.format ?? "Format not set",
+      };
+    }),
   ].sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime()).slice(0, 5);
 
   return (
