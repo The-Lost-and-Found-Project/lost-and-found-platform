@@ -127,6 +127,20 @@ export default async function PresentationStudioPage() {
                       View study
                     </Link>
                     <Link
+                      href={"/studies/" + study.id + "/present/view"}
+                      target="_blank"
+                      className="rounded-xl border border-[#d9d5cb] bg-white px-4 py-2.5 text-sm font-black text-[#41463e] hover:bg-[#f7f5ef]"
+                    >
+                      Audience view
+                    </Link>
+                    <Link
+                      href={"/studies/" + study.id + "/present/remote"}
+                      target="_blank"
+                      className="rounded-xl border border-[#d9d5cb] bg-white px-4 py-2.5 text-sm font-black text-[#41463e] hover:bg-[#f7f5ef]"
+                    >
+                      Phone remote
+                    </Link>
+                    <Link
                       href={`/admin/studies#study-${study.id}`}
                       className="rounded-xl border border-[#d9d5cb] bg-white px-4 py-2.5 text-sm font-black text-[#41463e] hover:bg-[#f7f5ef]"
                     >
