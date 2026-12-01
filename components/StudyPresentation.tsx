@@ -231,6 +231,13 @@ export default function StudyPresentation({
             Full screen
           </button>
         </div>}
+        {isAudience && <button
+          type="button"
+          onClick={exitPresentation}
+          className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm font-black text-slate-200 transition hover:bg-white/10"
+        >
+          ← Leave presentation
+        </button>}
       </header>
 
       <main
