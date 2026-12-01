@@ -169,11 +169,16 @@ export default async function StudyPublishingPage({
               Publish reusable studies here. Schedule and conduct live video discussions with a saved group.
             </p>
           </div>
-          {isAdmin && (
-            <Link href="/admin/studies/groups" className="lfp-button border bg-white text-slate-950">
-              Manage Study Groups
+          <div className="flex flex-wrap gap-2">
+            <Link href="/admin/calendar" className="lfp-button border bg-white text-slate-950">
+              Open master calendar
             </Link>
-          )}
+            {isAdmin && (
+              <Link href="/admin/studies/groups" className="lfp-button border bg-white text-slate-950">
+                Manage Study Groups
+              </Link>
+            )}
+          </div>
         </div>
 
         <section id="schedule" className="mt-10 scroll-mt-6 rounded-3xl border border-indigo-100 bg-indigo-50/50 p-5 sm:p-7">
