@@ -246,7 +246,7 @@ export default async function StudyPublishingPage({
                   {completedSessionCount > 0 && <Link href="/admin/studies/log" className="text-sm font-black text-slate-700 underline underline-offset-4">Review study log →</Link>}
                 </div>
               )}
-              {activeSessions.map((session) => {}
+              {activeSessions.map((session) => {
                 const study = studyMap.get(session.bible_study_id);
                 const facilitator = session.facilitator_user_id ? peopleMap.get(session.facilitator_user_id) : null;
                 const group = session.group_id ? groupMap.get(session.group_id) : null;
