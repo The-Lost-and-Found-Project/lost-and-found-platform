@@ -20,7 +20,7 @@ export default async function AdminPage() {
     supabase.from("testimonies").select("id, moderation_status"),
     supabase.from("praise_reports").select("id, moderation_status"),
     deliveryClient.from("ministry_content").select("id,title,content_type,starts_at,ends_at,is_published").not("starts_at", "is", null).gte("starts_at", now).eq("is_published", true).order("starts_at", { ascending: true }).limit(4),
-    deliveryClient.from("study_sessions").select("id,bible_study_id,scheduled_start,scheduled_end,status").in("status", ["scheduled", "live"]).gte("scheduled_start", now).order("scheduled_start", { ascending: true }).limit(4),
+    deliveryClient.from("study_sessions").select("id,bible_study_id,meeting_title,scheduled_start,scheduled_end,status").in("status", ["scheduled", "live"]).gte("scheduled_start", now).order("scheduled_start", { ascending: true }).limit(4),
   ]);
   const deliveryHealth = deliveryResult.data;
   const requestRows = requestsResult.data ?? [];
@@ -35,7 +35,7 @@ export default async function AdminPage() {
   ].filter((item) => item.moderation_status === "pending").length;
   const answeredRequests = requestRows.filter((request) => request.answered || request.status === "Resolved").length;
   const scheduledSessions = sessionScheduleResult.data ?? [];
-  const studyIds = [...new Set(scheduledSessions.map((session) => session.bible_study_id))];
+  const studyIds = [...new Set(scheduledSessions.flatMap((session) => session.bible_study_id ? [session.bible_study_id] : []))];
   const { data: studies } = studyIds.length
     ? await deliveryClient.from("bible_studies").select("id,title,study_format").in("id", studyIds)
     : { data: [] };
@@ -43,14 +43,14 @@ export default async function AdminPage() {
   const upcomingSchedule = [
     ...(contentScheduleResult.data ?? []).map((item) => ({ id: `content-${item.id}`, title: item.title, startsAt: item.starts_at, href: "/admin/calendar", kind: item.content_type.replaceAll("_", " ") })),
     ...scheduledSessions.map((session) => {
-      const study = studyDetails.get(session.bible_study_id);
+      const study = session.bible_study_id ? studyDetails.get(session.bible_study_id) : null;
       return {
         id: `session-${session.id}`,
-        title: study?.title ?? "Live study",
+        title: study?.title ?? session.meeting_title ?? "L&F Live meeting",
         startsAt: session.scheduled_start,
-        href: `/admin/studies#session-${session.id}`,
-        kind: session.status === "live" ? "Live now" : "Study session",
-        context: study?.format ?? "Format not set",
+        href: study ? `/admin/studies#session-${session.id}` : "/admin/meetings",
+        kind: session.status === "live" ? "Live now" : study ? "Study session" : "General meeting",
+        context: study?.format ?? "Open L&F Live",
       };
     }),
   ].sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime()).slice(0, 5);
