@@ -10,6 +10,7 @@ type Slide = {
   background?: string;
   align?: string;
   scale?: string;
+  accent?: string;
   media_url?: string;
   body?: string;
   scripture?: string;
@@ -229,7 +230,7 @@ export default function StudyPresentation({
             {slide.scripture && (
               <div className="mt-5 sm:mt-6">
                 {slide.translation && <p className="text-xs font-black uppercase tracking-widest text-indigo-500">{slide.translation} translation</p>}
-                <p className="mt-1 text-lg font-black text-indigo-700 sm:text-2xl">{slide.scripture}</p>
+                <p className={"mt-1 text-lg font-black sm:text-2xl " + (slide.accent === "gold" ? "text-amber-700" : slide.accent === "sage" ? "text-emerald-700" : slide.accent === "rose" ? "text-rose-700" : "text-indigo-700")}>{slide.scripture}</p>
               </div>
             )}
             {slide.body && (
