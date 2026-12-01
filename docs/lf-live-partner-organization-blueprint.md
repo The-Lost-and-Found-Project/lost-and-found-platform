@@ -33,9 +33,9 @@ The current L&F Live code already supports:
 - In-meeting custom slides with title, text, Scripture reference, discussion prompt, background, and a visual mark.
 - Up to eight active breakout rooms, facilitator assignment, assignment to the main room, and participant self-selection when enabled.
 - A private facilitator panel for prepared Emmaus material.
-- Facilitator screen sharing to the teaching stage is in the current feature branch; new rooms use facilitator-only screen-share permissions.
+- Facilitator screen sharing to the teaching stage is deployed; new rooms use facilitator-only screen-share permissions.
 
-The studio does not yet have an organization tenant model, an organization portal, organization-scoped roles, or usage metering and limits. Screen sharing and the private editable facilitator notebook are in active implementation and are not yet released. Rooms created before the screen-share change may need to be replaced before sharing works. Recording, live transcription, polls, and collaborative whiteboarding are not part of the current studio implementation.
+The studio does not yet have an organization tenant model, an organization portal, organization-scoped roles, or usage metering and limits. Screen sharing and the private editable facilitator notebook are deployed for L&F meetings. Breakout room instructions and timers are the current meeting-studio improvement in progress. Rooms created before the screen-share change may need to be replaced. Recording, live transcription, polls, and collaborative whiteboarding are not part of the current studio implementation.
 
 The organization tenancy design must be built before partner organizations can create or manage meetings. Current L&F role checks and service-role routes do not provide tenant isolation by themselves.
 
@@ -129,7 +129,7 @@ These are review topics, not prewritten legal language. Maintain a separate part
 
 ## Recommended delivery sequence
 
-1. Finish the B1 studio design, including the private editable teaching-notes panel; verify the current room and breakout flows with a real multi-device meeting.
+1. Finish the meeting-room essentials, including a multi-device review of the gallery, private facilitator notes, screen share, room instructions, and timers.
 2. Build and test the organization registry, L&F tenant mapping, organization membership roles, tenant-scoped meeting access, and audit events. Keep partner enrollment closed during this stage.
 3. Add organization portal pages and tenant-owned study/slide libraries, then run isolation tests using synthetic organizations and users.
 4. Add usage metering, hard limits, and an internal L&F cost dashboard before setting partner fees.
