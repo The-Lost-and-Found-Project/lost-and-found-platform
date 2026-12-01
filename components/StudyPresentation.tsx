@@ -14,6 +14,13 @@ type Slide = {
   discussion?: string;
   journal?: string;
   notes?: string;
+  context?: string;
+  word_insights?: string;
+  cross_references?: string;
+  theology?: string;
+  transition?: string;
+  prayer_points?: string[];
+  toolbox?: { title?: string; prompt?: string; facilitator_note?: string }[];
 };
 
 export default function StudyPresentation({
