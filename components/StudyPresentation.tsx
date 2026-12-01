@@ -49,6 +49,8 @@ export default function StudyPresentation({
   // stay available, but are opt-in so a phone never becomes an overfull editor.
   const [showNotes, setShowNotes] = useState(false);
   const [showNavigator, setShowNavigator] = useState(false);
+  const [timerRunning, setTimerRunning] = useState(false);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     indexRef.current = index;
@@ -128,6 +130,12 @@ export default function StudyPresentation({
   }, [roomId, slides.length, retryKey]);
 
   useEffect(() => {
+    if (!timerRunning) return;
+    const timer = window.setInterval(() => setElapsedSeconds((value) => value + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [timerRunning]);
+
+  useEffect(() => {
     function key(e: KeyboardEvent) {
       if (/^[1-9]$/.test(e.key)) {
         const target = Math.min(Number(e.key) - 1, Math.max(slides.length - 1, 0));
@@ -175,6 +183,7 @@ export default function StudyPresentation({
           >
             ← Exit presentation
           </button>
+          {!isAudience && <div className="flex items-center gap-2 rounded-xl bg-white/5 px-2 py-1"><span className="min-w-12 text-center text-sm font-black tabular-nums">{Math.floor(elapsedSeconds / 60)}:{String(elapsedSeconds % 60).padStart(2, "0")}</span><button type="button" onClick={() => setTimerRunning((value) => !value)} className="rounded-lg bg-white/10 px-2 py-1 text-xs font-black">{timerRunning ? "Pause" : "Start"}</button><button type="button" onClick={() => { setTimerRunning(false); setElapsedSeconds(0); }} className="rounded-lg bg-white/10 px-2 py-1 text-xs font-black">Reset</button></div>}
           <button
             type="button"
             onClick={() => setShowNavigator((v) => !v)}
