@@ -48,7 +48,7 @@ export default async function AdminPage() {
         id: `session-${session.id}`,
         title: study?.title ?? "Live study",
         startsAt: session.scheduled_start,
-        href: "/admin/meetings",
+        href: `/admin/studies#session-${session.id}`,
         kind: session.status === "live" ? "Live now" : "Study session",
         context: study?.format ?? "Format not set",
       };
