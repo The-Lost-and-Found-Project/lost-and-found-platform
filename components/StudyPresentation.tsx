@@ -260,6 +260,26 @@ export default function StudyPresentation({
         </button>}
       </header>
 
+      <div className="border-b border-white/10 bg-slate-950/90 px-4 py-2 sm:px-6">
+        <div className="flex items-center justify-between gap-3 text-[0.68rem] font-black uppercase tracking-[0.14em] text-slate-400">
+          <span>Slide {Math.min(index + 1, slides.length || 1)} of {slides.length || 1}</span>
+          <span className="truncate text-amber-300">{slide.slide_type === "scripture" ? "Scripture" : slide.slide_type === "discussion" ? "Discussion" : slide.slide_type === "announcement" ? "Announcement" : "Study slide"}</span>
+        </div>
+        <div
+          className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"
+          role="progressbar"
+          aria-label="Presentation progress"
+          aria-valuemin={0}
+          aria-valuemax={slides.length || 1}
+          aria-valuenow={Math.min(index + 1, slides.length || 1)}
+        >
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-indigo-400 via-violet-400 to-amber-300 transition-all duration-300"
+            style={{ width: ((Math.min(index + 1, slides.length || 1) / (slides.length || 1)) * 100) + "%" }}
+          />
+        </div>
+      </div>
+
       <main
         className={showNotes ? "grid min-h-[calc(100vh-8rem)] lg:grid-cols-[minmax(0,1fr)_22rem]" : "grid min-h-[calc(100vh-8rem)]"}
       >
