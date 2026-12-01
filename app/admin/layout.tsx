@@ -1,6 +1,7 @@
 import Link from "next/link";
 import AdminSectionNav from "@/components/AdminSectionNav";
 import AdminHeaderActions from "@/components/AdminHeaderActions";
+import AdminBackButton from "@/components/AdminBackButton";
 import { createClient } from "@/lib/supabase/server";
 import { canManageStudies, getEffectiveRole } from "@/lib/effective-role";
 
@@ -33,12 +34,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               {isAdmin ? "Ministry control center" : hasStudyAccess ? "Facilitator & supervisor tools" : hasMinistryAccess ? "Ministry leader tools" : "Member app"}
             </p>
           </Link>
-          <AdminHeaderActions
-            isAdmin={isAdmin}
-            isSupervisor={isSupervisor}
-            canManageStudies={hasStudyAccess}
-            canManageMinistries={hasMinistryAccess}
-          />
+          <div className="flex items-center gap-2">
+            <AdminBackButton />
+            <AdminHeaderActions
+              isAdmin={isAdmin}
+              isSupervisor={isSupervisor}
+              canManageStudies={hasStudyAccess}
+              canManageMinistries={hasMinistryAccess}
+            />
+          </div>
         </div>
       </header>
       <div className="lfp-shell grid gap-6 py-5 lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-9">

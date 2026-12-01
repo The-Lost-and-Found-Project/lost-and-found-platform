@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 
 type Slide = {
   title?: string;
@@ -20,6 +21,7 @@ export default function StudyPresentation({
   subtitle?: string | null;
   slides: Slide[];
 }) {
+  const router = useRouter();
   const [index, setIndex] = useState(0);
   // Mobile is intentionally a clean control/output surface. Facilitator notes
   // stay available, but are opt-in so a phone never becomes an overfull editor.
@@ -39,6 +41,14 @@ export default function StudyPresentation({
     setIndex((i) => Math.min(Math.max(slides.length - 1, 0), i + 1));
   }
 
+  function exitPresentation() {
+    if (window.history.length > 1) {
+      router.back();
+      return;
+    }
+    router.push("/studies");
+  }
+
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (["ArrowRight", "PageDown", " "].includes(e.key)) {
@@ -51,6 +61,9 @@ export default function StudyPresentation({
       }
       if (e.key.toLowerCase() === "n") setShowNotes((v) => !v);
       if (e.key.toLowerCase() === "f") root.current?.requestFullscreen?.();
+      if (e.key === "Escape" && document.fullscreenElement) {
+        document.exitFullscreen?.();
+      }
     }
 
     window.addEventListener("keydown", key);
@@ -69,7 +82,14 @@ export default function StudyPresentation({
             Desktop: full facilitator workspace · Mobile: live control
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={exitPresentation}
+            className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm font-black text-slate-200 transition hover:bg-white/10"
+          >
+            ← Exit presentation
+          </button>
           <button
             type="button"
             onClick={() => setShowNotes((v) => !v)}
