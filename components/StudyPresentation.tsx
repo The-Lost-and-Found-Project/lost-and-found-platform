@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { startStudyLiveNow } from "@/app/studies/[id]/present/actions";
 
 type Slide = {
   title?: string;
@@ -29,12 +31,16 @@ type Slide = {
   toolbox?: { title?: string; prompt?: string; facilitator_note?: string }[];
 };
 
+type LaunchParticipant = { id: string; full_name: string | null; email: string | null };
+
 export default function StudyPresentation({
   title,
   subtitle,
   slides,
   roomId,
   liveSessionId,
+  participants = [],
+  launchError,
   mode = "presenter",
 }: {
   title: string;
@@ -42,6 +48,8 @@ export default function StudyPresentation({
   slides: Slide[];
   roomId?: string;
   liveSessionId?: string | null;
+  participants?: LaunchParticipant[];
+  launchError?: string;
   mode?: "presenter" | "audience";
 }) {
   const router = useRouter();
@@ -311,14 +319,36 @@ export default function StudyPresentation({
         </button>}
       </header>
 
-      {!isAudience && roomId && <section className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200/15 bg-amber-300/[.08] px-4 py-3 sm:px-6">
-        <div className="min-w-0">
-          <p className="text-[0.65rem] font-black uppercase tracking-[0.16em] text-amber-300">L&amp;F Live meeting</p>
-          <p className="mt-1 text-sm leading-5 text-slate-200">{liveSessionId ? "A scheduled session is ready. Open it to bring up participant video, the gallery, and the shared study stage." : "This study has no scheduled video session yet. Schedule one with a group roster to meet with participant video, gallery, and the shared study stage."}</p>
+      {!isAudience && roomId && <section className="border-b border-white/10 bg-gradient-to-r from-[#0b1728] via-[#10243a] to-[#111827] px-4 py-5 sm:px-6" aria-label="L&F Live study controls">
+        <div className="mx-auto flex max-w-7xl flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2"><span className="rounded-full border border-emerald-300/25 bg-emerald-300/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-[.16em] text-emerald-200">Live study studio</span><span className="text-xs font-semibold text-slate-400">Video · gallery · shared teaching stage</span></div>
+            <h2 className="mt-2 text-lg font-black text-white sm:text-xl">{liveSessionId ? "Your study room is ready" : "Teach this study live, whenever you’re ready"}</h2>
+            <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-300">{liveSessionId ? "Open the room to meet with participants, share slides, use Scripture tools, and start breakout rooms." : "Start immediately—no calendar entry or study group is required. Invite members here, then go straight into the live room."}</p>
+            <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-bold text-slate-300"><span className="rounded-full bg-white/[.07] px-3 py-1.5">Multiple participant video</span><span className="rounded-full bg-white/[.07] px-3 py-1.5">Breakout rooms</span><span className="rounded-full bg-white/[.07] px-3 py-1.5">Slides and teaching notes</span><span className="rounded-full bg-white/[.07] px-3 py-1.5">Scripture and Emmaus tools</span></div>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2 xl:justify-end">
+            {liveSessionId ? <>
+              <button type="button" onClick={openLiveStudio} className="rounded-xl bg-amber-300 px-5 py-3 text-sm font-black text-slate-950 shadow-lg shadow-amber-950/20 transition hover:bg-amber-200">Open live study →</button>
+              <Link href={`/admin/studies?study_id=${roomId}#schedule`} className="rounded-xl border border-white/15 bg-white/[.06] px-4 py-3 text-sm font-bold text-white hover:bg-white/10">Schedule another</Link>
+            </> : <>
+              <form action={startStudyLiveNow} className="flex flex-wrap items-center gap-2">
+                <input type="hidden" name="study_id" value={roomId}/>
+                {participants.length > 0 && <details className="relative">
+                  <summary className="cursor-pointer list-none rounded-xl border border-white/15 bg-white/[.06] px-4 py-3 text-sm font-bold text-white hover:bg-white/10">Invite members <span className="ml-1 text-slate-400">({participants.length})</span></summary>
+                  <fieldset className="absolute right-0 top-12 z-50 w-[min(24rem,calc(100vw-2rem))] rounded-2xl border border-white/10 bg-[#091322] p-4 shadow-2xl">
+                    <legend className="px-1 text-xs font-black uppercase tracking-widest text-amber-200">Invite to this study</legend>
+                    <p className="mb-3 text-xs leading-5 text-slate-400">Choose active members to receive a link to join as soon as the room opens.</p>
+                    <div className="max-h-56 space-y-1 overflow-y-auto">{participants.map((person)=><label key={person.id} className="flex cursor-pointer items-center gap-2 rounded-lg p-2 text-xs text-slate-200 hover:bg-white/5"><input type="checkbox" name="participant_user_id" value={person.id} className="h-4 w-4 accent-amber-300"/><span className="min-w-0"><span className="block truncate font-bold">{person.full_name||person.email||"L&F member"}</span>{person.email&&person.full_name&&<span className="block truncate text-slate-400">{person.email}</span>}</span></label>)}</div>
+                  </fieldset>
+                </details>}
+                <button type="submit" className="rounded-xl bg-amber-300 px-5 py-3 text-sm font-black text-slate-950 shadow-lg shadow-amber-950/20 transition hover:bg-amber-200">Start study now →</button>
+              </form>
+              <Link href={`/admin/studies?study_id=${roomId}#schedule`} className="rounded-xl border border-white/15 bg-white/[.06] px-4 py-3 text-sm font-bold text-white hover:bg-white/10">Schedule for later</Link>
+            </>}
+          </div>
+          {launchError && <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-sm font-bold text-rose-200">{launchError === "roster" ? "The invitations could not be saved. Try again." : "This study could not be started. Please check the study and try again."}</p>}
         </div>
-        <button type="button" onClick={openLiveStudio} className="shrink-0 rounded-xl bg-amber-300 px-4 py-2.5 text-sm font-black text-slate-950 transition hover:bg-amber-200">
-          {liveSessionId ? "Open L&F Live video" : "Schedule L&F Live"}
-        </button>
       </section>}
 
       <div className="border-b border-white/10 bg-slate-950/90 px-4 py-2 sm:px-6">
