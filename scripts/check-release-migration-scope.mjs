@@ -44,27 +44,30 @@ const liveStudio=[
 ["20261201180000_lf_live_custom_slide_state.sql","580da7da5ad76fa7469307dafe3ce9814bd2b0d6b2d3732f48c294db992b9856"],
 ["20261201190000_lf_live_breakout_rooms.sql","d5821791b004aac0597af1c911d2027c645573044b449a2fce6c70f5d9335432"]
 ];
+const auditedFixes=[
+["20261201193500_isolate_study_group_membership_helper.sql","3dc62b5569f616d1a1a717f7f1eb10a405d4f4681e48a4ed95444058444439df"]
+];
 // #182 is a separately reviewed prerequisite, never part of this bundle.
 const prerequisite=[
  "20261110224156_restore_daily_path_release_gate.sql",
  "4bde447ba135721a60f9fbfe7bc40824d5bf40e31ed16a3d6d123bfe7579c6a0"
 ];
 const actual=readdirSync(directory).filter(x=>/^202611\d{8}_.*\.sql$/.test(x)).sort();
-const actualLiveStudio=readdirSync(directory).filter(x=>/^202612\d{8}_.*\.sql$/.test(x)).sort();
+const actualDecember=readdirSync(directory).filter(x=>/^202612\d{8}_.*\.sql$/.test(x)).sort();
 const allowed=[...expected,...currentBase].map(x=>x[0]);
-const allowedLiveStudio=liveStudio.map(x=>x[0]);
+const allowedDecember=[...liveStudio,...auditedFixes].map(x=>x[0]);
 const hasPrerequisite=actual.includes(prerequisite[0]);
 if(hasPrerequisite)allowed.push(prerequisite[0]);
 assert.deepEqual(actual,allowed.sort(),"Unexpected November migration file or version. Review #181 and amend the allowlist before release.");
-assert.deepEqual(actualLiveStudio,allowedLiveStudio.sort(),"Unexpected December L&F Live migration file or version. Review the schema change before release.");
-for(const [name,hash] of [...expected,...currentBase,...liveStudio,...(hasPrerequisite?[prerequisite]:[])]){
+assert.deepEqual(actualDecember,allowedDecember.sort(),"Unexpected December migration file or version. Review the schema change before release.");
+for(const [name,hash] of [...expected,...currentBase,...liveStudio,...auditedFixes,...(hasPrerequisite?[prerequisite]:[])]){
  const actualHash=createHash("sha256").update(readFileSync(join(directory,name))).digest("hex");
  assert.equal(actualHash,hash,`Migration changed without review: ${name}. Re-review the SQL and update the manifest deliberately.`);
 }
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
- console.log("RELEASE SCOPE VALID: 9 reviewed release migrations, 12 pinned current-base migrations, and 2 pinned L&F Live migrations match.");
+ console.log("RELEASE SCOPE VALID: 9 reviewed release migrations, 12 pinned current-base migrations, 2 pinned L&F Live migrations, and 1 pinned audit remediation match.");
  console.log("Only the 9 reviewed release migrations enter the offline bundle.");
  console.log("NO DATABASE ACTION TAKEN. Hosted history differs from repository (#181).");
  console.log("DO NOT run unrestricted 'supabase db push' against L&F Production.");
 }
-export {expected, currentBase, liveStudio, directory};
+export {expected, currentBase, liveStudio, auditedFixes, directory};
