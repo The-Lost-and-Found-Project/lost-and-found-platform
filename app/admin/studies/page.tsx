@@ -348,7 +348,7 @@ export default async function StudyPublishingPage({
                       ))}
                       {study?.is_published && (
                         <>
-                          <Link href={`/studies/${study.id}/present`} target="_blank" className="rounded-xl bg-[#20241f] px-4 py-2.5 text-sm font-black text-white shadow-sm hover:bg-black">Present Study</Link>
+                          <Link href={`/studies/${study.id}/present`} target="_blank" className="rounded-xl bg-[#20241f] px-4 py-2.5 text-sm font-black text-white shadow-sm hover:bg-black">Presentation / L&amp;F Live</Link>
                           <Link href={`/studies/${study.id}/present/view`} target="_blank" className="rounded-xl border border-[#d9d5cb] bg-white px-4 py-2.5 text-sm font-black text-[#41463e] shadow-sm hover:bg-[#f7f5ef]">Audience view</Link>
                           <Link href={`/studies/${study.id}/present/remote`} target="_blank" className="rounded-xl border border-[#d9d5cb] bg-white px-4 py-2.5 text-sm font-black text-[#41463e] shadow-sm hover:bg-[#f7f5ef]">Phone remote</Link>
                         </>
@@ -435,7 +435,7 @@ export default async function StudyPublishingPage({
                     <div className="flex flex-wrap gap-2">
                       {study.is_published && (
                         <>
-                          <Link href={`/studies/${study.id}/present`} target="_blank" className="rounded-xl bg-slate-950 px-3 py-2 text-sm font-bold text-white">Present</Link>
+                          <Link href={`/studies/${study.id}/present`} target="_blank" className="rounded-xl bg-slate-950 px-3 py-2 text-sm font-bold text-white">Presentation / L&amp;F Live</Link>
                           <Link href={`/studies/${study.id}`} className="rounded-xl border px-3 py-2 text-sm font-bold">View</Link>
                           {study.study_format === "live_video_discussion" && <Link href={`/admin/studies?study_id=${study.id}#schedule`} className="rounded-xl border border-[#536449] px-3 py-2 text-sm font-bold text-[#536449]">Schedule</Link>}
                         </>
