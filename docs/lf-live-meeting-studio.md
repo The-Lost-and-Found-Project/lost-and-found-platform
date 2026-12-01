@@ -2,6 +2,8 @@
 
 L&F Live keeps participant video and the shared teaching stage visible together. Each participant can adjust the gallery share for their own view; that setting is stored only in that browser. The facilitator controls the stage content for everyone.
 
+From a study's presentation controls, facilitators can open an existing scheduled L&F Live session for that study. If no session exists, the presentation links directly to the scheduler with that study selected so the facilitator can choose its group and participant roster. The live studio brings the participant gallery, shared teaching stage, and meeting controls together. The separate audience link remains a slide-only view for displays that do not join the video meeting.
+
 ## Facilitator tools
 
 - Move between the prepared study slides, or show the gathering and discussion views.
