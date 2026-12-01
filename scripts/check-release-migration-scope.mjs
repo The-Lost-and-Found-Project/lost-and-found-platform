@@ -43,7 +43,8 @@ const currentBase=[
 const liveStudio=[
 ["20261201180000_lf_live_custom_slide_state.sql","580da7da5ad76fa7469307dafe3ce9814bd2b0d6b2d3732f48c294db992b9856"],
 ["20261201190000_lf_live_breakout_rooms.sql","d5821791b004aac0597af1c911d2027c645573044b449a2fce6c70f5d9335432"],
-["20261201212657_live_facilitator_private_notes.sql","633b8a459ce4696169c739b0326e122908defc7d0726688da8fd4b41cb0a4283"]
+["20261201212657_live_facilitator_private_notes.sql","633b8a459ce4696169c739b0326e122908defc7d0726688da8fd4b41cb0a4283"],
+["20261201223000_lf_live_breakout_briefings.sql","344db9f8b8e425306a0594c942201ce8f9efc90c000980d05866508a0f34132e"]
 ];
 const auditedFixes=[
 ["20261201193500_isolate_study_group_membership_helper.sql","3dc62b5569f616d1a1a717f7f1eb10a405d4f4681e48a4ed95444058444439df"]
@@ -66,7 +67,7 @@ for(const [name,hash] of [...expected,...currentBase,...liveStudio,...auditedFix
  assert.equal(actualHash,hash,`Migration changed without review: ${name}. Re-review the SQL and update the manifest deliberately.`);
 }
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
- console.log("RELEASE SCOPE VALID: 9 reviewed release migrations, 12 pinned current-base migrations, 3 pinned L&F Live migrations, and 1 pinned audit remediation match.");
+ console.log("RELEASE SCOPE VALID: 9 reviewed release migrations, 12 pinned current-base migrations, 4 pinned L&F Live migrations, and 1 pinned audit remediation match.");
  console.log("Only the 9 reviewed release migrations enter the offline bundle.");
  console.log("NO DATABASE ACTION TAKEN. Hosted history differs from repository (#181).");
  console.log("DO NOT run unrestricted 'supabase db push' against L&F Production.");
