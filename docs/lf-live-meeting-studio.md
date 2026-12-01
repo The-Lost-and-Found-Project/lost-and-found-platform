@@ -4,6 +4,8 @@ L&F Live keeps participant video and the shared teaching stage visible together.
 
 From a study's presentation controls, facilitators can open an existing scheduled L&F Live session for that study. If no session exists, the presentation links directly to the scheduler with that study selected so the facilitator can choose its group and participant roster. The live studio brings the participant gallery, shared teaching stage, and meeting controls together. The separate audience link remains a slide-only view for displays that do not join the video meeting.
 
+Administrators can start an unplanned general meeting from the admin header or Gatherings & sessions. A general room does not need a study or saved group. The organizer can invite active L&F members, then launch any published live video discussion study from the room. The study's slides and facilitator materials load into the same meeting, and all connected participants follow the stage change. General meeting history stays in Gatherings & sessions; study sessions stay in Study Publishing.
+
 ## Facilitator tools
 
 - Move between the prepared study slides, or show the gathering and discussion views.
@@ -22,6 +24,6 @@ Breakout rooms are private Daily rooms created with the existing Daily API confi
 
 ## Release requirements
 
-The custom-slide, breakout, and private-notes migrations are applied to Production. Screen sharing and private facilitator notes are deployed. New Daily rooms are configured for facilitator-only screen sharing; rooms created before the screen-share change may need to be replaced before sharing works. Breakout room instructions and timers are being added in a separate migration and are not available until that migration is released. Keep the release migration allowlist in sync, and do not use an unrestricted `supabase db push` against Production. Daily credentials and domain configuration must already be present for live video and breakout rooms.
+The general-meeting migration makes a session's study optional and adds an explicit meeting type and title. It must be applied before the general-meeting launcher is used in Production. Keep the release migration allowlist in sync, and do not use an unrestricted `supabase db push` against Production. Daily credentials and domain configuration must already be present for live video and breakout rooms.
 
 The implementation adds no video provider or recurring service. Existing L&F authentication, role checks, Daily integration, and Bible provider are reused.
