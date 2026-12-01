@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type TouchEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -69,6 +69,7 @@ export default function StudyPresentation({
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const slideRef = useRef<HTMLElement>(null);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => {
     indexRef.current = index;
   }, [index]);
@@ -112,6 +113,22 @@ export default function StudyPresentation({
       broadcastSlide(nextIndex);
       return nextIndex;
     });
+  }
+
+  function handleSlideTouchStart(event: TouchEvent) {
+    const touch = event.touches[0];
+    swipeStart.current = { x: touch.clientX, y: touch.clientY };
+  }
+
+  function handleSlideTouchEnd(event: TouchEvent) {
+    if (isAudience || !swipeStart.current) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - swipeStart.current.x;
+    const dy = touch.clientY - swipeStart.current.y;
+    swipeStart.current = null;
+    if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+    if (dx < 0) next();
+    else previous();
   }
 
   function openAudienceView() {
@@ -386,12 +403,39 @@ export default function StudyPresentation({
         </div>
       )}
 
+      {showNavigator && !isAudience && (
+        <nav aria-label="Slide catalog" className="border-b border-white/10 bg-slate-900/90 px-4 py-2 sm:px-6">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <p className="text-xs font-black uppercase tracking-[0.16em] text-amber-300">Slide catalog <span className="ml-2 font-medium normal-case tracking-normal text-slate-400">Swipe left or right to move</span></p>
+            <p className="text-xs font-black text-slate-400">{Math.min(index + 1, slides.length || 1)} of {slides.length || 1}</p>
+          </div>
+          <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1" role="list">
+            {slides.map((item, slideIndex) => (
+              <button
+                key={slideIndex}
+                type="button"
+                onClick={() => { setIndex(slideIndex); broadcastSlide(slideIndex); }}
+                aria-current={slideIndex === index ? "step" : undefined}
+                aria-label={"Go to slide " + (slideIndex + 1) + ": " + (item.title || "Untitled slide")}
+                className={"w-48 shrink-0 snap-start rounded-xl border px-3 py-2 text-left transition focus:outline-none focus:ring-2 focus:ring-amber-300 sm:w-56 " + (slideIndex === index ? "border-amber-300 bg-amber-300/15" : "border-white/10 bg-white/5 hover:bg-white/10")}
+              >
+                <span className="block text-[0.62rem] font-black uppercase tracking-widest text-slate-400">{String(slideIndex + 1).padStart(2, "0")} · {item.slide_type || "Study slide"}</span>
+                <span className="mt-1 block truncate text-sm font-black">{item.title || "Untitled slide"}</span>
+                <span className="mt-0.5 block truncate text-xs text-slate-400">{item.scripture || item.discussion || item.body || "Open slide"}</span>
+              </button>
+            ))}
+          </div>
+        </nav>
+      )}
+
       <main
         className={showNotes ? "grid min-h-[calc(100vh-8rem)] lg:grid-cols-[minmax(0,1fr)_22rem]" : "grid min-h-[calc(100vh-8rem)]"}
       >
         <section className="flex items-center justify-center p-3 sm:p-8">
           <article
             ref={slideRef}
+            onTouchStart={handleSlideTouchStart}
+            onTouchEnd={handleSlideTouchEnd}
             aria-live="polite"
             aria-label={"Slide " + Math.min(index + 1, slides.length || 1) + " of " + (slides.length || 1)}
             style={{ background: slide.background === "ink" ? "#111827" : slide.background === "sage" ? "#e8eee4" : slide.background === "gold" ? "#fff4cc" : "#fff" }}
@@ -452,30 +496,6 @@ export default function StudyPresentation({
           </aside>
         )}
       </main>
-
-      {showNavigator && !isAudience && (
-        <nav aria-label="Slide navigator" className="border-t border-white/10 bg-slate-900 px-4 py-3 sm:px-6">
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <p className="text-xs font-black uppercase tracking-[0.16em] text-amber-300">Slide navigator</p>
-            <p className="text-xs font-black text-slate-400">{Math.min(index + 1, slides.length || 1)} of {slides.length || 1}</p>
-          </div>
-          <div className="flex gap-3 overflow-x-auto pb-1">
-            {slides.map((item, slideIndex) => (
-              <button
-                key={slideIndex}
-                type="button"
-                onClick={() => { setIndex(slideIndex); broadcastSlide(slideIndex); }}
-                aria-current={slideIndex === index ? "step" : undefined}
-                aria-label={"Go to slide " + (slideIndex + 1) + ": " + (item.title || "Untitled slide")}
-                className={"min-w-40 rounded-xl border p-3 text-left transition focus:outline-none focus:ring-2 focus:ring-amber-300 " + (slideIndex === index ? "border-amber-300 bg-amber-300/15" : "border-white/10 bg-white/5 hover:bg-white/10")}
-              >
-                <span className="text-[0.65rem] font-black uppercase tracking-widest text-slate-400">Slide {slideIndex + 1}</span>
-                <span className="mt-1 block truncate text-sm font-black">{item.title || "Untitled slide"}</span>
-              </button>
-            ))}
-          </div>
-        </nav>
-      )}
 
       <footer className={isAudience ? "hidden" : "sticky bottom-0 flex items-center justify-between border-t border-white/10 bg-slate-950/95 px-4 py-3 backdrop-blur sm:px-6"}>
         <button
