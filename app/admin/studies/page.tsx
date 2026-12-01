@@ -75,7 +75,7 @@ export default async function StudyPublishingPage({
       .eq("is_active", true)
       .order("full_name", { ascending: true }),
     db.from("study_sessions")
-      .select("id,bible_study_id,ministry_slug,group_id,facilitator_user_id,scheduled_start,scheduled_end,status,daily_path_released_at,google_meeting_uri,google_meeting_code,live_provider,live_room_name")
+      .select("id,bible_study_id,ministry_slug,group_id,facilitator_user_id,scheduled_start,scheduled_end,status,ended_at,live_ended_at,daily_path_released_at,google_meeting_uri,google_meeting_code,live_provider,live_room_name")
       .in("status", ["scheduled", "live", "completed"])
       .order("scheduled_start", { ascending: false })
       .limit(60),
@@ -239,6 +239,9 @@ export default async function StudyPublishingPage({
                 const facilitator = session.facilitator_user_id ? peopleMap.get(session.facilitator_user_id) : null;
                 const group = session.group_id ? groupMap.get(session.group_id) : null;
                 const count = participantCount.get(session.id) ?? 0;
+                const sessionIsCompleted = session.status === "completed" || Boolean(session.ended_at || session.live_ended_at);
+                const sessionIsLive = session.status === "live" && !sessionIsCompleted;
+                const sessionIsScheduled = session.status === "scheduled" && !sessionIsCompleted;
                 return (
                   <article key={session.id} id={`session-${session.id}`} className="rounded-2xl border bg-white p-5 shadow-sm">
                     <div className="flex flex-wrap items-start justify-between gap-4">
@@ -259,32 +262,32 @@ export default async function StudyPublishingPage({
                       <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-black uppercase text-slate-600">{session.status}</span>
                     </div>
                     <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
-                      {session.status === "scheduled" && (
+                      {sessionIsScheduled && (
                         <Link href={`/live/${session.id}`} className="lfp-button bg-gradient-to-r from-indigo-700 to-violet-700 text-white">Start gathering · L&amp;F Live</Link>
                       )}
-                      {session.status === "live" && (
+                      {sessionIsLive && (
                         <Link href={`/live/${session.id}`} className="lfp-button bg-gradient-to-r from-indigo-700 to-violet-700 text-white">Open live gathering</Link>
                       )}
-                      {session.google_meeting_uri ? (
+                      {!sessionIsCompleted && (session.google_meeting_uri ? (
                         <a href={session.google_meeting_uri} target="_blank" rel="noreferrer" className="lfp-button border bg-white text-slate-950">Google Meet fallback</a>
                       ) : (
                         <form action={provisionLiveSession}>
                           <input type="hidden" name="session_id" value={session.id} />
                           <button className="lfp-button border bg-white text-slate-950">Create Google Meet fallback</button>
                         </form>
-                      )}
+                      ))}
                       {study?.is_published && (
                         <Link href={`/studies/${study.id}/present`} target="_blank" className="lfp-button bg-slate-950 text-white">Present Study</Link>
                       )}
-                      {session.status === "live" ? (
+                      {sessionIsLive ? (
                         <form action={endStudySession}>
                           <input type="hidden" name="session_id" value={session.id} />
                           <button className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-black text-slate-800">End Session</button>
                         </form>
-                      ) : session.status === "completed" ? (
+                      ) : sessionIsCompleted ? (
                         <span className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-black text-slate-600">Session ended</span>
                       ) : null}
-                      {session.status === "completed" && (
+                      {sessionIsCompleted && (
                         session.daily_path_released_at ? (
                           <span className="rounded-xl bg-violet-50 px-3 py-2 text-sm font-black text-violet-700">Daily Path released</span>
                         ) : Array.isArray(study?.devotional_cards) && study.devotional_cards.length ? (
