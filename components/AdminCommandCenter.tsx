@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 type AdminStats = { openPrayerRequests: number; moderationAttention: number; answeredPrayers: number; notificationIssues: number };
-type ScheduleItem = { id: string; title: string; startsAt: string; href: string; kind: string };
+type ScheduleItem = { id: string; title: string; startsAt: string; href: string; kind: string; context?: string };
 
 function scheduleDate(value: string) {
   const date = new Date(value);
@@ -67,6 +67,7 @@ export default function AdminCommandCenter({ upcomingSchedule, stats }: { upcomi
                   <time dateTime={item.startsAt} className="w-32 shrink-0 text-sm font-bold text-[#686a61]">{date.day} · {date.time}</time>
                   <span className="min-w-40 flex-1 font-bold text-[#30352d]">{item.title}</span>
                   <span className="text-xs font-semibold capitalize text-[#77786f]">{item.kind}</span>
+                  {item.context ? <span className="text-xs font-semibold text-[#77786f]">{item.context}</span> : null}
                   <span className="font-bold text-[#6b765d]" aria-hidden="true">→</span>
                 </Link>
               </li>;
