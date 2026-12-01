@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { getEffectiveRole } from "@/lib/effective-role";
+import { getCreatorStudioStats } from "@/lib/admin/creator-stats";
 
 const lanes=[
  {href:"/admin/library",eyebrow:"Discover & Library",title:"Library, collections & media",description:"Create L&F Original resources, curate L&F Approved material, and register Emmaus handoffs without duplicating Emmaus content.",icon:"▦"},
@@ -17,18 +17,7 @@ export default async function CreatorStudioPage(){
  if(!user)redirect("/login?next=%2Fadmin%2Fcreator");
  const {data:profile}=await supabase.from("profiles").select("role,preview_role").eq("id",user.id).single();
  if(getEffectiveRole(profile?.role,profile?.preview_role)!=="admin")redirect("/dashboard");
- const db=createAdminClient();
- const [{data:catalog},{data:studies},{data:ministryContent}]=await Promise.all([
-  db.from("content_catalog").select("id,is_published,is_featured,content_type,provenance"),
-  db.from("bible_studies").select("id,is_published"),
-  db.from("ministry_content").select("id,is_published,is_featured,content_type"),
- ]);
- const catalogRows=catalog??[], studyRows=studies??[], ministryRows=ministryContent??[];
- const liveCatalog=catalogRows.filter((x:any)=>x.is_published).length;
- const draftCatalog=catalogRows.length-liveCatalog;
- const liveStudies=studyRows.filter((x:any)=>x.is_published).length;
- const liveMinistry=ministryRows.filter((x:any)=>x.is_published).length;
- const featured=catalogRows.filter((x:any)=>x.is_featured).length+ministryRows.filter((x:any)=>x.is_featured).length;
+ const {liveCatalog,draftCatalog,liveStudies,liveMinistry,featured}=await getCreatorStudioStats();
  return <main className="lfp-page pb-24">
   <section className="relative overflow-hidden bg-slate-950 text-white"><div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_82%_8%,rgba(37,99,235,.3),transparent_32rem)]"/><div className="lfp-shell relative py-10 sm:py-14"><div className="mt-2 grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end"><div className="max-w-4xl"><p className="text-xs font-black uppercase tracking-[.2em] text-amber-300">Creator Studio</p><h1 className="mt-3 text-4xl font-black tracking-[-.045em] sm:text-6xl">Create once. Publish into the L&F ecosystem.</h1><p className="mt-5 max-w-3xl text-lg leading-8 text-slate-300">Creator Studio is the editorial control room for Discover, the Library, Bible studies, and ministry spaces. It reuses the systems already powering L&F instead of creating another content backend.</p></div><div className="flex flex-wrap gap-3 lg:justify-end"><Link href="/admin/meetings#start-general-meeting" className="lfp-button bg-amber-300 text-slate-950">Start a meeting →</Link><Link href="/discover" className="lfp-button bg-white text-slate-950">Preview Discover →</Link><Link href="/library" className="lfp-button border border-white/15 bg-white/10 text-white">Preview Library</Link></div></div><div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-5"><Stat label="Live catalog items" value={liveCatalog}/><Stat label="Catalog drafts" value={draftCatalog}/><Stat label="Published studies" value={liveStudies}/><Stat label="Live ministry posts" value={liveMinistry}/><Stat label="Featured items" value={featured}/></div></div></section>
   <div className="lfp-shell py-8 sm:py-12">
