@@ -34,10 +34,15 @@ export default function StudyPresentation({
   const [index, setIndex] = useState(0);
   const [syncStatus, setSyncStatus] = useState<"off" | "connecting" | "live">("off");
   const channelRef = useRef<any>(null);
+  const indexRef = useRef(0);
   // Mobile is intentionally a clean control/output surface. Facilitator notes
   // stay available, but are opt-in so a phone never becomes an overfull editor.
   const [showNotes, setShowNotes] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    indexRef.current = index;
+  }, [index]);
+
   const slide =
     slides[index] || {
       title: "Study materials are being prepared.",
@@ -89,8 +94,19 @@ export default function StudyPresentation({
           setIndex(Math.max(0, Math.min(slides.length - 1, incoming)));
         }
       })
+      .on("broadcast", { event: "request_state" }, () => {
+        if (isAudience) return;
+        void channel.send({
+          type: "broadcast",
+          event: "presentation_state",
+          payload: { index: indexRef.current },
+        });
+      })
       .subscribe((status) => {
         setSyncStatus(status === "SUBSCRIBED" ? "live" : "connecting");
+        if (status === "SUBSCRIBED" && isAudience) {
+          void channel.send({ type: "broadcast", event: "request_state", payload: {} });
+        }
       });
 
     channelRef.current = channel;

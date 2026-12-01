@@ -36,8 +36,15 @@ export default function PresentationRemote({
         const incoming = Number(payload?.index);
         if (Number.isInteger(incoming)) setIndex(Math.max(0, Math.min(slideCount - 1, incoming)));
       })
+      .on("broadcast", { event: "presentation_state" }, ({ payload }) => {
+        const incoming = Number(payload?.index);
+        if (Number.isInteger(incoming)) setIndex(Math.max(0, Math.min(slideCount - 1, incoming)));
+      })
       .subscribe((channelStatus) => {
         setStatus(channelStatus === "SUBSCRIBED" ? "live" : "connecting");
+        if (channelStatus === "SUBSCRIBED") {
+          void channel.send({ type: "broadcast", event: "request_state", payload: {} });
+        }
       });
 
     channelRef.current = channel;
