@@ -197,6 +197,29 @@ export default async function StudyPublishingPage({
           </div>
         </div>
 
+        <nav aria-label="Study publishing overview" className="mt-6 grid gap-2 sm:grid-cols-4">
+          <Link href="#published-studies" className="group rounded-2xl border border-[#d9d5cb] bg-white px-4 py-3 shadow-sm transition hover:border-[#536449] hover:bg-[#f7f8f4]">
+            <span className="block text-[10px] font-black uppercase tracking-[0.16em] text-[#6b765d]">Published studies</span>
+            <span className="mt-1 block text-2xl font-black text-[#20241f]">{published.length}</span>
+            <span className="mt-1 block text-xs font-bold text-slate-500 group-hover:text-[#536449]">Open the catalog →</span>
+          </Link>
+          <Link href="#sessions" className="group rounded-2xl border border-[#d9d5cb] bg-white px-4 py-3 shadow-sm transition hover:border-[#536449] hover:bg-[#f7f8f4]">
+            <span className="block text-[10px] font-black uppercase tracking-[0.16em] text-[#6b765d]">Upcoming &amp; live</span>
+            <span className="mt-1 block text-2xl font-black text-[#20241f]">{activeSessions.length}</span>
+            <span className="mt-1 block text-xs font-bold text-slate-500 group-hover:text-[#536449]">Start or open a gathering →</span>
+          </Link>
+          <Link href="/admin/studies/groups" className="group rounded-2xl border border-[#d9d5cb] bg-white px-4 py-3 shadow-sm transition hover:border-[#536449] hover:bg-[#f7f8f4]">
+            <span className="block text-[10px] font-black uppercase tracking-[0.16em] text-[#6b765d]">Active groups</span>
+            <span className="mt-1 block text-2xl font-black text-[#20241f]">{groups.length}</span>
+            <span className="mt-1 block text-xs font-bold text-slate-500 group-hover:text-[#536449]">Manage rosters →</span>
+          </Link>
+          <Link href="/admin/studies/log" className="group rounded-2xl border border-[#d9d5cb] bg-white px-4 py-3 shadow-sm transition hover:border-[#536449] hover:bg-[#f7f8f4]">
+            <span className="block text-[10px] font-black uppercase tracking-[0.16em] text-[#6b765d]">Completed in log</span>
+            <span className="mt-1 block text-2xl font-black text-[#20241f]">{completedSessionCount}</span>
+            <span className="mt-1 block text-xs font-bold text-slate-500 group-hover:text-[#536449]">Review outcomes →</span>
+          </Link>
+        </nav>
+
         <section id="schedule" className="mt-10 scroll-mt-6 rounded-[2rem] border border-slate-200 bg-white/80 p-5 shadow-sm backdrop-blur sm:p-7">
           <details open className="group">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
@@ -252,7 +275,7 @@ export default async function StudyPublishingPage({
           </details>
         </section>
 
-        <div className="mt-10">
+        <div id="published-studies" className="mt-10 scroll-mt-6">
             <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-4">
               <div>
                 <p className="lfp-eyebrow">Operations</p>
