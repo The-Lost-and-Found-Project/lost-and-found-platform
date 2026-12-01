@@ -6,7 +6,7 @@ import test from "node:test";
 const root=process.cwd();
 const source=(...parts)=>readFile(path.join(root,...parts),"utf8");
 
-test("Creator Studio reuses existing L&F publishing systems",async()=>{const creator=await source("app","admin","creator","page.tsx");assert.match(creator,/Creator Studio/);assert.match(creator,/content_catalog/);assert.match(creator,/bible_studies/);assert.match(creator,/ministry_content/);assert.match(creator,/reuses the systems already powering L&F/)});
+test("Creator Studio reuses existing L&F publishing systems",async()=>{const [creator,stats]=await Promise.all([source("app","admin","creator","page.tsx"),source("lib","admin","creator-stats.ts")]);assert.match(creator,/Creator Studio/);for(const table of ["content_catalog","bible_studies","ministry_content"])assert.ok(stats.includes(table));assert.match(creator,/reuses the systems already powering L&F/)});
 
 test("Creator Studio routes into specialized publishing lanes",async()=>{const creator=await source("app","admin","creator","page.tsx");for(const href of ["/admin/library","/admin/studies","/admin/ministries","/admin/content","/discover","/library"])assert.match(creator,new RegExp(href.replaceAll("/","\\/")));assert.match(creator,/L&F Original/);assert.match(creator,/L&F Approved/);assert.match(creator,/Emmaus handoff/);assert.match(creator,/does not copy Emmaus into L&F/)});
 
