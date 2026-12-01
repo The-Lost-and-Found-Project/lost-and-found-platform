@@ -174,11 +174,11 @@ export default async function StudyPublishingPage({
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href="/admin/calendar" className="lfp-button lfp-button-secondary">
+            <Link href="/admin/calendar" className="rounded-xl border border-[#d9d5cb] bg-white px-4 py-2.5 text-sm font-black text-[#41463e] shadow-sm hover:bg-[#f7f5ef]">
               Open master calendar
             </Link>
             {isAdmin && (
-              <Link href="/admin/studies/groups" className="lfp-button lfp-button-secondary">
+              <Link href="/admin/studies/groups" className="rounded-xl border border-[#d9d5cb] bg-white px-4 py-2.5 text-sm font-black text-[#41463e] shadow-sm hover:bg-[#f7f5ef]">
                 Manage Study Groups
               </Link>
             )}
@@ -235,7 +235,7 @@ export default async function StudyPublishingPage({
               <div>
                 <p className="lfp-eyebrow">Operations</p>
                 <h3 id="sessions" className="mt-1 scroll-mt-6 text-2xl font-black tracking-tight text-slate-950">Upcoming &amp; active sessions</h3>
-                {completedSessionCount > 0 && <p className="mt-1 text-sm text-slate-500">{completedSessionCount} completed {completedSessionCount === 1 ? "session" : "sessions"} kept in the study log</p>}
+                {completedSessionCount > 0 && <p className="mt-1 text-sm text-[#77786f]">{completedSessionCount} completed {completedSessionCount === 1 ? "session" : "sessions"} kept in the study log</p>}
               </div>
               <Link href="/admin/studies/log" className="text-sm font-black text-slate-700 underline decoration-slate-300 underline-offset-4 hover:text-slate-950">Open study log <span aria-hidden="true">→</span></Link>
             </div>
@@ -255,11 +255,11 @@ export default async function StudyPublishingPage({
                 const sessionIsLive = session.status === "live" && !sessionIsCompleted;
                 const sessionIsScheduled = session.status === "scheduled" && !sessionIsCompleted;
                 return (
-                  <article key={session.id} id={`session-${session.id}`} className="lfp-card overflow-hidden p-0">
-                    <div className="flex flex-wrap items-start justify-between gap-5 p-5 sm:p-6">
+                  <article key={session.id} id={`session-${session.id}`} className="border-y border-[#dedacf] bg-transparent p-0 shadow-none">
+                    <div className="flex flex-wrap items-start justify-between gap-5 px-1 py-5 sm:py-6">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-xs font-black uppercase tracking-[0.16em] text-indigo-700">
+                          <p className="text-xs font-black uppercase tracking-[0.16em] text-[#6b765d]">
                             {session.ministry_slug}{group ? ` · ${group.name}` : ""}
                           </p>
                           <span className={`rounded-full px-2.5 py-1 text-[11px] font-black uppercase tracking-wide ${
@@ -272,13 +272,13 @@ export default async function StudyPublishingPage({
                             {sessionIsCompleted ? "Completed" : sessionIsLive ? "Live now" : "Scheduled"}
                           </span>
                         </div>
-                        <h4 className="mt-3 text-xl font-black tracking-tight text-slate-950">{study?.title || "Bible Study"}</h4>
-                        {study?.subtitle && <p className="mt-1 text-sm font-semibold text-slate-600">{study.subtitle}</p>}
+                        <h4 className="mt-3 text-xl font-black tracking-tight text-[#20241f]">{study?.title || "Bible Study"}</h4>
+                        {study?.subtitle && <p className="mt-1 text-sm font-semibold text-[#62645c]">{study.subtitle}</p>}
                         <div className="mt-4 flex flex-wrap gap-2 text-xs font-black uppercase tracking-wide">
-                          <span className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-slate-600">{getStudyFormatLabel(study?.study_format) ?? "Format not set"}</span>
-                          <span className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-slate-600">{count} participant{count === 1 ? "" : "s"}</span>
+                          <span className="rounded-md bg-[#e9ece5] px-2.5 py-1.5 text-[#536449]">{getStudyFormatLabel(study?.study_format) ?? "Format not set"}</span>
+                          <span className="rounded-md bg-[#e9ece5] px-2.5 py-1.5 text-[#536449]">{count} participant{count === 1 ? "" : "s"}</span>
                         </div>
-                        <p className="mt-4 text-sm font-bold text-slate-700">
+                        <p className="mt-4 text-sm font-bold text-[#41463e]">
                           {formatSessionTime(session.scheduled_start)} ET{session.scheduled_end ? ` – ${formatSessionTime(session.scheduled_end)} ET` : ""}
                         </p>
                         <p className="mt-1 text-sm text-slate-500">
@@ -286,23 +286,23 @@ export default async function StudyPublishingPage({
                         </p>
                       </div>
                     </div>
-                    <div className="flex flex-wrap gap-2 border-t border-slate-200 bg-slate-50/70 p-5 sm:px-6">
+                    <div className="flex flex-wrap gap-2 border-t border-[#dedacf] px-1 py-4">
                       {sessionIsScheduled && (
-                        <Link href={`/live/${session.id}`} className="lfp-button lfp-button-primary">Start gathering · L&amp;F Live</Link>
+                        <Link href={`/live/${session.id}`} className="rounded-xl bg-[#536449] px-4 py-2.5 text-sm font-black text-white shadow-sm hover:bg-[#3f4d37]">Start gathering · L&amp;F Live</Link>
                       )}
                       {sessionIsLive && (
-                        <Link href={`/live/${session.id}`} className="lfp-button lfp-button-primary">Open live gathering</Link>
+                        <Link href={`/live/${session.id}`} className="rounded-xl bg-[#536449] px-4 py-2.5 text-sm font-black text-white shadow-sm hover:bg-[#3f4d37]">Open live gathering</Link>
                       )}
                       {!sessionIsCompleted && (session.google_meeting_uri ? (
-                        <a href={session.google_meeting_uri} target="_blank" rel="noreferrer" className="lfp-button lfp-button-secondary">Google Meet fallback</a>
+                        <a href={session.google_meeting_uri} target="_blank" rel="noreferrer" className="rounded-xl border border-[#d9d5cb] bg-white px-4 py-2.5 text-sm font-black text-[#41463e] shadow-sm hover:bg-[#f7f5ef]">Google Meet fallback</a>
                       ) : (
                         <form action={provisionLiveSession}>
                           <input type="hidden" name="session_id" value={session.id} />
-                          <button className="lfp-button lfp-button-secondary">Create Google Meet fallback</button>
+                          <button className="rounded-xl border border-[#d9d5cb] bg-white px-4 py-2.5 text-sm font-black text-[#41463e] shadow-sm hover:bg-[#f7f5ef]">Create Google Meet fallback</button>
                         </form>
                       ))}
                       {study?.is_published && (
-                        <Link href={`/studies/${study.id}/present`} target="_blank" className="lfp-button bg-slate-950 text-white shadow-sm">Present Study</Link>
+                        <Link href={`/studies/${study.id}/present`} target="_blank" className="rounded-xl bg-[#20241f] px-4 py-2.5 text-sm font-black text-white shadow-sm hover:bg-black">Present Study</Link>
                       )}
                       {sessionIsLive ? (
                         <form action={endStudySession}>
