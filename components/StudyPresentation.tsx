@@ -127,6 +127,12 @@ export default function StudyPresentation({
 
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (/^[1-9]$/.test(e.key)) {
+        const target = Math.min(Number(e.key) - 1, Math.max(slides.length - 1, 0));
+        setIndex(target);
+        broadcastSlide(target);
+        return;
+      }
       if (["ArrowRight", "PageDown", " "].includes(e.key)) {
         e.preventDefault();
         next();
