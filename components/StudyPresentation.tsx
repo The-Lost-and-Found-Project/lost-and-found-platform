@@ -223,7 +223,7 @@ export default function StudyPresentation({
             <h1 className={"mt-4 text-3xl font-black leading-tight sm:mt-5 sm:text-6xl " + (slide.slide_type === "title" ? "sm:text-7xl" : "") + (slide.scale === "compact" ? " sm:text-4xl" : slide.scale === "large" ? " sm:text-7xl" : slide.scale === "hero" ? " sm:text-8xl" : "")}>
               {slide.title}
             </h1>
-            {slide.media_url && <img src={slide.media_url} alt="" className="mt-6 max-h-56 w-full rounded-2xl object-cover sm:max-h-80" />}
+            {slide.media_url && <img src={slide.media_url} alt={slide.media_alt || ""} className="mt-6 max-h-56 w-full rounded-2xl object-cover sm:max-h-80" />}
             {slide.scripture && (
               <div className="mt-5 sm:mt-6">
                 {slide.translation && <p className="text-xs font-black uppercase tracking-widest text-indigo-500">{slide.translation} translation</p>}
