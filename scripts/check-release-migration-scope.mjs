@@ -35,7 +35,14 @@ const currentBase=[
 ["20261112090000_harden_prayer_request_member_guard.sql","435e6f9d922d94a809a27487d774651b0ba97d916cc1629b838bb95f540a14a4"],
 ["20261112093000_harden_sensitive_table_anon_privileges.sql","7efa291e33eca6bfe6f4355a92d507f6c6738727bb928f8c3c0fbac8a3c21ec9"],
 ["20261112110000_live_study_interactive_feed.sql","7789d02c91cd1029b31c768258defd0b519b0565d15f56de4cd32913a84e122d"],
-["20261124100000_disable_public_directory_rpc.sql","0f41c1294188c7c73e6050bbe1078d8a7ace2350ee67bb92b44d074612583ec3"]
+["20261124100000_disable_public_directory_rpc.sql","0f41c1294188c7c73e6050bbe1078d8a7ace2350ee67bb92b44d074612583ec3"],
+["20261130211820_study_format.sql","9c35e6de1982c24c2db9ab13198463a81a437e540814e1b8eba857ffe75171a1"]
+];
+// December L&F Live schema changes are pinned separately from the November
+// offline release bundle. They still require exact review before CI accepts them.
+const liveStudio=[
+["20261201180000_lf_live_custom_slide_state.sql","580da7da5ad76fa7469307dafe3ce9814bd2b0d6b2d3732f48c294db992b9856"],
+["20261201190000_lf_live_breakout_rooms.sql","d5821791b004aac0597af1c911d2027c645573044b449a2fce6c70f5d9335432"]
 ];
 // #182 is a separately reviewed prerequisite, never part of this bundle.
 const prerequisite=[
@@ -43,18 +50,21 @@ const prerequisite=[
  "4bde447ba135721a60f9fbfe7bc40824d5bf40e31ed16a3d6d123bfe7579c6a0"
 ];
 const actual=readdirSync(directory).filter(x=>/^202611\d{8}_.*\.sql$/.test(x)).sort();
+const actualLiveStudio=readdirSync(directory).filter(x=>/^202612\d{8}_.*\.sql$/.test(x)).sort();
 const allowed=[...expected,...currentBase].map(x=>x[0]);
+const allowedLiveStudio=liveStudio.map(x=>x[0]);
 const hasPrerequisite=actual.includes(prerequisite[0]);
 if(hasPrerequisite)allowed.push(prerequisite[0]);
 assert.deepEqual(actual,allowed.sort(),"Unexpected November migration file or version. Review #181 and amend the allowlist before release.");
-for(const [name,hash] of [...expected,...currentBase,...(hasPrerequisite?[prerequisite]:[])]){
+assert.deepEqual(actualLiveStudio,allowedLiveStudio.sort(),"Unexpected December L&F Live migration file or version. Review the schema change before release.");
+for(const [name,hash] of [...expected,...currentBase,...liveStudio,...(hasPrerequisite?[prerequisite]:[])]){
  const actualHash=createHash("sha256").update(readFileSync(join(directory,name))).digest("hex");
  assert.equal(actualHash,hash,`Migration changed without review: ${name}. Re-review the SQL and update the manifest deliberately.`);
 }
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
- console.log("RELEASE SCOPE VALID: 9 reviewed release migrations and 11 pinned current-base migrations match.");
+ console.log("RELEASE SCOPE VALID: 9 reviewed release migrations, 12 pinned current-base migrations, and 2 pinned L&F Live migrations match.");
  console.log("Only the 9 reviewed release migrations enter the offline bundle.");
  console.log("NO DATABASE ACTION TAKEN. Hosted history differs from repository (#181).");
  console.log("DO NOT run unrestricted 'supabase db push' against L&F Production.");
 }
-export {expected, currentBase, directory};
+export {expected, currentBase, liveStudio, directory};

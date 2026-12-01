@@ -12,8 +12,11 @@ type Slide = {
   scale?: string;
   accent?: string;
   media_url?: string;
+  media_alt?: string;
+  media_fit?: string;
   body?: string;
   scripture?: string;
+  translation?: string;
   discussion?: string;
   journal?: string;
   notes?: string;
