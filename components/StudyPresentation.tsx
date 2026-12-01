@@ -34,12 +34,14 @@ export default function StudyPresentation({
   subtitle,
   slides,
   roomId,
+  liveSessionId,
   mode = "presenter",
 }: {
   title: string;
   subtitle?: string | null;
   slides: Slide[];
   roomId?: string;
+  liveSessionId?: string | null;
   mode?: "presenter" | "audience";
 }) {
   const router = useRouter();
@@ -135,6 +137,12 @@ export default function StudyPresentation({
     }
   }
 
+  function openLiveStudio() {
+    if (!roomId) return;
+    if (liveSessionId) router.push("/live/" + liveSessionId);
+    else router.push("/admin/studies?study_id=" + roomId + "#schedule");
+  }
+
   function exitPresentation() {
     if (isAudience) {
       if (window.history.length > 1) {
@@ -222,11 +230,11 @@ export default function StudyPresentation({
       <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-slate-950/95 px-4 py-3 backdrop-blur sm:px-6">
         <div className="min-w-0">
           <p className="text-[0.68rem] font-black uppercase tracking-[0.18em] text-amber-300">
-            The Lost &amp; Found Project · Live presentation
+            The Lost &amp; Found Project · Study presentation
           </p>
           <p className="mt-1 truncate font-black">{title}</p>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
-            <span>Slides only · Meeting controls stay in Study Publishing</span>
+            <span>Slides-only view · Use L&amp;F Live for video, gallery, and interactive study tools</span>
             {roomId && <><span className={"rounded-full px-2 py-0.5 font-black " + (syncStatus === "live" ? "bg-emerald-400/15 text-emerald-300" : "bg-white/10 text-slate-300")}>{syncStatus === "live" ? "Live synced" : "Connecting live sync"}</span>{syncStatus !== "live" && <button type="button" onClick={() => setRetryKey((value) => value + 1)} className="rounded-lg border border-white/10 px-2 py-1 font-black text-slate-300">Retry</button>}</>}
           </div>
         </div>
@@ -302,6 +310,16 @@ export default function StudyPresentation({
           ← Leave presentation
         </button>}
       </header>
+
+      {!isAudience && roomId && <section className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200/15 bg-amber-300/[.08] px-4 py-3 sm:px-6">
+        <div className="min-w-0">
+          <p className="text-[0.65rem] font-black uppercase tracking-[0.16em] text-amber-300">L&amp;F Live meeting</p>
+          <p className="mt-1 text-sm leading-5 text-slate-200">{liveSessionId ? "A scheduled session is ready. Open it to bring up participant video, the gallery, and the shared study stage." : "This study has no scheduled video session yet. Schedule one with a group roster to meet with participant video, gallery, and the shared study stage."}</p>
+        </div>
+        <button type="button" onClick={openLiveStudio} className="shrink-0 rounded-xl bg-amber-300 px-4 py-2.5 text-sm font-black text-slate-950 transition hover:bg-amber-200">
+          {liveSessionId ? "Open L&F Live video" : "Schedule L&F Live"}
+        </button>
+      </section>}
 
       <div className="border-b border-white/10 bg-slate-950/90 px-4 py-2 sm:px-6">
         <div className="flex items-center justify-between gap-3 text-[0.68rem] font-black uppercase tracking-[0.14em] text-slate-400">
