@@ -238,9 +238,7 @@ export default function StudyPresentation({
             <p className="text-xs font-black uppercase tracking-widest text-amber-300">
               Facilitator notes
             </p>
-            <div className="mt-4 whitespace-pre-line text-sm leading-6 text-slate-200">
-              {slide.notes || "No presenter notes for this slide."}
-            </div>
+            <div className="mt-4 space-y-4 text-sm leading-6 text-slate-200"><div><p className="text-xs font-black uppercase tracking-widest text-slate-400">Talking points</p><p className="mt-2 whitespace-pre-line">{slide.notes || "No presenter notes for this slide."}</p></div>{slide.context && <div><p className="text-xs font-black uppercase tracking-widest text-amber-300">Context</p><p className="mt-2 whitespace-pre-line">{slide.context}</p></div>}{slide.word_insights && <div><p className="text-xs font-black uppercase tracking-widest text-amber-300">Word insights</p><p className="mt-2 whitespace-pre-line">{slide.word_insights}</p></div>}{slide.cross_references && <div><p className="text-xs font-black uppercase tracking-widest text-amber-300">Cross-references</p><p className="mt-2 whitespace-pre-line">{slide.cross_references}</p></div>}{slide.theology && <div><p className="text-xs font-black uppercase tracking-widest text-amber-300">Biblical background</p><p className="mt-2 whitespace-pre-line">{slide.theology}</p></div>}{slide.prayer_points?.length ? <div><p className="text-xs font-black uppercase tracking-widest text-amber-300">Prayer points</p><ul className="mt-2 list-disc space-y-1 pl-5">{slide.prayer_points.map((point) => <li key={point}>{point}</li>)}</ul></div> : null}{slide.transition && <div><p className="text-xs font-black uppercase tracking-widest text-amber-300">Transition</p><p className="mt-2 whitespace-pre-line">{slide.transition}</p></div>}</div>
             <p className="mt-8 text-xs leading-5 text-slate-400">
               Share only the slide tab/window in Google Meet if you want these
               notes to remain private. Keyboard: ←/→ slides · N notes · F full
