@@ -174,6 +174,15 @@ export default async function StudyPublishingPage({
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Link href="#schedule" className="rounded-xl bg-[#536449] px-4 py-2.5 text-sm font-black text-white shadow-sm hover:bg-[#3f4d37]">
+              Schedule
+            </Link>
+            <Link href="#sessions" className="rounded-xl border border-[#d9d5cb] bg-white px-4 py-2.5 text-sm font-black text-[#41463e] shadow-sm hover:bg-[#f7f5ef]">
+              Active sessions
+            </Link>
+            <Link href="/admin/studies/log" className="rounded-xl border border-[#d9d5cb] bg-white px-4 py-2.5 text-sm font-black text-[#41463e] shadow-sm hover:bg-[#f7f5ef]">
+              Study log
+            </Link>
             <Link href="/admin/calendar" className="rounded-xl border border-[#d9d5cb] bg-white px-4 py-2.5 text-sm font-black text-[#41463e] shadow-sm hover:bg-[#f7f5ef]">
               Open master calendar
             </Link>
@@ -186,9 +195,16 @@ export default async function StudyPublishingPage({
         </div>
 
         <section id="schedule" className="mt-10 scroll-mt-6 rounded-[2rem] border border-slate-200 bg-white/80 p-5 shadow-sm backdrop-blur sm:p-7">
-          <p className="lfp-eyebrow">Schedule</p>
-          <h2 className="mt-2 text-3xl font-black">Schedule a gathering</h2>
-          <p className="mt-2 max-w-2xl text-slate-600">
+          <details open className="group">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+              <div>
+                <p className="lfp-eyebrow">Schedule</p>
+                <h2 className="mt-2 text-3xl font-black">Schedule a gathering</h2>
+              </div>
+              <span aria-hidden="true" className="rounded-full bg-[#e9ece5] px-3 py-1 text-xl font-black text-[#536449] transition group-open:rotate-180">⌄</span>
+            </summary>
+            <div className="pt-5">
+              <p className="mt-2 max-w-2xl text-slate-600">
             Choose a published Live video discussion study and active group. The group supplies its facilitator and participant roster.
           </p>
 
@@ -229,8 +245,11 @@ export default async function StudyPublishingPage({
             ministries={ministryPortals.map((ministry) => ({ slug: ministry.slug, title: ministry.title }))}
             groups={groupsForForm}
           />
+            </div>
+          </details>
+        </section>
 
-          <div className="mt-10">
+        <div className="mt-10">
             <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-4">
               <div>
                 <p className="lfp-eyebrow">Operations</p>
@@ -338,18 +357,33 @@ export default async function StudyPublishingPage({
               })}
             </div>
           </div>
-        </section>
 
         {isAdmin && (
           <>
-            <section className="mt-12">
+            <details className="mt-10 overflow-hidden rounded-[2rem] border border-slate-200 bg-white/80 shadow-sm">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-5 sm:px-7 [&::-webkit-details-marker]:hidden">
+                <div>
+                  <p className="lfp-eyebrow">Create</p>
+                  <h2 className="mt-1 text-2xl font-black">Study Builder</h2>
+                </div>
+                <span aria-hidden="true" className="rounded-full bg-[#e9ece5] px-3 py-1 text-xl font-black text-[#536449]">⌄</span>
+              </summary>
+              <section className="border-t border-slate-200 px-5 pb-6 pt-5 sm:px-7">
               <p className="lfp-eyebrow">Study Builder</p>
               <h2 className="mt-2 text-2xl font-black">Create a Bible study</h2>
               <p className="mt-2 text-slate-600">Build teaching sections and Daily Path cards with normal fields.</p>
               <StudyBuilderForm ministries={ministryPortals.map((ministry) => ({ slug: ministry.slug, title: ministry.title }))} />
-            </section>
-            <section id="library" className="mt-10 scroll-mt-6">
-              <h2 className="text-2xl font-black">Study Library</h2>
+              </section>
+            </details>
+            <details id="library" className="mt-6 scroll-mt-6 overflow-hidden rounded-[2rem] border border-slate-200 bg-white/80 shadow-sm">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-5 sm:px-7 [&::-webkit-details-marker]:hidden">
+                <div>
+                  <p className="lfp-eyebrow">Manage</p>
+                  <h2 className="mt-1 text-2xl font-black">Study Library</h2>
+                </div>
+                <span aria-hidden="true" className="rounded-full bg-[#e9ece5] px-3 py-1 text-xl font-black text-[#536449]">⌄</span>
+              </summary>
+              <section className="border-t border-slate-200 px-5 pb-6 pt-5 sm:px-7">
               <div className="mt-4 grid gap-3">
                 {studies?.map((study) => (
                   <article key={study.id} id={`study-${study.id}`} className="lfp-card flex flex-wrap items-center justify-between gap-3 p-5">
@@ -387,6 +421,7 @@ export default async function StudyPublishingPage({
                 ))}
               </div>
             </section>
+            </details>
           </>
         )}
       </div>
