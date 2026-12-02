@@ -34,7 +34,7 @@ export default function GeneralMeetingLauncher({ people, error }: { people: Pers
               {!visiblePeople.length && <p className="p-3 text-sm text-slate-500">No active members match that search.</p>}
               {visiblePeople.length === 100 && <p className="p-2 text-xs text-slate-500 sm:col-span-2">Showing the first 100 matches. Search by name to narrow the list.</p>}
             </div>
-            <span className="mt-1 block text-xs font-normal text-slate-500">Only invited members can enter the room. You can also start alone and invite people later.</span>
+            <span className="mt-1 block text-xs font-normal text-slate-500">Only invited members can enter. Start alone if you prefer; use the Invite control inside L&amp;F Live to add people later.</span>
           </fieldset>
           {message && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm font-bold text-rose-800 sm:col-span-2">{message}</p>}
           <button className="rounded-xl bg-[#20241f] px-5 py-3 text-sm font-black text-white shadow-sm transition hover:bg-black sm:col-span-2">Start meeting now →</button>
