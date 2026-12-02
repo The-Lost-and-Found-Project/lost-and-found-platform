@@ -43,11 +43,11 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   const assigned = new Set((participants || []).map((row) => row.user_id));
   const eligible = context.isAdmin ? null : new Set((groupMembers || []).map((row) => row.user_id));
   if (eligible?.size === 0) return NextResponse.json({ people: [] }, { headers: { "Cache-Control": "no-store" } });
-  const peopleQuery = context.db.from("profiles").select(context.isAdmin ? "id,full_name,email" : "id,full_name").eq("is_active", true).order("full_name", { ascending: true }).limit(500);
+  const peopleQuery = context.db.from("profiles").select("id,full_name,email").eq("is_active", true).order("full_name", { ascending: true }).limit(500);
   const { data: people, error: peopleError } = eligible ? await peopleQuery.in("id", [...eligible]) : await peopleQuery;
   if (peopleError) return NextResponse.json({ error: "The member list could not be loaded." }, { status: 500 });
   const available = (people || []).filter((person) => !assigned.has(person.id));
-  return NextResponse.json({ people: available }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ people: context.isAdmin ? available : available.map(({ id, full_name }) => ({ id, full_name })) }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) {
@@ -91,8 +91,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (notificationError) console.error("L&F Live invite notification insert failed", { sessionId, message: notificationError.message });
   let pushFailed = false;
   try {
-    const pushResult = await sendPushToUsers(invitedIds, { title: "L&F Live meeting invitation", body: title, url: `/live/${sessionId}` });
-    pushFailed = pushResult.status === "failed";
+    await sendPushToUsers(invitedIds, { title: "L&F Live meeting invitation", body: title, url: `/live/${sessionId}` });
   } catch (error) {
     pushFailed = true;
     console.error("L&F Live invite push failed", { sessionId, error: error instanceof Error ? error.message : String(error) });
