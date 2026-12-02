@@ -251,35 +251,35 @@ export default function StudyPresentation({
   }, [slides.length]);
 
   return (
-    <div ref={root} className="min-h-screen bg-[#f4f3ed] text-slate-900">
-      <header className="sticky top-0 z-30 border-b border-[#dce1d8] bg-white/95 px-4 py-3 text-slate-900 backdrop-blur sm:px-6">
+    <div ref={root} className="flex min-h-dvh flex-col bg-[#0b1422] text-white">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#091321]/95 px-4 py-3 text-white backdrop-blur sm:px-6">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-[0.65rem] font-black uppercase tracking-[0.18em] text-[#5c7057]">The Lost &amp; Found Project · Study studio</p>
-            <h1 className="mt-1 truncate text-lg font-black tracking-tight text-[#172117]">{title}</h1>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500">
+            <p className="text-[0.65rem] font-black uppercase tracking-[0.18em] text-[#d9bd7d]">The Lost &amp; Found Project · Study studio</p>
+            <h1 className="mt-1 truncate text-lg font-black tracking-tight text-white">{title}</h1>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-400">
               <span>{subtitle || "Bible study presentation"}</span>
-              {roomId && <><span className={"rounded-full px-2.5 py-1 font-black " + (syncStatus === "live" ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600")}>{syncStatus === "live" ? "Live synced" : "Connecting live sync"}</span>{syncStatus !== "live" && <button type="button" onClick={() => setRetryKey((value) => value + 1)} className="rounded-lg border border-[#dce1d8] px-2 py-1 font-black text-slate-600">Retry</button>}</>}
+              {roomId && <><span className={"rounded-full px-2.5 py-1 font-black " + (syncStatus === "live" ? "bg-emerald-400/15 text-emerald-200" : "bg-white/10 text-slate-300")}>{syncStatus === "live" ? "Live synced" : "Connecting live sync"}</span>{syncStatus !== "live" && <button type="button" onClick={() => setRetryKey((value) => value + 1)} className="rounded-lg border border-white/15 px-2 py-1 font-black text-slate-300">Retry</button>}</>}
             </div>
           </div>
           {!isAudience && <div role="toolbar" aria-label="Presentation controls" className="flex flex-wrap items-center justify-end gap-2">
-            <button type="button" onClick={exitPresentation} className="rounded-xl border border-[#dce1d8] bg-white px-3 py-2 text-sm font-black text-slate-700 transition hover:bg-slate-50">← Session controls</button>
+            <button type="button" onClick={exitPresentation} className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm font-black text-slate-200 transition hover:bg-white/10">← Session controls</button>
             {roomId && <>
-              <button type="button" onClick={openAudienceView} className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-black text-emerald-800 transition hover:bg-emerald-100">Open audience view</button>
-              <button type="button" onClick={shareAudienceLink} className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-sm font-black text-sky-800 transition hover:bg-sky-100">Share link</button>
-              <button type="button" onClick={copyAudienceLink} className="rounded-xl border border-[#dce1d8] bg-[#f4f3ed] px-3 py-2 text-sm font-black text-[#52634d] transition hover:bg-[#eef1ea]">{shareCopied ? "Link copied" : "Copy link"}</button>
+              <button type="button" onClick={openAudienceView} className="rounded-xl border border-emerald-300/30 bg-emerald-300/10 px-3 py-2 text-sm font-black text-emerald-200 transition hover:bg-emerald-300/20">Open audience view</button>
+              <button type="button" onClick={shareAudienceLink} className="rounded-xl border border-sky-300/30 bg-sky-300/10 px-3 py-2 text-sm font-black text-sky-200 transition hover:bg-sky-300/20">Share link</button>
+              <button type="button" onClick={copyAudienceLink} className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm font-black text-[#e6d39b] transition hover:bg-white/10">{shareCopied ? "Link copied" : "Copy link"}</button>
             </>}
-            <div className="flex items-center gap-1 rounded-xl bg-[#f4f3ed] p-1"><span className="min-w-12 px-1 text-center text-sm font-black tabular-nums text-slate-700">{Math.floor(elapsedSeconds / 60)}:{String(elapsedSeconds % 60).padStart(2, "0")}</span><button type="button" onClick={() => setTimerRunning((value) => !value)} className="rounded-lg bg-white px-2.5 py-1.5 text-xs font-black text-slate-700">{timerRunning ? "Pause" : "Start"}</button><button type="button" onClick={() => { setTimerRunning(false); setElapsedSeconds(0); }} className="rounded-lg bg-white px-2.5 py-1.5 text-xs font-black text-slate-700">Reset</button></div>
-            <button type="button" onClick={() => setShowNavigator((v) => !v)} aria-pressed={showNavigator} className="rounded-xl border border-[#dce1d8] bg-white px-3 py-2 text-sm font-black text-slate-700 transition hover:bg-slate-50">{showNavigator ? "Hide slides" : "Show slides"}</button>
-            <button type="button" onClick={() => setShowNotes((v) => !v)} aria-pressed={showNotes} className="rounded-xl border border-[#dce1d8] bg-white px-3 py-2 text-sm font-black text-slate-700 transition hover:bg-slate-50">{showNotes ? "Hide notes" : "Teaching notes"}</button>
-            <button type="button" onClick={() => root.current?.requestFullscreen?.()} className="rounded-xl bg-[#52634d] px-3 py-2 text-sm font-black text-white transition hover:bg-[#43533f]">Full screen</button>
-            <button type="button" onClick={() => setShowShortcuts((value) => !value)} aria-pressed={showShortcuts} className="rounded-xl border border-[#dce1d8] bg-white px-3 py-2 text-sm font-black text-slate-700 transition hover:bg-slate-50">{showShortcuts ? "Hide keys" : "Keyboard help"}</button>
+            <div className="flex items-center gap-1 rounded-xl bg-white/10 p-1"><span className="min-w-12 px-1 text-center text-sm font-black tabular-nums text-slate-100">{Math.floor(elapsedSeconds / 60)}:{String(elapsedSeconds % 60).padStart(2, "0")}</span><button type="button" onClick={() => setTimerRunning((value) => !value)} className="rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-black text-white">{timerRunning ? "Pause" : "Start"}</button><button type="button" onClick={() => { setTimerRunning(false); setElapsedSeconds(0); }} className="rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-black text-white">Reset</button></div>
+            <button type="button" onClick={() => setShowNavigator((v) => !v)} aria-pressed={showNavigator} className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm font-black text-slate-200 transition hover:bg-white/10">{showNavigator ? "Hide slides" : "Show slides"}</button>
+            <button type="button" onClick={() => setShowNotes((v) => !v)} aria-pressed={showNotes} className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm font-black text-slate-200 transition hover:bg-white/10">{showNotes ? "Hide notes" : "Teaching notes"}</button>
+            <button type="button" onClick={() => root.current?.requestFullscreen?.()} className="rounded-xl bg-[#d9bd7d] px-3 py-2 text-sm font-black text-[#172117] transition hover:bg-[#e6d39b]">Full screen</button>
+            <button type="button" onClick={() => setShowShortcuts((value) => !value)} aria-pressed={showShortcuts} className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm font-black text-slate-200 transition hover:bg-white/10">{showShortcuts ? "Hide keys" : "Keyboard help"}</button>
           </div>}
-          {isAudience && <button type="button" onClick={exitPresentation} className="rounded-xl border border-[#dce1d8] bg-white px-3 py-2 text-sm font-black text-slate-700 transition hover:bg-slate-50">← Leave presentation</button>}
+          {isAudience && <button type="button" onClick={exitPresentation} className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm font-black text-slate-200 transition hover:bg-white/10">← Leave presentation</button>}
         </div>
       </header>
 
-      {!isAudience && roomId && <section className="border-b border-[#dce1d8] bg-[#101a2c] px-4 py-5 text-white sm:px-6" aria-label="L&F Live study controls">
+      {!isAudience && roomId && <section className="shrink-0 border-b border-white/10 bg-[#101a2c] px-4 py-5 text-white sm:px-6" aria-label="L&F Live study controls">
         <div className="mx-auto flex max-w-[1600px] flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2"><span className="rounded-full border border-emerald-300/25 bg-emerald-300/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-[.16em] text-emerald-200">Live study studio</span><span className="text-xs font-semibold text-slate-400">Video · gallery · shared teaching stage</span></div>
@@ -311,8 +311,8 @@ export default function StudyPresentation({
         </div>
       </section>}
 
-      <div className="border-b border-[#dce1d8] bg-[#f4f3ed] px-4 py-2 sm:px-6">
-        <div className="flex items-center justify-between gap-3 text-[0.68rem] font-black uppercase tracking-[0.14em] text-slate-500">
+      <div className="shrink-0 border-b border-white/10 bg-[#101b2e] px-4 py-2 sm:px-6">
+        <div className="flex items-center justify-between gap-3 text-[0.68rem] font-black uppercase tracking-[0.14em] text-slate-400">
           <span>Slide {Math.min(index + 1, slides.length || 1)} of {slides.length || 1}</span>
           <span className="truncate text-amber-300">{slide.slide_type === "scripture" ? "Scripture" : slide.slide_type === "discussion" ? "Discussion" : slide.slide_type === "announcement" ? "Announcement" : "Study slide"}</span>
         </div>
@@ -325,16 +325,16 @@ export default function StudyPresentation({
           aria-valuenow={Math.min(index + 1, slides.length || 1)}
         >
           <div
-            className="h-full rounded-full bg-[#71836b] transition-all duration-300"
+            className="h-full rounded-full bg-[#d9bd7d] transition-all duration-300"
             style={{ width: ((Math.min(index + 1, slides.length || 1) / (slides.length || 1)) * 100) + "%" }}
           />
         </div>
       </div>
 
       {showShortcuts && !isAudience && (
-        <div className="border-b border-[#dce1d8] bg-white px-4 py-3 text-xs text-slate-600 sm:px-6">
+        <div className="shrink-0 border-b border-white/10 bg-[#101b2e] px-4 py-3 text-xs text-slate-300 sm:px-6">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span className="font-black uppercase tracking-widest text-[#52634d]">Keyboard</span>
+            <span className="font-black uppercase tracking-widest text-[#d9bd7d]">Keyboard</span>
             <span>←/→ or Page Up/Down: move</span>
             <span>1–9: jump to slide</span>
             <span>N: notes</span>
@@ -349,7 +349,7 @@ export default function StudyPresentation({
       {showNavigator && !isAudience && (
         <nav aria-label="Slide catalog" className="border-b border-white/10 bg-slate-900/90 px-4 py-2 sm:px-6">
           <div className="mb-2 flex items-center justify-between gap-3">
-            <p className="text-xs font-black uppercase tracking-[0.16em] text-[#52634d]">Slide catalog <span className="ml-2 font-medium normal-case tracking-normal text-slate-400">Swipe left or right to move</span></p>
+            <p className="text-xs font-black uppercase tracking-[0.16em] text-[#d9bd7d]">Slide catalog <span className="ml-2 font-medium normal-case tracking-normal text-slate-400">Swipe left or right to move</span></p>
             <p className="text-xs font-black text-slate-400">{Math.min(index + 1, slides.length || 1)} of {slides.length || 1}</p>
           </div>
           <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1" role="list">
@@ -360,9 +360,9 @@ export default function StudyPresentation({
                 onClick={() => { setIndex(slideIndex); broadcastSlide(slideIndex); }}
                 aria-current={slideIndex === index ? "step" : undefined}
                 aria-label={"Go to slide " + (slideIndex + 1) + ": " + (item.title || "Untitled slide")}
-                className={"w-48 shrink-0 snap-start rounded-xl border px-3 py-2 text-left transition focus:outline-none focus:ring-2 focus:ring-[#71836b] sm:w-56 " + (slideIndex === index ? "border-[#71836b] bg-[#eef1ea]" : "border-[#dce1d8] bg-white hover:bg-[#f8f9f6]")}
+                className={"w-48 shrink-0 snap-start rounded-xl border px-3 py-2 text-left transition focus:outline-none focus:ring-2 focus:ring-[#d9bd7d] sm:w-56 " + (slideIndex === index ? "border-[#d9bd7d] bg-[#d9bd7d]/10" : "border-white/10 bg-white/[.04] hover:bg-white/[.08]")}
               >
-                <span className="block text-[0.62rem] font-black uppercase tracking-widest text-slate-500">{String(slideIndex + 1).padStart(2, "0")} · {item.slide_type || "Study slide"}</span>
+                <span className="block text-[0.62rem] font-black uppercase tracking-widest text-slate-400">{String(slideIndex + 1).padStart(2, "0")} · {item.slide_type || "Study slide"}</span>
                 <span className="mt-1 block truncate text-sm font-black">{item.title || "Untitled slide"}</span>
                 <span className="mt-0.5 block truncate text-xs text-slate-400">{item.scripture || item.discussion || item.body || "Open slide"}</span>
               </button>
@@ -372,16 +372,16 @@ export default function StudyPresentation({
       )}
 
       <main
-        className={showNotes ? "mx-auto grid min-h-[calc(100vh-8rem)] max-w-[1600px] bg-[#f4f3ed] lg:grid-cols-[minmax(0,1fr)_22rem]" : "mx-auto grid min-h-[calc(100vh-8rem)] max-w-[1600px] bg-[#f4f3ed]"}
+        className={showNotes ? "mx-auto grid w-full flex-1 min-h-[26rem] max-w-[1600px] items-center bg-[#0b1422] lg:grid-cols-[minmax(0,1fr)_22rem]" : "mx-auto grid w-full flex-1 min-h-[26rem] max-w-[1600px] items-center bg-[#0b1422]"}
       >
-        <section className="flex items-center justify-center p-3 sm:p-6 lg:p-8">
+        <section className="flex min-h-0 items-center justify-center p-3 sm:p-5 lg:p-6">
           <article
             ref={slideRef}
             onTouchStart={handleSlideTouchStart}
             onTouchEnd={handleSlideTouchEnd}
             aria-live="polite"
             aria-label={"Slide " + Math.min(index + 1, slides.length || 1) + " of " + (slides.length || 1)}
-            style={{ background: slide.background === "ink" ? "#111827" : slide.background === "sage" ? "#e8eee4" : slide.background === "gold" ? "#fff4cc" : "#fff" }}
+            style={{ background: slide.background === "ink" ? "#111827" : slide.background === "sage" ? "#e8eee4" : slide.background === "gold" ? "#f1e4bd" : "#eee9dc" }}
             className={"aspect-video w-full max-w-6xl overflow-auto rounded-2xl p-5 shadow-2xl sm:p-14 " + (slide.background === "ink" ? "text-white " : "text-slate-950 ") + (slide.align === "center" ? "text-center" : slide.align === "right" ? "text-right" : "text-left")}
           >
             <p className={"text-[0.68rem] font-black uppercase tracking-[0.2em] sm:text-xs " + (slide.accent === "gold" ? "text-amber-700" : slide.accent === "sage" ? "text-emerald-700" : slide.accent === "rose" ? "text-rose-700" : slide.background === "ink" ? "text-amber-300" : "text-indigo-700")}>
@@ -426,8 +426,8 @@ export default function StudyPresentation({
         </section>
 
         {showNotes && !isAudience && (
-          <aside className="border-t border-[#dce1d8] bg-white p-5 text-slate-800 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:border-l lg:border-t-0">
-            <p className="text-xs font-black uppercase tracking-widest text-[#52634d]">
+          <aside className="border-t border-white/10 bg-[#101b2e] p-5 text-slate-200 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto lg:border-l lg:border-t-0">
+            <p className="text-xs font-black uppercase tracking-widest text-[#d9bd7d]">
               Facilitator notes
             </p>
             <div className="mt-4 space-y-4 text-sm leading-6 text-slate-200"><div><p className="text-xs font-black uppercase tracking-widest text-slate-400">Talking points</p><p className="mt-2 whitespace-pre-line">{slide.notes || "No presenter notes for this slide."}</p></div>{slide.context && <div><p className="text-xs font-black uppercase tracking-widest text-amber-300">Context</p><p className="mt-2 whitespace-pre-line">{slide.context}</p></div>}{slide.word_insights && <div><p className="text-xs font-black uppercase tracking-widest text-amber-300">Word insights</p><p className="mt-2 whitespace-pre-line">{slide.word_insights}</p></div>}{slide.cross_references && <div><p className="text-xs font-black uppercase tracking-widest text-amber-300">Cross-references</p><p className="mt-2 whitespace-pre-line">{slide.cross_references}</p></div>}{slide.theology && <div><p className="text-xs font-black uppercase tracking-widest text-amber-300">Biblical background</p><p className="mt-2 whitespace-pre-line">{slide.theology}</p></div>}{slide.prayer_points?.length ? <div><p className="text-xs font-black uppercase tracking-widest text-amber-300">Prayer points</p><ul className="mt-2 list-disc space-y-1 pl-5">{slide.prayer_points.map((point) => <li key={point}>{point}</li>)}</ul></div> : null}{slide.toolbox?.length ? <div><p className="text-xs font-black uppercase tracking-widest text-amber-300">Session toolbox</p><div className="mt-2 space-y-3">{slide.toolbox.map((tool,index) => <div key={(tool.title || "tool") + index} className="rounded-xl bg-white/5 p-3"><p className="font-black text-white">{tool.title || "Untitled tool"}</p>{tool.prompt && <p className="mt-1 whitespace-pre-line">{tool.prompt}</p>}{tool.facilitator_note && <p className="mt-2 text-slate-400">{tool.facilitator_note}</p>}</div>)}</div></div> : null}{slide.transition && <div><p className="text-xs font-black uppercase tracking-widest text-amber-300">Transition</p><p className="mt-2 whitespace-pre-line">{slide.transition}</p></div>}</div>
@@ -440,23 +440,23 @@ export default function StudyPresentation({
         )}
       </main>
 
-      <footer className={isAudience ? "hidden" : "sticky bottom-0 z-20 flex items-center justify-between border-t border-[#dce1d8] bg-white/95 px-4 py-3 text-slate-900 backdrop-blur sm:px-6"}>
+      <footer className={isAudience ? "hidden" : "shrink-0 sticky bottom-0 z-20 flex items-center justify-between border-t border-white/10 bg-[#091321]/95 px-4 py-3 text-white backdrop-blur sm:px-6"}>
         <button
           type="button"
           disabled={index === 0}
           onClick={previous}
-          className="rounded-xl border border-[#dce1d8] bg-white px-4 py-2 font-black text-slate-700 transition hover:bg-slate-50 disabled:opacity-30"
+          className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 font-black text-slate-200 transition hover:bg-white/10 disabled:opacity-30"
         >
           ← Previous
         </button>
-        <span className="text-sm font-black text-slate-700" aria-live="polite">
+        <span className="text-sm font-black text-slate-200" aria-live="polite">
           {Math.min(index + 1, slides.length || 1)} / {slides.length || 1}
         </span>
         <button
           type="button"
           disabled={index >= slides.length - 1}
           onClick={next}
-          className="rounded-xl bg-[#52634d] px-5 py-2 font-black text-white transition hover:bg-[#43533f] disabled:opacity-30"
+          className="rounded-xl bg-[#d9bd7d] px-5 py-2 font-black text-[#172117] transition hover:bg-[#e6d39b] disabled:opacity-30"
         >
           Next →
         </button>
