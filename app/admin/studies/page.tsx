@@ -25,7 +25,7 @@ import { getStudyFormatLabel, STUDY_FORMATS } from "@/lib/studies/study-format";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-type SearchParams = Promise<{ study_id?: string }>;
+type SearchParams = Promise<{ study_id?: string; warning?: string }>;
 
 function formatSessionTime(value: string | null) {
   if (!value) return "Time not set";
@@ -164,6 +164,7 @@ export default async function StudyPublishingPage({
   return (
     <main className="lfp-page pb-24">
       <div className="lfp-shell py-10">
+        {search.warning === "room-close" && <p role="alert" className="mb-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-semibold leading-6 text-amber-950">The meeting ended, but one or more video rooms could not be closed automatically. Please verify that participants have disconnected.</p>}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="lfp-eyebrow">Bible Studies &amp; Live Gatherings</p>
