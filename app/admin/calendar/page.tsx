@@ -176,10 +176,11 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
     ? await db.from("study_session_participants").select("study_session_id,rsvp_status,study_sessions!inner(scheduled_start,status)").eq("user_id", user.id).gte("study_sessions.scheduled_start", rangeStart).lt("study_sessions.scheduled_start", rangeEnd).in("study_sessions.status", ["scheduled", "live", "completed"]).limit(1000)
     : { data: [] as { study_session_id: string; rsvp_status?: string }[], error: null };
   const personalSessionIds = [...new Set((personalSessionResult.data ?? []).filter((row) => row.rsvp_status !== "declined").map((row) => row.study_session_id))];
-  let contentQuery = db.from("ministry_content").select("id,title,content_type,ministry_slug,starts_at,ends_at,created_by,is_published").not("starts_at", "is", null).gte("starts_at", rangeStart).lt("starts_at", rangeEnd).order("starts_at", { ascending: true }).limit(1000);
+  const contentDb = !isAdmin ? supabase : db;
+  let contentQuery = contentDb.from("ministry_content").select("id,title,content_type,ministry_slug,starts_at,ends_at,created_by,is_published,audience_scope").not("starts_at", "is", null).gte("starts_at", rangeStart).lt("starts_at", rangeEnd).order("starts_at", { ascending: true }).limit(1000);
   if (filters.ministry !== "all") contentQuery = contentQuery.eq("ministry_slug", filters.ministry);
   if (filters.category !== "all") contentQuery = contentQuery.eq("content_type", filters.category);
-  if (!isAdmin || filters.scope === "personal") {
+  if (isAdmin && filters.scope === "personal") {
     if (filters.assignment === "mine") contentQuery = contentQuery.eq("created_by", user.id);
     else contentQuery = contentQuery.or(`created_by.eq.${user.id},is_published.eq.true`);
   } else if (filters.assignment === "mine") contentQuery = contentQuery.eq("created_by", user.id);
@@ -196,14 +197,29 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
   if (filters.category === "gathering") sessionsQuery = sessionsQuery.eq("meeting_type", "general");
   if (filters.scope === "personal" && filters.assignment === "unassigned") sessionsQuery = sessionsQuery.limit(0);
   if (filters.assignment === "unassigned") sessionsQuery = sessionsQuery.is("facilitator_user_id", null);
-  const [contentResult, sessionsResult] = await Promise.all([contentQuery, sessionsQuery]);
+  const [initialContentResult, sessionsResult] = await Promise.all([contentQuery, sessionsQuery]);
+  let contentResult: any = initialContentResult;
+  if (contentResult.error) {
+    let legacyContentQuery = db.from("ministry_content").select("id,title,content_type,ministry_slug,starts_at,ends_at,created_by,is_published").not("starts_at", "is", null).gte("starts_at", rangeStart).lt("starts_at", rangeEnd).order("starts_at", { ascending: true }).limit(1000);
+    if (filters.ministry !== "all") legacyContentQuery = legacyContentQuery.eq("ministry_slug", filters.ministry);
+    if (filters.category !== "all") legacyContentQuery = legacyContentQuery.eq("content_type", filters.category);
+    if (filters.assignment === "mine") legacyContentQuery = legacyContentQuery.eq("created_by", user.id);
+    else if (!isAdmin || filters.scope === "personal") legacyContentQuery = legacyContentQuery.or(`created_by.eq.${user.id},is_published.eq.true`);
+    if (filters.assignment === "unassigned") legacyContentQuery = legacyContentQuery.is("created_by", null);
+    contentResult = await legacyContentQuery;
+  }
   const loadError = Boolean(personalSessionResult.error || contentResult.error || sessionsResult.error);
   const content = contentResult.data ?? [];
   const sessions = sessionsResult.data ?? [];
+  const contentIds = content.map((item: any) => item.id);
+  const myContentAssignments = contentIds.length
+    ? await (isAdmin ? db : supabase).from("ministry_content_assignments").select("content_id").eq("user_id", user.id).in("content_id", contentIds)
+    : { data: [] };
+  const assignedContentIds = new Set((myContentAssignments.data ?? []).map((row: any) => row.content_id));
   const sessionIds = sessions.map((session) => session.id);
   const userIds = [...new Set([
     user.id,
-    ...content.flatMap((item) => item.created_by ? [item.created_by] : []),
+    ...content.flatMap((item: any) => item.created_by ? [item.created_by] : []),
     ...sessions.flatMap((session) => session.facilitator_user_id ? [session.facilitator_user_id] : []),
   ])];
   const studyIds = [...new Set(sessions.flatMap((session) => session.bible_study_id ? [session.bible_study_id] : []))];
@@ -237,8 +253,8 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
       studyFormat: null,
       href: isAdmin ? "/admin/ministries" : "/events",
       kind: "content" as const,
-      assignedToMe: item.created_by === user.id,
-      includedInPersonal: item.created_by === user.id || item.is_published === true,
+      assignedToMe: item.created_by === user.id || assignedContentIds.has(item.id),
+      includedInPersonal: item.created_by === user.id || item.is_published === true || assignedContentIds.has(item.id),
       unassigned: !item.created_by,
       status: item.is_published ? "Published" : "Draft",
     })),
