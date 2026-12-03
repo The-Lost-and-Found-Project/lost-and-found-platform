@@ -22,14 +22,12 @@ export default function PrivateTeachingNotesPanel({sessionId,slideKey,slideTitle
  const bodyRef=useRef("");
  const savedBodyRef=useRef("");
  const statusRef=useRef<SaveState>("loading");
- const loadedRef=useRef(false);
  const updateStatus=useCallback((next:SaveState)=>{statusRef.current=next;setStatus(next)},[]);
 
  useEffect(()=>{
   let active=true;
   bodyRef.current="";
   savedBodyRef.current="";
-  loadedRef.current=false;
   setLoaded(false);
   setBody("");
   setError("");
@@ -43,7 +41,6 @@ export default function PrivateTeachingNotesPanel({sessionId,slideKey,slideTitle
     const loaded=typeof result.body==="string"?result.body:"";
     bodyRef.current=loaded;
     savedBodyRef.current=loaded;
-    loadedRef.current=true;
     setLoaded(true);
     setBody(loaded);
     updateStatus("ready");
@@ -85,7 +82,7 @@ export default function PrivateTeachingNotesPanel({sessionId,slideKey,slideTitle
   return()=>clearTimeout(timeout);
  },[body,sessionId,slideKey,status,updateStatus]);
 
- const retry=()=>{if(!loadedRef.current){setLoadAttempt(value=>value+1);return}updateStatus("ready")};
+ const retry=()=>{if(!loaded){setLoadAttempt(value=>value+1);return}updateStatus("ready")};
  return <section className="mt-4 rounded-2xl border border-emerald-300/20 bg-emerald-950/20 p-4 sm:p-5" aria-label="Private teaching notes">
   <div className="flex flex-wrap items-start justify-between gap-3">
    <div>

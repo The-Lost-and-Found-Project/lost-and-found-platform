@@ -69,6 +69,7 @@ export default function StudyPresentation({
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const slideRef = useRef<HTMLElement>(null);
+  const catalogRef = useRef<HTMLDivElement>(null);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => {
     indexRef.current = index;
@@ -77,6 +78,13 @@ export default function StudyPresentation({
   useEffect(() => {
     slideRef.current?.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   }, [index]);
+
+  useEffect(() => {
+    if (!showNavigator) return;
+    catalogRef.current
+      ?.querySelector<HTMLButtonElement>(`[data-slide-index="${index}"]`)
+      ?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  }, [index, showNavigator]);
 
   useEffect(() => {
     if (!isAudience && window.matchMedia("(min-width: 1024px)").matches) {
@@ -352,11 +360,12 @@ export default function StudyPresentation({
             <p className="text-xs font-black uppercase tracking-[0.16em] text-[#d9bd7d]">Slide catalog <span className="ml-2 font-medium normal-case tracking-normal text-slate-400">Swipe left or right to move</span></p>
             <p className="text-xs font-black text-slate-400">{Math.min(index + 1, slides.length || 1)} of {slides.length || 1}</p>
           </div>
-          <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1" role="list">
+          <div ref={catalogRef} className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1" role="list">
             {slides.map((item, slideIndex) => (
               <button
                 key={slideIndex}
                 type="button"
+                data-slide-index={slideIndex}
                 onClick={() => { setIndex(slideIndex); broadcastSlide(slideIndex); }}
                 aria-current={slideIndex === index ? "step" : undefined}
                 aria-label={"Go to slide " + (slideIndex + 1) + ": " + (item.title || "Untitled slide")}

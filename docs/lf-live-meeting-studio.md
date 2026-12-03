@@ -24,6 +24,6 @@ Breakout rooms are private Daily rooms created with the existing Daily API confi
 
 ## Release requirements
 
-The general-meeting migration makes a session's study optional and adds an explicit meeting type and title. It must be applied before the general-meeting launcher is used in Production. Keep the release migration allowlist in sync, and do not use an unrestricted `supabase db push` against Production. Daily credentials and domain configuration must already be present for live video and breakout rooms.
+The breakout-briefings migration adds room instructions and countdown timers; those controls require that migration to be released. The general-meeting migration makes a session's study optional and adds an explicit meeting type and title; it must be applied before the general-meeting launcher is used in Production. Keep the release migration allowlist in sync, and do not use an unrestricted `supabase db push` against Production. Daily credentials and domain configuration must already be present for live video and breakout rooms.
 
 The implementation adds no video provider or recurring service. Existing L&F authentication, role checks, Daily integration, and Bible provider are reused.
