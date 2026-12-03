@@ -37,6 +37,8 @@ create index if not exists ministry_content_assignments_user_idx
   on public.ministry_content_assignments(user_id,created_at desc);
 alter table public.ministry_content_assignments enable row level security;
 grant select on public.ministry_content_assignments to authenticated;
+grant select,insert,update,delete on public.ministry_content to authenticated;
+grant select on public.ministry_memberships to authenticated;
 
 create or replace function public.can_manage_ministry_content(p_user_id uuid,p_content_id uuid)
 returns boolean language sql stable security definer set search_path='' as $$
@@ -98,9 +100,36 @@ returns boolean language sql stable security definer set search_path='' as $$
 $$;
 
 drop policy if exists "members read published ministry content" on public.ministry_content;
+drop policy if exists "admins insert ministry content" on public.ministry_content;
+drop policy if exists "admins update ministry content" on public.ministry_content;
+drop policy if exists "admins delete ministry content" on public.ministry_content;
+drop policy if exists "leaders manage ministry content" on public.ministry_content;
 create policy "members read authorized ministry content"
   on public.ministry_content for select to authenticated
   using (public.can_read_ministry_content(auth.uid(),id));
+
+create policy "active ministry managers manage ministry content"
+  on public.ministry_content for all to authenticated
+  using (
+    exists (
+      select 1 from public.profiles p
+      where p.id=auth.uid() and p.is_active=true
+        and (p.role='admin' or exists (
+          select 1 from public.ministry_memberships m
+          where m.user_id=auth.uid() and m.ministry_slug=ministry_content.ministry_slug and m.membership_role='leader'
+        ))
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.profiles p
+      where p.id=auth.uid() and p.is_active=true
+        and (p.role='admin' or exists (
+          select 1 from public.ministry_memberships m
+          where m.user_id=auth.uid() and m.ministry_slug=ministry_content.ministry_slug and m.membership_role='leader'
+        ))
+    )
+  );
 
 create policy "members read own ministry content assignments"
   on public.ministry_content_assignments for select to authenticated
