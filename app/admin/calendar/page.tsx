@@ -145,7 +145,8 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=%2Fadmin%2Fcalendar");
   const { data: profile } = await supabase.from("profiles").select("role,preview_role,is_active").eq("id", user.id).single();
-  if (profile?.is_active !== true || getEffectiveRole(profile.role, profile.preview_role) !== "admin") redirect("/dashboard");
+  if (profile?.is_active !== true) redirect("/dashboard");
+  const isAdmin = getEffectiveRole(profile.role, profile.preview_role) === "admin";
 
   const params = await searchParams;
   const one = (key: string) => typeof params[key] === "string" ? params[key] as string : undefined;
@@ -158,24 +159,33 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
     category: one("category") ?? "all",
     role: one("role") ?? "all",
     assignment: one("assignment") ?? "all",
-    scope: one("scope") === "personal" ? "personal" : "master",
+    scope: isAdmin && one("scope") !== "personal" ? "master" : "personal",
   };
   if (filters.ministry !== "all" && !ministryPortals.some((ministry) => ministry.slug === filters.ministry)) filters.ministry = "all";
   if (filters.category !== "all" && !categories.includes(filters.category)) filters.category = "all";
-  if (filters.role !== "all" && !roles.includes(filters.role)) filters.role = "all";
-  if (!["all", "mine", "unassigned"].includes(filters.assignment)) filters.assignment = "all";
+  if (!isAdmin || (filters.role !== "all" && !roles.includes(filters.role))) filters.role = "all";
+  if (!isAdmin || !["all", "mine", "unassigned"].includes(filters.assignment)) filters.assignment = "all";
   if (filters.scope === "personal" && filters.assignment === "unassigned") filters.assignment = "all";
 
   const range = viewRange(filters);
   const rangeStart = zonedBoundary(range.start);
   const rangeEnd = zonedBoundary(range.end);
   const db = createAdminClient();
+  const personalSessionResult = !isAdmin
+    ? await db.from("study_session_participants").select("study_session_id,rsvp_status,study_sessions!inner(scheduled_start,status)").eq("user_id", user.id).gte("study_sessions.scheduled_start", rangeStart).lt("study_sessions.scheduled_start", rangeEnd).in("study_sessions.status", ["scheduled", "live", "completed"]).limit(1000)
+    : { data: [] as { study_session_id: string; rsvp_status?: string }[], error: null };
+  const personalSessionIds = [...new Set((personalSessionResult.data ?? []).filter((row) => row.rsvp_status !== "declined").map((row) => row.study_session_id))];
   let contentQuery = db.from("ministry_content").select("id,title,content_type,ministry_slug,starts_at,ends_at,created_by,is_published").not("starts_at", "is", null).gte("starts_at", rangeStart).lt("starts_at", rangeEnd).order("starts_at", { ascending: true }).limit(1000);
   if (filters.ministry !== "all") contentQuery = contentQuery.eq("ministry_slug", filters.ministry);
   if (filters.category !== "all") contentQuery = contentQuery.eq("content_type", filters.category);
-  if (filters.scope === "personal" || filters.assignment === "mine") contentQuery = contentQuery.eq("created_by", user.id);
+  if (!isAdmin || filters.scope === "personal" || filters.assignment === "mine") contentQuery = contentQuery.eq("created_by", user.id);
   if (filters.assignment === "unassigned") contentQuery = contentQuery.is("created_by", null);
   let sessionsQuery = db.from("study_sessions").select("id,bible_study_id,meeting_type,meeting_title,ministry_slug,group_id,facilitator_user_id,scheduled_start,scheduled_end,status").in("status", ["scheduled", "live", "completed"]).gte("scheduled_start", rangeStart).lt("scheduled_start", rangeEnd).order("scheduled_start", { ascending: true }).limit(1000);
+  if (!isAdmin) {
+    sessionsQuery = personalSessionIds.length
+      ? sessionsQuery.or(`facilitator_user_id.eq.${user.id},id.in.(${personalSessionIds.join(",")})`)
+      : sessionsQuery.eq("facilitator_user_id", user.id);
+  }
   if (filters.ministry !== "all") sessionsQuery = sessionsQuery.eq("ministry_slug", filters.ministry);
   if (filters.category !== "all" && !["study", "gathering"].includes(filters.category)) sessionsQuery = sessionsQuery.limit(0);
   if (filters.category === "study") sessionsQuery = sessionsQuery.eq("meeting_type", "study");
@@ -183,7 +193,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
   if (filters.scope === "personal" && filters.assignment === "unassigned") sessionsQuery = sessionsQuery.limit(0);
   if (filters.assignment === "unassigned") sessionsQuery = sessionsQuery.is("facilitator_user_id", null);
   const [contentResult, sessionsResult] = await Promise.all([contentQuery, sessionsQuery]);
-  const loadError = Boolean(contentResult.error || sessionsResult.error);
+  const loadError = Boolean(personalSessionResult.error || contentResult.error || sessionsResult.error);
   const content = contentResult.data ?? [];
   const sessions = sessionsResult.data ?? [];
   const sessionIds = sessions.map((session) => session.id);
@@ -221,7 +231,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
       role: userRole(item.created_by),
       context: null,
       studyFormat: null,
-      href: "/admin/ministries",
+      href: isAdmin ? "/admin/ministries" : "/events",
       kind: "content" as const,
       assignedToMe: item.created_by === user.id,
       unassigned: !item.created_by,
@@ -237,7 +247,10 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
       role: userRole(session.facilitator_user_id),
       context: session.group_id ? groups.get(session.group_id) ?? null : null,
       studyFormat: session.meeting_type === "general" ? "General meeting" : getStudyFormatLabel(studies.get(session.bible_study_id || "")?.study_format),
-      href: session.meeting_type === "general" ? "/admin/meetings" : "/admin/studies#sessions",
+      href: isAdmin
+        ? session.meeting_type === "general" ? "/admin/meetings" : "/admin/studies#sessions"
+        : session.status === "completed" ? session.bible_study_id ? `/studies/${session.bible_study_id}` : "/events"
+        : `/live/${session.id}`,
       kind: "session" as const,
       assignedToMe: session.facilitator_user_id === user.id || participants.get(session.id)?.has(user.id) === true,
       unassigned: !session.facilitator_user_id,
@@ -270,33 +283,33 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
     <main className="space-y-6 pb-16">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <p className="text-xs font-black uppercase tracking-[0.18em] text-indigo-700">Administration · Schedule</p>
-          <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">L&amp;F calendar</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Gatherings and study sessions from the current L&amp;F schedule. Personal view shows items assigned to you or created by you.</p>
+          <p className="text-xs font-black uppercase tracking-[0.18em] text-indigo-700">{isAdmin ? "Administration · Schedule" : "Your schedule"}</p>
+          <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">{isAdmin ? "L&F calendar" : "My calendar"}</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">{isAdmin ? "Gatherings and study sessions from the current L&F schedule. Personal view shows items assigned to you or created by you." : "Your invited study sessions and gatherings, plus L&F content you created. Only items connected to your account appear here."}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        {isAdmin && <div className="flex flex-wrap gap-2">
           <Link href="/admin/studies#schedule" className="rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white hover:bg-slate-800">Schedule a gathering</Link>
           <Link href="/admin/meetings" className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-black text-slate-800 hover:bg-slate-50">Gatherings &amp; sessions</Link>
-        </div>
+        </div>}
       </header>
 
-      <form action="/admin/calendar" method="get" className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-7">
+      <form action="/admin/calendar" method="get" className={`grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 ${isAdmin ? "xl:grid-cols-7" : "xl:grid-cols-4"}`}>
         <input type="hidden" name="date" value={filters.date} />
-        <label className="text-xs font-black uppercase tracking-wide text-slate-500">Scope
+        {isAdmin && <label className="text-xs font-black uppercase tracking-wide text-slate-500">Scope
           <select name="scope" defaultValue={filters.scope} className="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm font-semibold normal-case tracking-normal text-slate-900"><option value="master">Master schedule</option><option value="personal">My schedule</option></select>
-        </label>
+        </label>}
         <label className="text-xs font-black uppercase tracking-wide text-slate-500">Category
           <select name="category" defaultValue={filters.category} className="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm font-semibold normal-case tracking-normal text-slate-900"><option value="all">All categories</option>{categories.map((category) => <option key={category} value={category}>{category.replaceAll("_", " ")}</option>)}</select>
         </label>
         <label className="text-xs font-black uppercase tracking-wide text-slate-500">Ministry
           <select name="ministry" defaultValue={filters.ministry} className="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm font-semibold normal-case tracking-normal text-slate-900"><option value="all">All ministries</option>{ministryPortals.map((ministry) => <option key={ministry.slug} value={ministry.slug}>{ministry.title}</option>)}</select>
         </label>
-        <label className="text-xs font-black uppercase tracking-wide text-slate-500">Host / creator role
+        {isAdmin && <label className="text-xs font-black uppercase tracking-wide text-slate-500">Host / creator role
           <select name="role" defaultValue={filters.role} className="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm font-semibold normal-case tracking-normal text-slate-900"><option value="all">Any role</option>{roles.map((role) => <option key={role} value={role}>{role}</option>)}</select>
-        </label>
-        <label className="text-xs font-black uppercase tracking-wide text-slate-500">Assignment
+        </label>}
+        {isAdmin && <label className="text-xs font-black uppercase tracking-wide text-slate-500">Assignment
           <select name="assignment" defaultValue={filters.assignment} className="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm font-semibold normal-case tracking-normal text-slate-900"><option value="all">All assignments</option><option value="mine">Assigned to me</option><option value="unassigned">No host assigned</option></select>
-        </label>
+        </label>}
         <label className="text-xs font-black uppercase tracking-wide text-slate-500">Calendar view
           <select name="view" defaultValue={filters.view} className="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm font-semibold normal-case tracking-normal text-slate-900">{supportedViews.map((view) => <option key={view} value={view}>{view}</option>)}</select>
         </label>
