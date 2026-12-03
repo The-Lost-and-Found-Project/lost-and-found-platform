@@ -181,7 +181,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
   if (filters.category !== "all") contentQuery = contentQuery.eq("content_type", filters.category);
   if (!isAdmin || filters.scope === "personal") {
     if (filters.assignment === "mine") contentQuery = contentQuery.eq("created_by", user.id);
-    else contentQuery = contentQuery.or(`created_by.eq.${user.id},and(is_published.eq.true,content_type.eq.gathering)`);
+    else contentQuery = contentQuery.or(`created_by.eq.${user.id},is_published.eq.true`);
   } else if (filters.assignment === "mine") contentQuery = contentQuery.eq("created_by", user.id);
   if (filters.assignment === "unassigned") contentQuery = contentQuery.is("created_by", null);
   let sessionsQuery = db.from("study_sessions").select("id,bible_study_id,meeting_type,meeting_title,ministry_slug,group_id,facilitator_user_id,scheduled_start,scheduled_end,status").in("status", ["scheduled", "live", "completed"]).gte("scheduled_start", rangeStart).lt("scheduled_start", rangeEnd).order("scheduled_start", { ascending: true }).limit(1000);
@@ -238,7 +238,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
       href: isAdmin ? "/admin/ministries" : "/events",
       kind: "content" as const,
       assignedToMe: item.created_by === user.id,
-      includedInPersonal: item.created_by === user.id || (item.content_type === "gathering" && item.is_published === true),
+      includedInPersonal: item.created_by === user.id || item.is_published === true,
       unassigned: !item.created_by,
       status: item.is_published ? "Published" : "Draft",
     })),
@@ -291,7 +291,7 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
         <div>
           <p className="text-xs font-black uppercase tracking-[0.18em] text-indigo-700">{isAdmin ? "Administration · Schedule" : "Your schedule"}</p>
           <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">{isAdmin ? "L&F calendar" : "My calendar"}</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">{isAdmin ? "Gatherings and study sessions from the current L&F schedule. Personal view includes public gatherings and items assigned to you or created by you." : "Your invited study sessions, public gatherings, and L&F content you created appear here."}</p>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">{isAdmin ? "Gatherings and study sessions from the current L&F schedule. Personal view includes published ministry items and sessions assigned to you or created by you." : "Your invited study sessions, published ministry items, and L&F content you created appear here."}</p>
         </div>
         {isAdmin && <div className="flex flex-wrap gap-2">
           <Link href="/admin/studies#schedule" className="rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white hover:bg-slate-800">Schedule a gathering</Link>
