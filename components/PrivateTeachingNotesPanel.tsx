@@ -2,7 +2,7 @@
 
 import { useCallback,useEffect,useRef,useState } from "react";
 
-type SaveState="loading"|"ready"|"saving"|"saved"|"load-error"|"save-error";
+type SaveState="loading"|"ready"|"saving"|"saved"|"error";
 
 async function writeNote(sessionId:string,slideKey:string,body:string){
  return fetch(`/api/live/session/${sessionId}/facilitator-notes`,{
@@ -17,6 +17,7 @@ export default function PrivateTeachingNotesPanel({sessionId,slideKey,slideTitle
  const[body,setBody]=useState("");
  const[status,setStatus]=useState<SaveState>("loading");
  const[error,setError]=useState("");
+ const[loaded,setLoaded]=useState(false);
  const[loadAttempt,setLoadAttempt]=useState(0);
  const bodyRef=useRef("");
  const savedBodyRef=useRef("");
@@ -27,6 +28,7 @@ export default function PrivateTeachingNotesPanel({sessionId,slideKey,slideTitle
   let active=true;
   bodyRef.current="";
   savedBodyRef.current="";
+  setLoaded(false);
   setBody("");
   setError("");
   updateStatus("loading");
@@ -39,13 +41,14 @@ export default function PrivateTeachingNotesPanel({sessionId,slideKey,slideTitle
     const loaded=typeof result.body==="string"?result.body:"";
     bodyRef.current=loaded;
     savedBodyRef.current=loaded;
+    setLoaded(true);
     setBody(loaded);
     updateStatus("ready");
    })
    .catch(reason=>{
     if(!active)return;
     setError(reason instanceof Error?reason.message:"Could not load your notes.");
-    updateStatus("load-error");
+    updateStatus("error");
    });
   return()=>{
    active=false;
@@ -73,24 +76,24 @@ export default function PrivateTeachingNotesPanel({sessionId,slideKey,slideTitle
     updateStatus("saved");
    }catch(reason){
     setError(reason instanceof Error?reason.message:"Could not save your notes.");
-    updateStatus("save-error");
+    updateStatus("error");
    }
   },650);
   return()=>clearTimeout(timeout);
  },[body,sessionId,slideKey,status,updateStatus]);
 
- const retry=()=>{if(status==="load-error"){setLoadAttempt(value=>value+1);return}updateStatus("ready")};
+ const retry=()=>{if(!loaded){setLoadAttempt(value=>value+1);return}updateStatus("ready")};
  return <section className="mt-4 rounded-2xl border border-emerald-300/20 bg-emerald-950/20 p-4 sm:p-5" aria-label="Private teaching notes">
   <div className="flex flex-wrap items-start justify-between gap-3">
    <div>
     <div className="flex items-center gap-2"><span aria-hidden="true">🔒</span><h3 className="font-serif text-xl font-bold text-white">My teaching notes</h3></div>
     <p className="mt-1 text-xs leading-5 text-emerald-100/70">Private to you. These notes are never posted to the shared stage or participant discussion.</p>
    </div>
-  <span role="status" className="rounded-full bg-black/20 px-3 py-1 text-xs font-bold text-emerald-100/80">{status==="loading"?"Loading…":status==="saving"?"Saving…":status.endsWith("-error")?"Not saved":"Saved privately"}</span>
+   <span role="status" className="rounded-full bg-black/20 px-3 py-1 text-xs font-bold text-emerald-100/80">{status==="loading"?"Loading…":status==="saving"?"Saving…":status==="error"?"Not saved":"Saved privately"}</span>
   </div>
   <label htmlFor="lf-live-private-teaching-notes" className="mt-4 block text-xs font-black uppercase tracking-wider text-emerald-100/80">{slideTitle}</label>
-  <textarea id="lf-live-private-teaching-notes" value={body} onChange={event=>{setBody(event.target.value);if(status==="save-error")retry()}} disabled={status==="loading"||status==="load-error"} maxLength={20000} rows={7} placeholder="Write your notes for this slide: key points, context, questions to ask, or a transition to the next section…" className="mt-2 w-full resize-y rounded-xl border border-emerald-100/15 bg-[#07111f]/70 px-4 py-3 text-sm leading-6 text-white outline-none placeholder:text-slate-500 focus:border-emerald-300/50 disabled:opacity-60"/>
+  <textarea id="lf-live-private-teaching-notes" value={body} onChange={event=>{setBody(event.target.value);if(status==="error"&&loaded)retry()}} disabled={status==="loading"||!loaded} maxLength={20000} rows={7} placeholder="Write your notes for this slide: key points, context, questions to ask, or a transition to the next section…" className="mt-2 w-full resize-y rounded-xl border border-emerald-100/15 bg-[#07111f]/70 px-4 py-3 text-sm leading-6 text-white outline-none placeholder:text-slate-500 focus:border-emerald-300/50 disabled:opacity-60"/>
   <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400"><span>Only your facilitator account can retrieve these notes.</span><span>{body.length.toLocaleString()} / 20,000</span></div>
-  {(status==="load-error"||status==="save-error")&&<div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-rose-500/10 p-3 text-sm text-rose-100"><span>{error||"Your latest changes are not saved yet."}</span><button type="button" onClick={retry} className="font-black underline">{status==="load-error"?"Retry load":"Retry save"}</button></div>}
+  {status==="error"&&<div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-rose-500/10 p-3 text-sm text-rose-100"><span>{error||"Your latest changes are not saved yet."}</span><button type="button" onClick={retry} className="font-black underline">{loaded?"Retry save":"Retry load"}</button></div>}
  </section>;
 }
