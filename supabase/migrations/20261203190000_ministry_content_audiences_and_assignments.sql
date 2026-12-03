@@ -39,7 +39,7 @@ alter table public.ministry_content_assignments enable row level security;
 grant select on public.ministry_content_assignments to authenticated;
 
 create or replace function public.can_manage_ministry_content(p_user_id uuid,p_content_id uuid)
-returns boolean language sql stable security definer set search_path=public as $$
+returns boolean language sql stable security definer set search_path='' as $$
   select exists (
     select 1
     from public.ministry_content c
@@ -56,7 +56,7 @@ returns boolean language sql stable security definer set search_path=public as $
 $$;
 
 create or replace function public.can_read_ministry_content(p_user_id uuid,p_content_id uuid)
-returns boolean language sql stable security definer set search_path=public as $$
+returns boolean language sql stable security definer set search_path='' as $$
   select exists (
     select 1
     from public.ministry_content c
@@ -108,7 +108,7 @@ create policy "members read own ministry content assignments"
 
 create or replace function public.list_ministry_content_assignment_candidates(p_ministry_slug text)
 returns table(user_id uuid,display_name text,membership_role text)
-language plpgsql stable security definer set search_path=public as $$
+language plpgsql stable security definer set search_path='' as $$
 begin
   if not exists (
     select 1 from public.profiles p
@@ -132,7 +132,7 @@ $$;
 
 create or replace function public.list_ministry_content_groups(p_ministry_slug text)
 returns table(group_id uuid,group_name text)
-language plpgsql stable security definer set search_path=public as $$
+language plpgsql stable security definer set search_path='' as $$
 begin
   if not exists (
     select 1 from public.profiles p
@@ -158,7 +158,7 @@ create or replace function public.set_ministry_content_audience(
   p_group_id uuid default null,
   p_user_ids uuid[] default '{}',
   p_assignment_label text default 'Assigned'
-) returns void language plpgsql security definer set search_path=public as $$
+) returns void language plpgsql security definer set search_path='' as $$
 declare
   v_ministry_slug text;
   v_user_id uuid;
