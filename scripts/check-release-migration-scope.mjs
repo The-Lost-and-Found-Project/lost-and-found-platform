@@ -49,7 +49,8 @@ const liveStudio=[
 ];
 const auditedFixes=[
  ["20261201193500_isolate_study_group_membership_helper.sql","3dc62b5569f616d1a1a717f7f1eb10a405d4f4681e48a4ed95444058444439df"],
- ["20261203190000_ministry_content_audiences_and_assignments.sql","c8d6fc6d7d893de252d64db4c81f0a76552dacf7665eb9962b551949a3531662"]
+ ["20261203190000_ministry_content_audiences_and_assignments.sql","c8d6fc6d7d893de252d64db4c81f0a76552dacf7665eb9962b551949a3531662"],
+ ["20261203220000_isolate_ministry_content_policy_helpers.sql","512fd9f50513d67f594618318604fbf6dc81606b6bc80a516f2bb14d18a2b869"]
 ];
 // #182 is a separately reviewed prerequisite, never part of this bundle.
 const prerequisite=[
@@ -69,7 +70,7 @@ for(const [name,hash] of [...expected,...currentBase,...liveStudio,...auditedFix
  assert.equal(actualHash,hash,`Migration changed without review: ${name}. Re-review the SQL and update the manifest deliberately.`);
 }
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
- console.log("RELEASE SCOPE VALID: 9 reviewed release migrations, 12 pinned current-base migrations, 5 pinned L&F Live migrations, and 2 pinned audit remediations match.");
+ console.log("RELEASE SCOPE VALID: 9 reviewed release migrations, 12 pinned current-base migrations, 5 pinned L&F Live migrations, and 3 pinned audit remediations match.");
  console.log("Only the 9 reviewed release migrations enter the offline bundle.");
  console.log("NO DATABASE ACTION TAKEN. Hosted history differs from repository (#181).");
  console.log("DO NOT run unrestricted 'supabase db push' against L&F Production.");
