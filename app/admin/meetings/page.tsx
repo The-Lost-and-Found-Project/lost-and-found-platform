@@ -79,7 +79,7 @@ function SessionRow({
   );
 }
 
-export default async function AdminMeetingsPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+export default async function AdminMeetingsPage({ searchParams }: { searchParams: Promise<{ error?: string; warning?: string }> }) {
   const search = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -144,6 +144,8 @@ export default async function AdminMeetingsPage({ searchParams }: { searchParams
           <Link href="/admin/studies/groups" className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-black text-slate-800 hover:bg-slate-50">Manage study groups</Link>
         </div>
       </header>
+
+      {search.warning === "room-close" && <p role="alert" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-semibold leading-6 text-amber-950">The meeting ended, but one or more video rooms could not be closed automatically. Please verify that participants have disconnected.</p>}
 
       <GeneralMeetingLauncher people={peopleResult.data ?? []} error={search.error} />
 
