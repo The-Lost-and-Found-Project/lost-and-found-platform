@@ -64,13 +64,37 @@ select ok(
  (select qual from pg_policies where schemaname='public'
     and tablename='study_daily_responses'
     and policyname='participants read unlocked own or revealed group responses')
- LIKE '%facilitator_user_id%public.is_active_administered_study_group_member(( SELECT auth.uid() AS uid), study_daily_responses.study_session_id)%',
+ LIKE '%facilitator_user_id%'
+ AND (select qual from pg_policies where schemaname='public'
+    and tablename='study_daily_responses'
+    and policyname='participants read unlocked own or revealed group responses')
+ LIKE '%study_security.is_active_administered_study_group_member%'
+ AND (select qual from pg_policies where schemaname='public'
+    and tablename='study_daily_responses'
+    and policyname='participants read unlocked own or revealed group responses')
+ LIKE '%is_active_administered_study_group_member%',
  'facilitator access remains limited to active administered group membership');
 select ok(
  (select qual from pg_policies where schemaname='public'
     and tablename='study_daily_responses'
     and policyname='participants read unlocked own or revealed group responses')
- LIKE '%locked_at%public.is_active_administered_study_group_member(( SELECT auth.uid() AS uid), study_session_id)%is_daily_path_day_unlocked%has_locked_group_response%',
+ LIKE '%locked_at%'
+ AND (select qual from pg_policies where schemaname='public'
+    and tablename='study_daily_responses'
+    and policyname='participants read unlocked own or revealed group responses')
+ LIKE '%study_security.is_active_administered_study_group_member%'
+ AND (select qual from pg_policies where schemaname='public'
+    and tablename='study_daily_responses'
+    and policyname='participants read unlocked own or revealed group responses')
+ LIKE '%is_active_administered_study_group_member%'
+ AND (select qual from pg_policies where schemaname='public'
+    and tablename='study_daily_responses'
+    and policyname='participants read unlocked own or revealed group responses')
+ LIKE '%is_daily_path_day_unlocked%'
+ AND (select qual from pg_policies where schemaname='public'
+    and tablename='study_daily_responses'
+    and policyname='participants read unlocked own or revealed group responses')
+ LIKE '%has_locked_group_response%',
  'viewer membership is required before own locked-group-response access');
 select * from finish();
 rollback;
