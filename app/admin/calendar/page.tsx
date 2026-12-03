@@ -199,13 +199,13 @@ export default async function AdminCalendarPage({ searchParams }: { searchParams
   if (filters.assignment === "unassigned") sessionsQuery = sessionsQuery.is("facilitator_user_id", null);
   const [initialContentResult, sessionsResult] = await Promise.all([contentQuery, sessionsQuery]);
   let contentResult: any = initialContentResult;
-  if (!isAdmin && contentResult.error) {
+  if (contentResult.error) {
     let legacyContentQuery = db.from("ministry_content").select("id,title,content_type,ministry_slug,starts_at,ends_at,created_by,is_published").not("starts_at", "is", null).gte("starts_at", rangeStart).lt("starts_at", rangeEnd).order("starts_at", { ascending: true }).limit(1000);
     if (filters.ministry !== "all") legacyContentQuery = legacyContentQuery.eq("ministry_slug", filters.ministry);
     if (filters.category !== "all") legacyContentQuery = legacyContentQuery.eq("content_type", filters.category);
-    legacyContentQuery = filters.assignment === "mine"
-      ? legacyContentQuery.eq("created_by", user.id)
-      : legacyContentQuery.or(`created_by.eq.${user.id},is_published.eq.true`);
+    if (filters.assignment === "mine") legacyContentQuery = legacyContentQuery.eq("created_by", user.id);
+    else if (!isAdmin || filters.scope === "personal") legacyContentQuery = legacyContentQuery.or(`created_by.eq.${user.id},is_published.eq.true`);
+    if (filters.assignment === "unassigned") legacyContentQuery = legacyContentQuery.is("created_by", null);
     contentResult = await legacyContentQuery;
   }
   const loadError = Boolean(personalSessionResult.error || contentResult.error || sessionsResult.error);

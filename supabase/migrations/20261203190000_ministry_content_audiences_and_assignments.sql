@@ -1,6 +1,6 @@
 alter table public.ministry_content
   add column if not exists audience_scope text not null default 'all_members',
-  add column if not exists audience_group_id uuid references public.study_groups(id) on delete set null;
+  add column if not exists audience_group_id uuid references public.study_groups(id) on delete restrict;
 
 do $$
 begin
