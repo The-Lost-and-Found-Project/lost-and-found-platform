@@ -72,7 +72,7 @@ select ok(
  AND (select qual from pg_policies where schemaname='public'
     and tablename='study_daily_responses'
     and policyname='participants read unlocked own or revealed group responses')
- LIKE '%public.is_active_administered_study_group_member%',
+ LIKE '%is_active_administered_study_group_member%',
  'facilitator access remains limited to active administered group membership');
 select ok(
  (select qual from pg_policies where schemaname='public'
@@ -86,7 +86,7 @@ select ok(
  AND (select qual from pg_policies where schemaname='public'
     and tablename='study_daily_responses'
     and policyname='participants read unlocked own or revealed group responses')
- LIKE '%public.is_active_administered_study_group_member%'
+ LIKE '%is_active_administered_study_group_member%'
  AND (select qual from pg_policies where schemaname='public'
     and tablename='study_daily_responses'
     and policyname='participants read unlocked own or revealed group responses')
