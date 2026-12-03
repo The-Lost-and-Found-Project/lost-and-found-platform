@@ -185,6 +185,10 @@ export default function StudyPresentation({
       router.push("/studies");
       return;
     }
+    if (liveSessionId) {
+      router.push("/live/" + liveSessionId);
+      return;
+    }
     router.push(roomId ? "/admin/studies?study_id=" + roomId + "#sessions" : "/admin/studies#sessions");
   }
 
@@ -271,7 +275,7 @@ export default function StudyPresentation({
             </div>
           </div>
           {!isAudience && <div role="toolbar" aria-label="Presentation controls" className="flex flex-wrap items-center justify-end gap-2">
-            <button type="button" onClick={exitPresentation} className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm font-black text-slate-200 transition hover:bg-white/10">← Session controls</button>
+            <button type="button" onClick={exitPresentation} className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm font-black text-slate-200 transition hover:bg-white/10">← {liveSessionId ? "Back to live meeting" : "Session controls"}</button>
             {roomId && <>
               <button type="button" onClick={openAudienceView} className="rounded-xl border border-emerald-300/30 bg-emerald-300/10 px-3 py-2 text-sm font-black text-emerald-200 transition hover:bg-emerald-300/20">Open audience view</button>
               <button type="button" onClick={shareAudienceLink} className="rounded-xl border border-sky-300/30 bg-sky-300/10 px-3 py-2 text-sm font-black text-sky-200 transition hover:bg-sky-300/20">Share link</button>
