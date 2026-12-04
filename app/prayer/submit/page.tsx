@@ -94,17 +94,17 @@ export default function SubmitPrayerRequestPage() {
 
   if (submitted) {
     return (
-      <main className="lfp-page pb-20">
-        <section className="bg-slate-950 text-white">
-          <div className="lfp-shell py-16 sm:py-24">
+      <main className="lfp-page">
+        <section className="border-b border-emerald-200 bg-emerald-50/70">
+          <div className="lfp-shell py-12 sm:py-16">
             <div className="mx-auto max-w-3xl text-center">
-              <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-400/15 text-4xl ring-1 ring-emerald-300/30" aria-hidden="true">🙏</span>
-              <p className="mt-6 text-xs font-black uppercase tracking-[0.2em] text-amber-300">Request Shared</p>
-              <h1 className="mt-4 text-4xl font-black tracking-tight sm:text-6xl">You do not have to carry this alone.</h1>
-              <p className="mt-5 text-lg leading-8 text-indigo-100/75">Your prayer request has been received and shared according to the privacy choices you selected. Our community would be honored to pray with you.</p>
-              <div className="mt-9 flex flex-wrap justify-center gap-3">
-                <Link href="/prayer" className="lfp-button bg-white text-indigo-800 shadow-xl">Return to Prayer</Link>
-                <Link href="/prayer/my-requests" className="lfp-button border border-white/20 bg-white/10 text-white">View My Prayer Requests</Link>
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-3xl text-emerald-800 shadow-sm" aria-hidden="true">🙏</span>
+              <p className="mt-5 text-xs font-black uppercase tracking-[0.18em] text-emerald-800">Request shared</p>
+              <h1 className="mt-3 text-4xl font-black tracking-[-.04em] text-slate-950 sm:text-5xl">You do not have to carry this alone.</h1>
+              <p className="mt-4 text-lg leading-8 text-slate-600">Your prayer request has been received according to the privacy choices you selected. Our community would be honored to pray with you.</p>
+              <div className="mt-7 flex flex-wrap justify-center gap-3">
+                <Link href="/prayer" className="lfp-button lfp-button-primary">Return to prayer</Link>
+                <Link href="/prayer/my-requests" className="lfp-button lfp-button-secondary">View my requests</Link>
               </div>
             </div>
           </div>
@@ -114,13 +114,12 @@ export default function SubmitPrayerRequestPage() {
   }
 
   return (
-    <main className="lfp-page pb-20">
-      <section className="relative overflow-hidden bg-slate-950 text-white">
-        <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_85%_10%,rgba(124,58,237,0.32),transparent_32rem),radial-gradient(circle_at_10%_100%,rgba(245,190,67,0.2),transparent_28rem)]" />
-        <div className="lfp-shell relative py-14 sm:py-20">
-          <p className="text-xs font-black uppercase tracking-[0.2em] text-amber-300">Prayer Request</p>
-          <h1 className="mt-4 max-w-4xl text-4xl font-black tracking-tight sm:text-6xl">Share what is on your heart.</h1>
-          <p className="mt-5 max-w-3xl text-lg leading-8 text-indigo-100/75">Choose whether your request is shared with the community and whether your name is shown.</p>
+    <main className="lfp-page">
+      <section className="border-b border-slate-200/80 bg-white/45">
+        <div className="lfp-shell py-9 sm:py-12">
+          <p className="lfp-eyebrow">Prayer request</p>
+          <h1 className="mt-2 max-w-4xl text-4xl font-black tracking-[-.045em] text-slate-950 sm:text-6xl">Share what is on your heart.</h1>
+          <p className="mt-4 max-w-3xl text-lg leading-8 text-slate-600">Choose whether your request is shared with the community and whether your name is shown.</p>
         </div>
       </section>
 

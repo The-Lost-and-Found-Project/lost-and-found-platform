@@ -3,30 +3,29 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 const read=(path)=>fs.readFileSync(path,"utf8");
 
-test("Home focuses on what matters now instead of duplicating every learning surface",()=>{
+test("Home is a personal starting place with one primary action and two contextual next steps",()=>{
  const home=read("app/dashboard/page.tsx");
- assert.match(home,/For you now/);
- assert.match(home,/Upcoming Live Studies/);
- assert.match(home,/Daily Path/);
- assert.match(home,/Home shows what needs your attention now/);
- assert.match(home,/Open Scripture in Emmaus/);
- assert.match(home,/Open Learning Lab/);
- assert.doesNotMatch(home,/Your rhythm/);
- assert.doesNotMatch(home,/Pick up where you left off/);
- assert.doesNotMatch(home,/Fresh from L&F/);
+ assert.match(home,/Your next faithful step/);
+ assert.match(home,/Next gathering/);
+ assert.match(home,/Prayer to revisit/);
+ assert.match(home,/study-path/);
+ assert.match(home,/prayer_requests/);
+ assert.doesNotMatch(home,/Study Leadership/);
+ assert.doesNotMatch(home,/Open Scripture in Emmaus/);
+ assert.doesNotMatch(home,/Open Learning Lab/);
 
 });
 
-test("Home quick actions route to primary member destinations",()=>{
- const home=read("app/dashboard/page.tsx");
- for(const destination of ["/discover","/prayer","/events","/community"])assert.match(home,new RegExp(`href:"${destination}"`));
+test("primary member destinations stay visible in the shared bottom navigation",()=>{
+ const navigation=read("components/BottomNav.tsx");
+ for(const destination of ["/dashboard","/discover","/prayer","/events","/community","/more"])assert.ok(navigation.includes(destination),`missing member route ${destination}`);
 });
 
 test("Community has one participation pulse instead of repeated Prayer Praise Testimony menus",()=>{
  const community=read("app/community/page.tsx");
- assert.match(community,/Prayer Pulse/);
- assert.match(community,/Find a Gathering/);
- assert.match(community,/Ministry Spaces/);
+ assert.match(community,/Prayer/);
+ assert.match(community,/Gatherings/);
+ assert.match(community,/Ministry spaces/);
  assert.match(community,/Presence over performance/);
  assert.doesNotMatch(community,/Act now/);
  assert.doesNotMatch(community,/const spaces=/);

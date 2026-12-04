@@ -7,20 +7,22 @@ const root = process.cwd();
 const source = (...parts) => readFile(path.join(root, ...parts), "utf8");
 
 test("Platform 2.0 preserves the former standalone product source while integrating approved experiences", async () => {
-  const [boundary, dashboard, discover, staging] = await Promise.all([
+  const [boundary, dashboard, discover, directory, staging] = await Promise.all([
     source("lib", "standalone-products.ts"),
     source("app", "dashboard", "page.tsx"),
     source("app", "discover", "page.tsx"),
+    source("components", "FindDirectory.tsx"),
     source("standalone-products", "README.md"),
   ]);
 
   assert.match(boundary, /emmaus|trivia|devotions/i);
-  assert.match(dashboard, /Continue Emmaus/);
-  assert.match(dashboard, /Open Learning Lab/);
-  assert.match(dashboard, /Devotional/);
-  assert.match(discover, /Study/);
-  assert.match(discover, /Devotions/);
-  assert.match(discover, /Trivia/);
+  assert.match(dashboard, /Your next faithful step/);
+  assert.match(directory, /Emmaus Bible reader/);
+  assert.match(directory, /Learning Lab/);
+  assert.match(directory, /Devotionals/);
+  assert.match(directory, /Bible studies/);
+  assert.match(directory, /Devotionals/);
+  assert.match(directory, /trivia/i);
   assert.match(staging, /preserves the route and API source/);
   assert.match(staging, /Do not delete this staging source or its Supabase data/);
 });

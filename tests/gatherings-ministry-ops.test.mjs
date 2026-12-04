@@ -12,6 +12,15 @@ test("Gatherings combines assigned sessions with the public ministry calendar",(
  assert.match(page,/Public gatherings/);
  assert.match(page,/Ministry Space/);
  assert.match(page,/Join L&F Live now|Open gathering/);
+ assert.match(page,/Assigned gatherings could not be loaded/);
+ assert.match(page,/We couldn’t load your assigned gatherings/);
+});
+
+test("scheduled sessions remain available to start shortly after their scheduled time",()=>{
+ const page=read("app/admin/meetings/page.tsx");
+ assert.match(page,/startGraceFloor = new Date\(now\.getTime\(\) - 4 \* 60 \* 60 \* 1000\)/);
+ assert.match(page,/Ready to start/);
+ assert.match(page,/Upcoming or ready to start/);
 });
 
 test("members can RSVP without receiving broad participant-table update access",()=>{

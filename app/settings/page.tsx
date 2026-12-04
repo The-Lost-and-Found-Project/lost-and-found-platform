@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import SettingsClient from "@/components/SettingsClient";
+import MemberPageHeader from "@/components/MemberPageHeader";
 
 const DEFAULT_SETTINGS = {
   email_notifications: true,
@@ -38,16 +39,10 @@ export default async function SettingsPage() {
   }
 
   return (
-    <main className="lfp-page pb-20">
-      <section className="bg-slate-950 text-white">
-        <div className="lfp-shell py-14 sm:py-20">
-          <p className="text-xs font-black uppercase tracking-[0.2em] text-amber-300">Settings</p>
-          <h1 className="mt-4 max-w-4xl text-4xl font-black tracking-tight sm:text-6xl">Choose how the platform supports you.</h1>
-          <p className="mt-5 max-w-3xl text-lg leading-8 text-indigo-100/75">Manage notification preferences and default privacy choices without changing the ministry workflows already connected to your account.</p>
-        </div>
-      </section>
+      <main className="lfp-page">
+      <MemberPageHeader eyebrow="Preferences" title="Choose how the platform supports you." description="Manage notification preferences and default privacy choices for your account." />
 
-      <div className="lfp-shell py-10 sm:py-14">
+      <div className="lfp-shell py-8 sm:py-10">
         <section className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-xl">
           <SettingsClient initialSettings={settings ?? DEFAULT_SETTINGS} />
         </section>
