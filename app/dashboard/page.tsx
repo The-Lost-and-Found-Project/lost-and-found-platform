@@ -57,8 +57,8 @@ export default async function DashboardPage(){
       <Link href="/more" className="mb-1 inline-flex items-center gap-2 text-sm font-black text-blue-800 hover:text-blue-950">See every area <span aria-hidden="true">→</span></Link>
      </div>
      <nav aria-label="Explore the member site" className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
-      <HomePathway href="/library" label="Read Scripture" detail="Open the Bible and follow along." icon="scripture"/>
-      <HomePathway href="/studies" label="Study together" detail="Find guided studies and group journeys." icon="study"/>
+      <HomePathway href="/auth/emmaus?next=/study/bible" label="Read the Bible" detail="Open Bimah and continue reading Scripture." icon="scripture"/>
+      <HomePathway href="/studies" label="Learning Center" detail="Browse Bible studies, guided paths, and learning resources." icon="study"/>
       <HomePathway href="/prayer" label="Pray and care" detail="Share a request or support someone in prayer." icon="prayer"/>
       <HomePathway href="/events" label="Join a gathering" detail="See invitations, meetings, and ministry events." icon="gathering"/>
       <HomePathway href="/discover" label="Find your place" detail="Explore ministries and ways to connect." icon="find"/>
