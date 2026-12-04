@@ -43,7 +43,7 @@ export default async function SettingsPage() {
       <MemberPageHeader eyebrow="Preferences" title="Choose how the platform supports you." description="Manage notification preferences and default privacy choices for your account." />
 
       <div className="lfp-shell py-8 sm:py-10">
-        <section className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-xl">
+        <section className="border-y border-slate-200 py-5 sm:py-6">
           <SettingsClient initialSettings={settings ?? DEFAULT_SETTINGS} />
         </section>
       </div>
