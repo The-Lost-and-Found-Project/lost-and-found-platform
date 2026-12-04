@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ministryPortals } from "@/lib/ministry-hub";
 import { getStudyFormatLabel } from "@/lib/studies/study-format";
+import MemberPageHeader from "@/components/MemberPageHeader";
 
 export default async function StudiesPage() {
   const supabase = await createClient();
@@ -17,39 +18,58 @@ export default async function StudiesPage() {
 
   return (
     <main className="lfp-page pb-24">
-      <section className="bg-slate-950 text-white">
-        <div className="lfp-shell py-14 sm:py-20">
-          <p className="text-xs font-black uppercase tracking-[.2em] text-amber-300">The Lost and Found Project</p>
-          <h1 className="mt-3 text-4xl font-black sm:text-6xl">Bible Studies</h1>
-          <p className="mt-4 max-w-3xl text-lg leading-8 text-slate-300">Teach, discuss, journal and dig deeper into Scripture without leaving the L&amp;F ministry experience.</p>
-          <a href="/auth/emmaus?next=/study" className="mt-7 inline-flex rounded-xl bg-amber-300 px-5 py-3 font-black text-slate-950">Open Emmaus</a>
+      <MemberPageHeader
+        eyebrow="Study & Grow"
+        title="Bible studies for the road ahead."
+        description="Explore L&F studies, open Emmaus for deeper Scripture discovery, and return to your group’s gathering when it’s time to walk together."
+        actions={
+          <>
+            <Link href="/auth/emmaus?next=/study" className="lfp-button lfp-button-primary">Open Emmaus →</Link>
+            <Link href="/library" className="lfp-button lfp-button-secondary">Browse the Library</Link>
+            <Link href="/dashboard" className="inline-flex min-h-11 items-center px-1 text-sm font-black text-blue-800 hover:text-blue-950">← My Home</Link>
+          </>
+        }
+      />
+      <section className="lfp-shell py-8 sm:py-10" aria-labelledby="published-studies-title">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-300 pb-3">
+          <div>
+            <p className="lfp-eyebrow">L&amp;F studies</p>
+            <h2 id="published-studies-title" className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">Choose a study</h2>
+          </div>
+          {studies?.length ? <span className="mb-1 text-sm font-bold text-slate-500">{studies.length} available</span> : null}
         </div>
+
+        {studies?.length ? (
+          <div>
+            {studies.map((study) => {
+              const ministry = ministryPortals.find((item) => item.slug === study.ministry_slug);
+              const format = getStudyFormatLabel(study.study_format);
+              return (
+                <Link key={study.id} href={`/studies/${study.id}`} className="group grid gap-3 border-b border-slate-200 py-5 transition-colors hover:bg-white/65 sm:px-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-8">
+                  <span>
+                    <span className="block text-xs font-black uppercase tracking-[.15em] text-blue-800">{ministry?.title || "L&F Bible Study"}</span>
+                    <span className="mt-1 block text-xl font-black text-slate-950 group-hover:text-blue-900 sm:text-2xl">{study.title}</span>
+                    {study.subtitle && <span className="mt-1 block font-bold text-slate-500">{study.subtitle}</span>}
+                    {study.description && <span className="mt-2 block max-w-4xl leading-7 text-slate-600">{study.description}</span>}
+                  </span>
+                  <span className="flex flex-wrap items-center gap-3 md:justify-end">
+                    <span className={`inline-flex rounded-full px-3 py-1 text-xs font-black ${format ? "bg-indigo-50 text-indigo-800" : "bg-amber-50 text-amber-900"}`}>
+                      {format ?? "Format not set"}
+                    </span>
+                    <span className="font-black text-blue-800 transition group-hover:translate-x-1">Open study →</span>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="border-b border-slate-200 py-8">
+            <h3 className="text-xl font-black text-slate-950">The study room is ready.</h3>
+            <p className="mt-2 max-w-2xl leading-7 text-slate-600">Published L&amp;F Bible studies will appear here with presentation, discussion, journaling, live-meeting, and devotional tools.</p>
+            <Link href="/library" className="mt-4 inline-flex font-black text-blue-800">Explore the Library →</Link>
+          </div>
+        )}
       </section>
-      <div className="lfp-shell py-10">
-        <div className="grid gap-5 md:grid-cols-2">
-          {studies?.length ? studies.map((study) => {
-            const ministry = ministryPortals.find((item) => item.slug === study.ministry_slug);
-            const format = getStudyFormatLabel(study.study_format);
-            return (
-              <Link key={study.id} href={`/studies/${study.id}`} className="lfp-card p-6">
-                <p className="text-xs font-black uppercase tracking-widest text-indigo-700">{ministry?.title || "L&F Bible Study"}</p>
-                <h2 className="mt-2 text-2xl font-black">{study.title}</h2>
-                {study.subtitle && <p className="mt-1 font-bold text-slate-500">{study.subtitle}</p>}
-                <span className={`mt-3 inline-flex rounded-full px-3 py-1 text-xs font-black ${format ? "bg-indigo-50 text-indigo-800" : "bg-amber-50 text-amber-900"}`}>
-                  {format ?? "Format not set"}
-                </span>
-                {study.description && <p className="mt-3 leading-7 text-slate-600">{study.description}</p>}
-                <p className="mt-5 font-black text-indigo-700">Open study →</p>
-              </Link>
-            );
-          }) : (
-            <div className="lfp-card p-8 md:col-span-2">
-              <h2 className="text-2xl font-black">The study room is ready.</h2>
-              <p className="mt-3 text-slate-600">Published L&amp;F Bible studies will appear here with presentation, discussion, journaling, live-meeting and devotional tools.</p>
-            </div>
-          )}
-        </div>
-      </div>
     </main>
   );
 }
