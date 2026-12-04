@@ -44,38 +44,73 @@ export default async function DashboardPage(){
  const followedPortals=ministryPortals.filter(ministry=>followed.has(ministry.slug));
  const marriageCouple=marriageAssignment?await getMarriageCouple(supabase,user.id):null;
  return <main className="lfp-page">
-  <section className="border-b border-slate-200/70 bg-white/35">
+  <section className="relative overflow-hidden border-b border-slate-200/80 bg-[#f7f6f1]">
+   <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-700 via-cyan-500 to-amber-400" aria-hidden="true"/>
    <div className="lfp-shell py-9 sm:py-12">
-    <p className="lfp-eyebrow">My Path</p>
-    <div className="mt-3 grid gap-6 lg:grid-cols-[1fr_.85fr] lg:items-center">
-     <div><h1 className="max-w-3xl text-4xl font-black tracking-[-.045em] text-slate-950 sm:text-6xl">Good to see you, {firstName}.</h1><p className="mt-4 max-w-xl text-lg leading-8 text-slate-600">Continue with what matters today.</p></div>
-     <Link href={featuredPath?`/study-path/${featuredPath.session.id}/${featuredPath.nextDay}`:nextStep.href} className="group rounded-[1.8rem] bg-slate-950 p-6 text-white shadow-xl transition hover:bg-slate-900 sm:p-7">
-      <p className="text-[11px] font-black uppercase tracking-[.17em] text-sky-300">Your next faithful step</p>
-      <h2 className="mt-2 text-2xl font-black">{featuredPath?`${featuredPath.study?.title} · Day ${featuredPath.nextDay}`:nextStep.title}</h2>
-      <p className="mt-2 text-sm leading-6 text-slate-300">{featuredPath?"Continue your study from where you left off.":nextStep.copy}</p>
-      <span className="mt-4 inline-flex font-black text-sky-300">{featuredPath?"Continue today’s study":nextStep.action}<span aria-hidden="true" className="ml-2 transition group-hover:translate-x-1">→</span></span>
+    <p className="lfp-eyebrow">Your home in L&amp;F</p>
+    <h1 className="mt-3 max-w-4xl text-4xl font-black tracking-[-.045em] text-slate-950 sm:text-6xl">Good to see you, {firstName}.</h1>
+    <p className="mt-4 max-w-3xl text-lg leading-8 text-slate-600">Grow in Scripture, make room for prayer, and find people to walk with. Start anywhere; we’ll help you pick up where you left off.</p>
+
+    <section className="mt-9" aria-labelledby="home-pathways-title">
+     <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-300 pb-3">
+      <div><p className="lfp-eyebrow">Explore</p><h2 id="home-pathways-title" className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">What would you like to do?</h2></div>
+      <Link href="/more" className="mb-1 inline-flex items-center gap-2 text-sm font-black text-blue-800 hover:text-blue-950">See every area <span aria-hidden="true">→</span></Link>
+     </div>
+     <nav aria-label="Explore the member site" className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+      <HomePathway href="/library" label="Read Scripture" detail="Open the Bible and follow along." icon="scripture"/>
+      <HomePathway href="/studies" label="Study together" detail="Find guided studies and group journeys." icon="study"/>
+      <HomePathway href="/prayer" label="Pray and care" detail="Share a request or support someone in prayer." icon="prayer"/>
+      <HomePathway href="/events" label="Join a gathering" detail="See invitations, meetings, and ministry events." icon="gathering"/>
+      <HomePathway href="/discover" label="Find your place" detail="Explore ministries and ways to connect." icon="find"/>
+      <HomePathway href="/community" label="Walk with others" detail="Share encouragement and stay connected." icon="community"/>
+     </nav>
+    </section>
+   </div>
+  </section>
+
+  <section className="lfp-shell py-8 sm:py-10" aria-labelledby="home-next-title">
+   <PushPrompt/>
+   <div className="grid gap-10 lg:grid-cols-[1.15fr_.85fr] lg:gap-16">
+    <div>
+     <p className="lfp-eyebrow">Pick up where you left off</p>
+     <h2 id="home-next-title" className="mt-2 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">A next step for today</h2>
+     <Link href={featuredPath?`/study-path/${featuredPath.session.id}/${featuredPath.nextDay}`:nextStep.href} className="group mt-5 block border-l-4 border-amber-400 py-1 pl-5 transition hover:border-blue-700 sm:pl-6">
+      <p className="text-xs font-black uppercase tracking-[.15em] text-blue-800">{featuredPath?"Your study path":"A place to begin"}</p>
+      <h3 className="mt-2 text-xl font-black text-slate-950 sm:text-2xl">{featuredPath?`${featuredPath.study?.title} · Day ${featuredPath.nextDay}`:nextStep.title}</h3>
+      <p className="mt-2 max-w-xl leading-7 text-slate-600">{featuredPath?"Continue your study from where you left off.":nextStep.copy}</p>
+      <span className="mt-3 inline-flex items-center font-black text-blue-800">{featuredPath?"Continue today’s study":nextStep.action}<span aria-hidden="true" className="ml-2 transition group-hover:translate-x-1">→</span></span>
      </Link>
     </div>
-    <div className="mt-6 grid gap-3 md:grid-cols-2">
-     <Link href="/events" className="group flex min-h-28 items-center gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-200 hover:shadow-md">
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-700"><CalendarIcon/></span>
-      <span className="min-w-0 flex-1"><span className="block text-xs font-black uppercase tracking-[.15em] text-blue-700">Next gathering</span><span className="mt-1 block font-black text-slate-950">{nextSession?nextStudy?.title||"Your study gathering":nextGathering?.title||"See upcoming gatherings"}</span><span className="mt-1 block text-sm text-slate-600">{nextSession?formatEastern(nextSession.scheduled_start)+" ET":nextGathering?formatEastern(nextGathering.starts_at)+" ET":"Check your invitations and ministry calendar."}</span></span><span aria-hidden="true" className="text-blue-700 transition group-hover:translate-x-1">→</span>
+
+    <div className="border-t border-slate-300 lg:border-l lg:border-t-0 lg:pl-8">
+     <p className="lfp-eyebrow pt-5 lg:pt-0">Coming up</p>
+     <Link href="/events" className="group flex items-start justify-between gap-4 border-b border-slate-200 py-4">
+      <span><span className="block text-xs font-black uppercase tracking-wide text-slate-500">Next gathering</span><span className="mt-1 block font-black text-slate-950">{nextSession?nextStudy?.title||"Your study gathering":nextGathering?.title||"Browse upcoming gatherings"}</span><span className="mt-1 block text-sm text-slate-600">{nextSession?formatEastern(nextSession.scheduled_start)+" ET":nextGathering?formatEastern(nextGathering.starts_at)+" ET":"See invitations and ministry events."}</span></span><span aria-hidden="true" className="mt-2 font-black text-blue-800 transition group-hover:translate-x-1">→</span>
      </Link>
-     <Link href={prayerRequestCount?"/prayer/my-requests":"/prayer/submit"} className="group flex min-h-28 items-center gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-200 hover:shadow-md">
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-700"><PrayerIcon/></span>
-      <span className="min-w-0 flex-1"><span className="block text-xs font-black uppercase tracking-[.15em] text-blue-700">{prayerRequestCount?"Prayer to revisit":"Prayer & care"}</span><span className="mt-1 block font-black text-slate-950">{prayerRequestCount?"My prayer journey":"Share what’s on your heart"}</span><span className="mt-1 block text-sm text-slate-600">{prayerRequestCount?"Review your requests and record what happened next.":"Ask for prayer or carry a need with the community."}</span></span><span aria-hidden="true" className="text-blue-700 transition group-hover:translate-x-1">→</span>
+     <Link href={prayerRequestCount?"/prayer/my-requests":"/prayer/submit"} className="group flex items-start justify-between gap-4 border-b border-slate-200 py-4">
+      <span><span className="block text-xs font-black uppercase tracking-wide text-slate-500">Prayer &amp; care</span><span className="mt-1 block font-black text-slate-950">{prayerRequestCount?"Return to your prayer journey":"Share what’s on your heart"}</span><span className="mt-1 block text-sm leading-6 text-slate-600">{prayerRequestCount?"Review your requests and note what happened next.":"Ask for prayer or carry a need with the community."}</span></span><span aria-hidden="true" className="mt-2 font-black text-blue-800 transition group-hover:translate-x-1">→</span>
      </Link>
     </div>
    </div>
+
+   {(marriageCouple||followedPortals.length>0||!nextStudy)&&<section className="mt-10 border-t border-slate-300 pt-6" aria-label="Your ministry connections">
+    {marriageCouple&&<Link href="/marriage-journey" className="group flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 py-4"><span><span className="block text-xs font-black uppercase tracking-[.15em] text-indigo-700">Assigned to you</span><span className="mt-1 block text-lg font-black text-slate-950">One Flesh, One Foundation</span><span className="mt-1 block text-sm text-slate-600">Continue your marriage discipleship journey.</span></span><span className="font-black text-indigo-700">Continue →</span></Link>}
+    {followedPortals.length>0&&<div className="flex flex-wrap items-center justify-between gap-4 py-4"><div><p className="text-xs font-black uppercase tracking-[.15em] text-blue-800">Where you belong</p><h2 className="mt-1 text-lg font-black text-slate-950">Your ministry spaces</h2></div><div className="flex flex-wrap gap-x-5 gap-y-2">{followedPortals.slice(0,3).map(ministry=><Link key={ministry.slug} href={`/ministries/${ministry.slug}`} className="font-black text-blue-800 underline decoration-blue-300 underline-offset-4 hover:text-blue-950">{ministry.title}</Link>)}</div></div>}
+    {!followedPortals.length&&!nextStudy&&<Link href="/ministries" className="group flex flex-wrap items-center justify-between gap-3 py-4"><span><span className="block text-xs font-black uppercase tracking-[.15em] text-blue-800">Find a place to belong</span><span className="mt-1 block font-bold text-slate-950">Explore ministries built around Scripture and real relationships.</span></span><span className="font-black text-blue-800">Explore ministries →</span></Link>}
+   </section>}
   </section>
-  <div className="lfp-shell space-y-5 py-6 sm:py-8">
-   <PushPrompt/>
-   {marriageCouple&&<Link href="/marriage-journey" className="group flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-indigo-100 bg-indigo-50/70 p-5"><span><span className="block text-xs font-black uppercase tracking-[.15em] text-indigo-700">Assigned to you</span><span className="mt-1 block text-lg font-black text-slate-950">One Flesh, One Foundation</span><span className="mt-1 block text-sm text-slate-600">Continue your marriage discipleship journey.</span></span><span className="font-black text-indigo-700">Continue →</span></Link>}
-   {followedPortals.length>0&&<section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-5"><div><p className="text-xs font-black uppercase tracking-[.15em] text-blue-700">Where you belong</p><h2 className="mt-1 text-lg font-black text-slate-950">Your ministry spaces</h2></div><div className="flex flex-wrap gap-2">{followedPortals.slice(0,3).map(ministry=><Link key={ministry.slug} href={`/ministries/${ministry.slug}`} className="lfp-button lfp-button-secondary">{ministry.title}</Link>)}</div></section>}
-   {!followedPortals.length&&!nextStudy&&<section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-blue-100 bg-blue-50/70 p-5"><div><p className="text-xs font-black uppercase tracking-[.15em] text-blue-700">Find a place to belong</p><p className="mt-1 font-bold text-slate-950">Explore ministries built around Scripture and real relationships.</p></div><Link href="/ministries" className="lfp-button lfp-button-secondary">Explore ministries</Link></section>}
-  </div>
  </main>;
 }
 
-function CalendarIcon(){return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-6 w-6"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>}
-function PrayerIcon(){return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-6 w-6"><path d="M12 20.2s-7.8-4.6-7.8-10.1A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.8 2.7c0 5.5-7.8 10.1-7.8 10.1Z"/><path d="M12 7.4v9.8M8.7 11.2h6.6"/></svg>}
+type HomePathIconName="scripture"|"study"|"prayer"|"gathering"|"find"|"community";
+function HomePathway({href,label,detail,icon}:{href:string;label:string;detail:string;icon:HomePathIconName}){
+ return <Link href={href} className="group flex min-h-[6.25rem] items-start gap-3 border-b border-slate-200 py-4 transition-colors hover:bg-white/65 sm:px-2">
+  <span className="mt-0.5 shrink-0 text-blue-800"><HomePathIcon name={icon}/></span>
+  <span className="min-w-0 flex-1"><span className="flex items-center justify-between gap-3"><span className="font-black text-slate-950 group-hover:text-blue-900">{label}</span><span aria-hidden="true" className="text-blue-800 transition group-hover:translate-x-1">→</span></span><span className="mt-1 block text-sm leading-6 text-slate-600">{detail}</span></span>
+ </Link>;
+}
+
+function HomePathIcon({name}:{name:HomePathIconName}){
+ const common={viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.7,strokeLinecap:"round" as const,strokeLinejoin:"round" as const,className:"h-7 w-7"};
+ return <svg {...common} aria-hidden="true">{name==="scripture"?<><path d="M3.5 5.5c3.2-.9 6.1-.4 8.5 1.4v13c-2.4-1.8-5.3-2.3-8.5-1.4z"/><path d="M20.5 5.5c-3.2-.9-6.1-.4-8.5 1.4v13c2.4-1.8 5.3-2.3 8.5-1.4z"/><path d="M6.5 9h2M6.5 12h2M15.5 9h2M15.5 12h2"/></>:name==="study"?<><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.1 16.1 4.4 4.4M10.8 7v7.5M7 10.8h7.5"/></>:name==="prayer"?<><path d="M12 20.2s-7.8-4.6-7.8-10.1A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.8 2.7c0 5.5-7.8 10.1-7.8 10.1Z"/><path d="M12 7.4v9.8M8.7 11.2h6.6"/></>:name==="gathering"?<><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M7 14h3M14 14h3M7 17h3"/></>:name==="find"?<><path d="M3 20.5h18M5 20.5V10l7-5 7 5v10.5M9 20.5v-6h6v6M9 10.5h.01M15 10.5h.01"/></>:<><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.4 2.7-5.8 6-5.8s6 2.4 6 5.8M16 5.4a3.2 3.2 0 0 1 0 6.2M17 14.3c2.4.4 4 2.4 4 5.7"/></>}</svg>;
+}

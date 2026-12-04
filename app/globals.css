@@ -73,6 +73,22 @@ body {
   box-shadow: 0 32px 80px rgb(15 23 42 / 0.14);
 }
 
+/* Member screens use editorial rows and breathing room instead of stacked cards. */
+.lfp-member-app .lfp-card {
+  border: 0;
+  border-bottom: 1px solid rgb(203 213 225 / 0.8);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.lfp-member-app .lfp-card:hover {
+  transform: none;
+  border-color: rgb(var(--lfp-blue) / 0.55);
+  box-shadow: none;
+}
+
 .lfp-glass {
   border: 1px solid rgb(255 255 255 / 0.7);
   background: rgb(255 255 255 / 0.64);
