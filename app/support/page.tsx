@@ -89,18 +89,18 @@ export default async function SupportPage() {
             <p className="mt-3 text-lg leading-8 text-slate-600">Every link below leads to a currently available workflow.</p>
           </div>
 
-          <div className="mt-7 grid gap-5 md:grid-cols-2">
+          <div className="mt-7 grid gap-8 md:grid-cols-2">
             {helpGroups.map((group) => (
-              <article key={group.title} className="lfp-card p-6 sm:p-7">
-                <div className="flex items-center gap-4">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-2xl ring-1 ring-indigo-100" aria-hidden="true">{group.icon}</span>
-                  <h3 className="text-2xl font-black text-slate-950">{group.title}</h3>
+              <article key={group.title} className="border-t border-slate-200 pt-5">
+                <div className="flex items-center gap-3">
+                  <span className="text-xl" aria-hidden="true">{group.icon}</span>
+                  <h3 className="text-xl font-black text-slate-950">{group.title}</h3>
                 </div>
-                <div className="mt-5 space-y-2">
+                <div className="mt-3 divide-y divide-slate-200">
                   {group.items.map((item) => (
-                    <Link key={item.href + item.label} href={item.href} className="group flex min-h-11 items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 font-bold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-900">
+                    <Link key={item.href + item.label} href={item.href} className="group flex min-h-11 items-center justify-between gap-3 py-3 font-bold text-slate-700 transition hover:text-blue-900">
                       <span>{item.label}</span>
-                      <span className="text-indigo-700 transition group-hover:translate-x-1" aria-hidden="true">→</span>
+                      <span className="text-blue-800 transition group-hover:translate-x-1" aria-hidden="true">→</span>
                     </Link>
                   ))}
                 </div>
@@ -115,28 +115,28 @@ export default async function SupportPage() {
             <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Common questions</h2>
           </div>
 
-          <div className="mt-7 space-y-4">
+          <div className="mt-7 divide-y divide-slate-200 border-y border-slate-200">
             {faqs.map((faq) => (
-              <details key={faq.question} className="lfp-card group p-6 open:border-indigo-200">
+              <details key={faq.question} className="group py-4">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-black text-slate-950">
                   <span>{faq.question}</span>
-                  <span className="text-2xl text-indigo-700 transition group-open:rotate-45" aria-hidden="true">+</span>
+                  <span className="text-2xl text-blue-700 transition group-open:rotate-45" aria-hidden="true">+</span>
                 </summary>
-                <p className="mt-4 max-w-4xl border-t border-slate-100 pt-4 leading-8 text-slate-600">{faq.answer}</p>
+                <p className="mt-3 max-w-4xl leading-8 text-slate-600">{faq.answer}</p>
               </details>
             ))}
           </div>
         </section>
 
-        <section className="mt-14 rounded-[2rem] bg-slate-950 p-7 text-white shadow-xl sm:p-10">
+        <section className="mt-14 border-y border-slate-200 py-6 sm:py-8">
           <div className="grid gap-7 lg:grid-cols-[1fr_auto] lg:items-center">
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.18em] text-amber-300">Still need help?</p>
+              <p className="text-xs font-black uppercase tracking-[0.18em] text-blue-700">Still need help?</p>
               <h2 className="mt-3 text-3xl font-black">Tell us what happened.</h2>
-              <p className="mt-3 max-w-2xl leading-7 text-indigo-100/80">Use the existing feedback workflow for account help, bug reports, unclear wording, or feature suggestions. Include the page and action involved whenever possible.</p>
+              <p className="mt-3 max-w-2xl leading-7 text-slate-600">Use the existing feedback workflow for account help, bug reports, unclear wording, or feature suggestions. Include the page and action involved whenever possible.</p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Link href="/feedback" className="lfp-button bg-white text-indigo-800 shadow-xl">Send feedback</Link>
+              <Link href="/feedback" className="lfp-button lfp-button-primary">Send feedback</Link>
             </div>
           </div>
         </section>
