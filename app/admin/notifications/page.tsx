@@ -38,10 +38,13 @@ export default async function AdminNotificationsPage() {
     redirect("/dashboard");
   }
 
+  // This read follows the server-side admin check above. The campaign table
+  // intentionally has no client API grant, so keep the privileged read here.
+  const admin = createAdminClient();
   const {
     data: campaigns,
     error: campaignsError,
-  } = await supabase
+  } = await admin
     .from("notification_campaigns")
     .select(
       "id, title, body, link, audience_type, audience_value, recipient_count, created_at"
@@ -55,7 +58,6 @@ export default async function AdminNotificationsPage() {
 
   // Deliberately omit user_id, title, and body: reconciliation uses an opaque
   // notification reference and aggregate delivery facts only.
-  const admin = createAdminClient();
   const {
     data: uncertainDeliveries,
     error: uncertainError,
