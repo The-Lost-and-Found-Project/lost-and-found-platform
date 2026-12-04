@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getEffectiveRole } from "@/lib/effective-role";
-import { sendPushToUsers } from "@/lib/push/send";
 import { LF_LIVE_POLICY } from "@/lib/lf-live/policy";
 
 async function context(){
@@ -52,7 +51,7 @@ export async function requestInitialLiveExtension(sessionId:string,reason:string
     const title="L&F Live extended to 90 minutes";
     const body=`${facilitatorName}: ${cleanReason}`;
     await db.from("notifications").insert(recipients.map(user_id=>({user_id,type:"live_extension",title,body,link:"/admin/live",push_status:"pending"})));
-    try{await sendPushToUsers(recipients,{title,body,url:"/admin/live"});}catch(error){console.error("L&F Live supervisor extension push failed",error);}
+
   }
   revalidatePath("/admin/live");
   revalidatePath("/admin/studies");
@@ -95,7 +94,7 @@ export async function requestAdminOverride(sessionId:string,reason:string,minute
     const title="L&F Live admin override requested";
     const body=cleanReason;
     await db.from("notifications").insert(admins.map(user_id=>({user_id,type:"live_extension_admin",title,body,link:"/admin/live",push_status:"pending"})));
-    try{await sendPushToUsers(admins,{title,body,url:"/admin/live"});}catch(error){console.error("L&F Live admin override push failed",error);}
+
   }
   revalidatePath("/admin/live");
   return {ok:true,extensionId:request.id,status:role==="admin"?"approved":"pending"};
@@ -109,7 +108,7 @@ export async function decideAdminOverride(extensionId:string,approve:boolean){
   const title=approve?"L&F Live override approved":"L&F Live override denied";
   const body=approve?`${data.requested_minutes} additional minutes were approved.`:"The requested additional meeting time was not approved.";
   await db.from("notifications").insert({user_id:data.requested_by,type:"live_extension_decision",title,body,link:"/admin/live",push_status:"pending"});
-  try{await sendPushToUsers([data.requested_by],{title,body,url:"/admin/live"});}catch(error){console.error("L&F Live override decision push failed",error);}
+
   revalidatePath("/admin/live");
   return {ok:true,status:approve?"approved":"denied"};
 }
