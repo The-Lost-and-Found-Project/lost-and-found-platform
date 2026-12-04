@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ministryPortals } from "@/lib/ministry-hub";
 import { respondToInvitation } from "./actions";
+import MemberPageHeader from "@/components/MemberPageHeader";
 
 function ministryTitle(slug:string|null|undefined){return ministryPortals.find(m=>m.slug===slug)?.title||"L&F";}
 function formatTime(value:string){return new Intl.DateTimeFormat("en-US",{dateStyle:"medium",timeStyle:"short",timeZone:"America/New_York"}).format(new Date(value));}
@@ -18,8 +19,8 @@ export default async function EventsPage(){
  ]);
  const sessions=(assignments??[]).map((row:any)=>{const session=Array.isArray(row.study_sessions)?row.study_sessions[0]:row.study_sessions;return session?{...session,rsvp_status:row.rsvp_status||"invited"}:null}).filter((x:any)=>x&&["scheduled","live"].includes(x.status)&&x.scheduled_start>=floor).sort((a:any,b:any)=>+new Date(a.scheduled_start)-+new Date(b.scheduled_start));
  const next=gatherings?.[0];const rest=(gatherings??[]).slice(1);
- return <main className="lfp-page pb-24">
-  <section className="relative overflow-hidden"><div aria-hidden className="lfp-grid absolute inset-0"/><div aria-hidden className="lfp-orb -right-24 top-4 h-72 w-72 bg-sky-200/45"/><div className="lfp-shell relative py-12 sm:py-16"><p className="lfp-eyebrow">Gatherings</p><h1 className="mt-3 text-4xl font-black tracking-[-.045em] text-slate-950 sm:text-6xl">Know where to show up, <span className="lfp-gradient-text">then keep walking together.</span></h1><p className="mt-5 max-w-3xl text-lg leading-8 text-slate-600">Your assigned studies and the wider L&amp;F gathering calendar live together here. Respond to invitations, join L&amp;F Live, and return to the ministry space that is hosting you.</p></div></section>
+ return <main className="lfp-page">
+  <MemberPageHeader eyebrow="Gatherings" title="Know where to show up, then keep walking together." description="See your study invitations, respond, join L&amp;F Live, and browse ministry gatherings." />
   <div className="lfp-shell py-8 sm:py-12">
    <section><div className="flex flex-wrap items-end justify-between gap-4"><div><p className="lfp-eyebrow">For you</p><h2 className="mt-2 text-3xl font-black text-slate-950">Your invitations</h2><p className="mt-2 max-w-2xl leading-7 text-slate-600">These sessions are assigned directly to you or your study group.</p></div></div>
     {sessions.length?<div className="mt-6 grid gap-4">{sessions.map((session:any)=>{const study=Array.isArray(session.bible_studies)?session.bible_studies[0]:session.bible_studies;return <article key={session.id} className="rounded-[1.8rem] border border-indigo-100 bg-indigo-50/60 p-6 shadow-sm"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-[11px] font-black uppercase tracking-[.16em] text-indigo-700">{ministryTitle(session.ministry_slug)} · {session.status==="live"?"Live now":"Assigned gathering"}</p><h3 className="mt-2 text-2xl font-black text-slate-950">{study?.title||"Bible Study"}</h3><p className="mt-2 font-bold text-slate-600">{formatTime(session.scheduled_start)} ET</p></div><span className="rounded-full bg-white px-3 py-1 text-xs font-black uppercase text-indigo-700 ring-1 ring-indigo-100">{session.rsvp_status==="invited"?"Response needed":session.rsvp_status}</span></div>

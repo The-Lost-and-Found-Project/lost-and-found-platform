@@ -5,15 +5,17 @@ import test from "node:test";
 
 const root = process.cwd();
 
-test("My Path dashboard is the signed-in ministry and learning home", async () => {
+test("My Path dashboard is a personal starting place with a single primary step", async () => {
   const dashboard = await readFile(path.join(root, "app", "dashboard", "page.tsx"), "utf8");
   assert.match(dashboard, /My Path/);
-  assert.match(dashboard, /Open Scripture in Emmaus/);
-  assert.match(dashboard, /Open Learning Lab/);
-  assert.match(dashboard, /Daily Path/);
-  assert.match(dashboard, /Your ministry spaces|Find your ministry space/);
+  assert.match(dashboard, /Your next faithful step/);
+  assert.match(dashboard, /Next gathering/);
+  assert.match(dashboard, /Prayer to revisit/);
+  assert.match(dashboard, /study-path/);
+  assert.doesNotMatch(dashboard, /Open Scripture in Emmaus/);
+  assert.doesNotMatch(dashboard, /Open Learning Lab/);
   assert.match(dashboard, /content_progress/);
   assert.match(dashboard, /memory_verse_progress/);
-  assert.match(dashboard, /quiz_attempts/);
   assert.match(dashboard, /content_catalog/);
+  assert.match(dashboard, /prayer_requests/);
 });

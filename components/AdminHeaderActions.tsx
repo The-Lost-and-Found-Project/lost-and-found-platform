@@ -83,6 +83,7 @@ export default function AdminHeaderActions({
   return (
     <div className="relative flex items-center gap-2">
       {isAdmin && <Link href="/admin/meetings#start-general-meeting" className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#536449] px-4 text-sm font-black text-white shadow-sm transition hover:bg-[#3f4d37]"><span aria-hidden="true" className="text-lg leading-none">＋</span><span>Start meeting</span></Link>}
+      <Link href="/dashboard" className="inline-flex min-h-12 items-center rounded-full border border-[#d9d5cb] bg-white px-4 text-sm font-black text-[#33412d] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#f7f5ef]">Member site</Link>
       <Link href={homeHref} aria-label="Admin home" className="flex h-12 w-12 items-center justify-center rounded-full border border-[#d9d5cb] bg-[#f7f5ef] text-[#536449] shadow-sm transition hover:-translate-y-0.5 hover:bg-white">
         <HomeIcon />
       </Link>

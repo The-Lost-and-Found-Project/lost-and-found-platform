@@ -1,31 +1,46 @@
-import ShareButton from "@/components/ShareButton";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { canManageStudies, getEffectiveRole } from "@/lib/effective-role";
+import ShareButton from "@/components/ShareButton";
 
 const GIVE_URL="https://www.zeffy.com/en-US/donation-form/donate-to-build-god-centered-marriages";
-const groups=[
- {title:"My life with L&F",eyebrow:"Personal",items:[
-  {href:"/profile",label:"Profile",description:"Your information and the story you choose to share.",icon:"◎"},
-  {href:"/prayer/my-requests",label:"My Prayer Journey",description:"Revisit needs you shared and record what happened next.",icon:"♡"},
-  {href:"/notifications",label:"Notifications",description:"Prayer activity, ministry updates, and important alerts.",icon:"♢"},
-  {href:"/settings",label:"Preferences",description:"Choose privacy, communication, and notification settings.",icon:"⚙"},
- ]},
- {title:"The Lost & Found Project",eyebrow:"Mission & support",items:[
-  {href:"/about",label:"About L&F",description:"Understand the mission, values, and direction.",icon:"▤"},
-  {href:GIVE_URL,label:"Give",description:"Support the ministry through our no-platform-fee Zeffy giving page.",icon:"♡",external:true},
-  {href:"/feedback",label:"Feedback",description:"Tell us what is working and what needs improvement.",icon:"□"},
-  {href:"/account",label:"Account & Security",description:"Manage password, sign-in, and account access.",icon:"▣"},
- ]},
+const personalItems=[
+ {href:"/profile",label:"Profile",description:"Your personal details and the story you choose to share.",icon:"◎"},
+ {href:"/prayer/my-requests",label:"My prayer journey",description:"Return to requests you shared and record what happened next.",icon:"♡"},
+ {href:"/notifications",label:"Notifications",description:"Prayer activity, ministry updates, and important alerts.",icon:"♢"},
+ {href:"/settings",label:"Preferences",description:"Choose privacy, communication, and notification settings.",icon:"⚙"},
+ {href:"/account",label:"Account & security",description:"Manage your password, sign-in, and account access.",icon:"▣"},
+];
+const missionItems=[
+ {href:"/about",label:"About L&F",description:"Understand the mission, values, and direction.",icon:"▤"},
+ {href:GIVE_URL,label:"Give",description:"Support the ministry through its giving page.",icon:"♡",external:true},
+ {href:"/feedback",label:"Feedback",description:"Tell us what is working and what needs attention.",icon:"□"},
+ {href:"/support",label:"Help & support",description:"Find help using the app and its member tools.",icon:"?"},
 ];
 
 export default async function MorePage(){
- const supabase=await createClient(); const {data:{user}}=await supabase.auth.getUser(); if(!user)redirect("/login?next=%2Fmore");
- const {data:profile}=await supabase.from("profiles").select("role,full_name").eq("id",user.id).single(); const displayName=profile?.full_name?.trim()||user.email?.split("@")[0]||"Member"; const first=displayName.split(" ")[0];
- return <main className="lfp-page pb-24">
-  <section className="relative overflow-hidden"><div aria-hidden className="lfp-grid absolute inset-0"/><div className="lfp-shell relative py-10 sm:py-14"><p className="lfp-eyebrow">More</p><div className="mt-3 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between"><div><h1 className="text-4xl font-black tracking-[-.045em] text-slate-950 sm:text-6xl">{displayName}</h1><p className="mt-3 max-w-2xl text-lg leading-8 text-slate-600">Your account, preferences, prayer history, and help.</p></div><div className="flex flex-wrap items-center gap-3"><ShareButton/><Link href="/profile" className="lfp-button lfp-button-secondary">Edit profile</Link></div></div><div className="mt-7 grid gap-3 sm:grid-cols-3"><Link href="/prayer/my-requests" className="lfp-glass rounded-[1.4rem] p-4"><span className="text-xl text-blue-700">♡</span><span className="ml-3 font-black text-slate-950">My prayers</span></Link><Link href="/notifications" className="lfp-glass rounded-[1.4rem] p-4"><span className="text-xl text-blue-700">♢</span><span className="ml-3 font-black text-slate-950">Notifications</span></Link><Link href="/settings" className="lfp-glass rounded-[1.4rem] p-4"><span className="text-xl text-blue-700">⚙</span><span className="ml-3 font-black text-slate-950">Preferences</span></Link></div></div></section>
-  <div className="lfp-shell py-8 sm:py-12"><p className="text-sm font-bold text-slate-500">Welcome back, {first}.</p><div className="mt-8 space-y-10">{groups.map(group=><section key={group.title}><p className="lfp-eyebrow">{group.eyebrow}</p><h2 className="mt-2 text-2xl font-black text-slate-950">{group.title}</h2><div className="mt-5 grid gap-3 md:grid-cols-2">{group.items.map(item=>{const cls="lfp-card group flex items-start gap-4 p-5"; const body=<><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-xl text-blue-700">{item.icon}</span><span className="min-w-0 flex-1"><span className="flex items-center justify-between gap-3"><span className="text-lg font-black text-slate-950">{item.label}</span><span className="text-blue-700 transition group-hover:translate-x-1">→</span></span><span className="mt-1 block text-sm leading-6 text-slate-600">{item.description}</span></span></>;return item.external?<a key={item.label} href={item.href} target="_blank" rel="noopener noreferrer" className={cls}>{body}</a>:<Link key={item.label} href={item.href} className={cls}>{body}</Link>})}</div></section>)}</div>
-   {profile?.role==="admin"&&<section className="mt-10 rounded-[2rem] bg-[rgb(var(--lfp-ink))] p-7 text-white"><p className="text-[11px] font-black uppercase tracking-[.17em] text-sky-300">Administration</p><div className="mt-3 grid gap-5 sm:grid-cols-[1fr_auto] sm:items-center"><div><h2 className="text-2xl font-black">Administration Center</h2><p className="mt-2 leading-7 text-slate-300">Manage prayer requests, people, content, applications, and platform operations.</p></div><Link href="/admin" className="lfp-button bg-white text-slate-950">Open Admin</Link></div></section>}
+ const supabase=await createClient();
+ const {data:{user}}=await supabase.auth.getUser();
+ if(!user)redirect("/login?next=%2Fmore");
+ const {data:profile}=await supabase.from("profiles").select("role,preview_role,is_active,full_name").eq("id",user.id).single();
+ const role=profile?.is_active===true?getEffectiveRole(profile.role,profile.preview_role):"member";
+ const isAdmin=role==="admin";
+ const canLeadStudies=canManageStudies(role);
+ const displayName=profile?.full_name?.trim()||user.email?.split("@")[0]||"Member";
+ return <main className="lfp-page">
+  <section className="border-b border-slate-200/80 bg-white/45"><div className="lfp-shell py-10 sm:py-14"><p className="lfp-eyebrow">More</p><h1 className="mt-2 text-4xl font-black tracking-[-.045em] text-slate-950 sm:text-6xl">Your account</h1><p className="mt-3 max-w-2xl text-lg leading-8 text-slate-600">{displayName}, manage your details, preferences, and support in one place.</p></div></section>
+  <div className="lfp-shell space-y-10 py-8 sm:py-10">
+   <section><p className="lfp-eyebrow">Personal</p><h2 className="mt-2 text-2xl font-black text-slate-950">My life with L&amp;F</h2><div className="mt-4 grid gap-3 md:grid-cols-2">{personalItems.map(item=><AccountCard key={item.label} {...item}/>)}</div></section>
+   <section><div className="flex flex-wrap items-end justify-between gap-3"><div><p className="lfp-eyebrow">Mission &amp; support</p><h2 className="mt-2 text-2xl font-black text-slate-950">The Lost &amp; Found Project</h2></div><ShareButton/></div><div className="mt-4 grid gap-3 md:grid-cols-2">{missionItems.map(item=><AccountCard key={item.label} {...item}/>)}</div></section>
+   {canLeadStudies&&!isAdmin&&<section className="rounded-3xl border border-indigo-100 bg-indigo-50/70 p-6 sm:flex sm:items-center sm:justify-between"><div><p className="text-xs font-black uppercase tracking-[.16em] text-indigo-700">Leadership</p><h2 className="mt-2 text-xl font-black text-slate-950">Study workspace</h2><p className="mt-2 text-sm leading-6 text-slate-600">Open your facilitator tools for assigned groups and live studies.</p></div><Link href="/admin/studies" className="lfp-button mt-4 bg-indigo-700 text-white sm:mt-0">Open workspace</Link></section>}
+   {isAdmin&&<section className="rounded-3xl bg-slate-950 p-6 text-white sm:flex sm:items-center sm:justify-between"><div><p className="text-xs font-black uppercase tracking-[.16em] text-sky-300">Administration</p><h2 className="mt-2 text-xl font-black">Administration Center</h2><p className="mt-2 text-sm leading-6 text-slate-300">Manage ministry operations, content, and member care.</p></div><Link href="/admin" className="lfp-button mt-4 bg-white text-slate-950 sm:mt-0">Open Admin</Link></section>}
   </div>
  </main>;
+}
+
+function AccountCard({href,label,description,icon,external}:{href:string;label:string;description:string;icon:string;external?:boolean}){
+ const className="group flex min-h-24 items-start gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md";
+ const body=<><span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-lg text-blue-700">{icon}</span><span className="min-w-0 flex-1"><span className="flex items-center justify-between gap-3"><span className="font-black text-slate-950">{label}</span><span aria-hidden="true" className="text-blue-700 transition group-hover:translate-x-1">→</span></span><span className="mt-1 block text-sm leading-6 text-slate-600">{description}</span></span></>;
+ return external?<a href={href} target="_blank" rel="noopener noreferrer" className={className}>{body}</a>:<Link href={href} className={className}>{body}</Link>;
 }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import MemberPageHeader from "@/components/MemberPageHeader";
 
 const helpGroups = [
   {
@@ -77,15 +78,8 @@ export default async function SupportPage() {
   if (!user) redirect("/login?next=%2Fsupport");
 
   return (
-    <main className="lfp-page pb-20">
-      <section className="relative overflow-hidden bg-slate-950 text-white">
-        <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_85%_10%,rgba(124,58,237,0.32),transparent_32rem),radial-gradient(circle_at_10%_100%,rgba(245,190,67,0.2),transparent_28rem)]" />
-        <div className="lfp-shell relative py-14 sm:py-20">
-          <p className="text-xs font-black uppercase tracking-[0.2em] text-amber-300">Help & Support</p>
-          <h1 className="mt-4 max-w-4xl text-4xl font-black tracking-tight sm:text-6xl">Find the next answer without hitting a dead end.</h1>
-          <p className="mt-5 max-w-3xl text-lg leading-8 text-indigo-100/75">Use the shortcuts, frequently asked questions, and feedback tools below to resolve common issues and reach the right part of the platform.</p>
-        </div>
-      </section>
+    <main className="lfp-page">
+      <MemberPageHeader eyebrow="Help & support" title="Find the next answer without hitting a dead end." description="Use the shortcuts and answers below to reach the right part of the platform." />
 
       <div className="lfp-shell py-10 sm:py-14">
         <section>
@@ -134,7 +128,7 @@ export default async function SupportPage() {
           </div>
         </section>
 
-        <section className="mt-14 rounded-[2rem] bg-gradient-to-br from-indigo-600 to-violet-700 p-7 text-white shadow-2xl sm:p-10">
+        <section className="mt-14 rounded-[2rem] bg-slate-950 p-7 text-white shadow-xl sm:p-10">
           <div className="grid gap-7 lg:grid-cols-[1fr_auto] lg:items-center">
             <div>
               <p className="text-xs font-black uppercase tracking-[0.18em] text-amber-300">Still need help?</p>
@@ -142,8 +136,7 @@ export default async function SupportPage() {
               <p className="mt-3 max-w-2xl leading-7 text-indigo-100/80">Use the existing feedback workflow for account help, bug reports, unclear wording, or feature suggestions. Include the page and action involved whenever possible.</p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Link href="/feedback" className="lfp-button bg-white text-indigo-800 shadow-xl">Contact Support</Link>
-              <Link href="/feedback" className="lfp-button border border-white/25 bg-white/10 text-white">Report a Bug</Link>
+              <Link href="/feedback" className="lfp-button bg-white text-indigo-800 shadow-xl">Send feedback</Link>
             </div>
           </div>
         </section>
