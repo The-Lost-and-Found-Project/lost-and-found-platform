@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getEffectiveRole } from "@/lib/effective-role";
-import { sendPushToUsers } from "@/lib/push/send";
 
 export const dynamic = "force-dynamic";
 
@@ -89,13 +88,5 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     push_status: "pending",
   })));
   if (notificationError) console.error("L&F Live invite notification insert failed", { sessionId, message: notificationError.message });
-  let pushFailed = false;
-  try {
-    await sendPushToUsers(invitedIds, { title: "L&F Live meeting invitation", body: title, url: `/live/${sessionId}` });
-  } catch (error) {
-    pushFailed = true;
-    console.error("L&F Live invite push failed", { sessionId, error: error instanceof Error ? error.message : String(error) });
-  }
-
-  return NextResponse.json({ invited: invitees.length, notificationWarning: Boolean(notificationError) || pushFailed });
+  return NextResponse.json({ invited: invitees.length, notificationWarning: Boolean(notificationError) });
 }
