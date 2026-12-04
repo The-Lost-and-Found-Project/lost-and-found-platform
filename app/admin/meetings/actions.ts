@@ -5,7 +5,6 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getEffectiveRole } from "@/lib/effective-role";
-import { sendPushToUsers } from "@/lib/push/send";
 
 export async function startGeneralMeeting(formData: FormData) {
   const client = await createClient();
@@ -61,11 +60,6 @@ export async function startGeneralMeeting(formData: FormData) {
       link: `/live/${session.id}`,
       push_status: "pending",
     })));
-    try {
-      await sendPushToUsers(invitedIds, { title: "L&F Live meeting invitation", body: title, url: `/live/${session.id}` });
-    } catch (pushError) {
-      console.error("L&F Live meeting invitation push failed", { sessionId: session.id, error: pushError instanceof Error ? pushError.message : String(pushError) });
-    }
   }
 
   revalidatePath("/admin/meetings");
