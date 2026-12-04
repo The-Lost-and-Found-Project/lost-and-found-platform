@@ -169,7 +169,7 @@ export default function PrayerWallTicker({
       {showAll ? (
         <div className="space-y-4">{cards}</div>
       ) : (
-      <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="community-prayers-title">
+      <section className="border-y border-slate-200 py-5 sm:py-6" aria-labelledby="community-prayers-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="community-prayers-title" className="text-xl font-black text-slate-950">
             Prayers from our community
@@ -181,7 +181,7 @@ export default function PrayerWallTicker({
           ) : null}
         </div>
         <p className="mt-2 text-sm text-slate-500">Newest requests appear first. Open a two-line preview to read it fully.</p>
-        <div className="mt-4 overflow-hidden rounded-2xl border border-slate-100 bg-slate-50/70">
+        <div className="mt-4 overflow-hidden border-y border-slate-200/80 bg-white/50">
           <TickerScroll heightClass="h-64">{cards}</TickerScroll>
         </div>
       </section>

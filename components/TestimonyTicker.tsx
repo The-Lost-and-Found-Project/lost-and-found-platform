@@ -160,7 +160,7 @@ export default function TestimonyTicker({
       {showAll ? (
         <div className="space-y-4">{cards}</div>
       ) : (
-      <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="community-testimonies-title">
+      <section className="border-y border-slate-200 py-5 sm:py-6" aria-labelledby="community-testimonies-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="community-testimonies-title" className="text-xl font-black text-slate-950">
             Testimonies from our community
@@ -172,7 +172,7 @@ export default function TestimonyTicker({
           ) : null}
         </div>
         <p className="mt-2 text-sm text-slate-500">Scan the two-line previews, then open a story to read it in full.</p>
-        <div className="mt-4 overflow-hidden rounded-2xl border border-slate-100 bg-slate-50/70">
+        <div className="mt-4 overflow-hidden border-y border-slate-200/80 bg-white/50">
           <TickerScroll heightClass="h-64">{cards}</TickerScroll>
         </div>
       </section>
