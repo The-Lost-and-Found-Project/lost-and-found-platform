@@ -68,10 +68,6 @@ export default async function AdminNotificationsPage() {
     .order("push_attempted_at", { ascending: false })
     .limit(50);
 
-  if (uncertainError) {
-    throw new Error("Unable to load uncertain push deliveries.");
-  }
-
   return (
     <main className="lfp-page pb-24">
       <section className="bg-slate-950 text-white">
@@ -104,7 +100,11 @@ export default async function AdminNotificationsPage() {
             recipient details or message content.
           </p>
           <div className="mt-4 grid gap-3">
-            {uncertainDeliveries?.length ? (
+            {uncertainError ? (
+              <div className="lfp-card border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-950" role="alert">
+                Push reconciliation needs a database update and is temporarily unavailable. You can still compose broadcasts and review their history.
+              </div>
+            ) : uncertainDeliveries?.length ? (
               uncertainDeliveries.map((delivery) => (
                 <article key={delivery.id} className="lfp-card grid gap-4 p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
