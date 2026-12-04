@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { provisionMeetSpace } from "@/lib/google-meet/server";
-import { sendPushToUsers } from "@/lib/push/send";
 import { getEffectiveRole } from "@/lib/effective-role";
 import { JAMES_STUDY_CARDS, JAMES_STUDY_DESCRIPTION, JAMES_STUDY_SUBTITLE, JAMES_STUDY_TITLE } from "@/lib/studies/james-wisdom-study";
 import { JAMES_STUDY_LEADER_NOTES } from "@/lib/studies/james-wisdom-leader-notes";
@@ -95,10 +94,10 @@ export async function createLiveSession(f:FormData){
  const when=new Intl.DateTimeFormat("en-US",{dateStyle:"medium",timeStyle:"short",timeZone:"America/New_York"}).format(new Date(scheduledStart));
  const{error:notificationError}=await db.from("notifications").insert(participantIds.map(user_id=>({user_id,type:"live_study",title:"Live Study Scheduled",body:`${study.title} · ${when} ET`,link:"/events",push_status:"pending"})));
  if(notificationError)console.error("Live study in-app notification save failed",{sessionId:session.id,message:notificationError.message});
- let pushDelivered=true;try{await sendPushToUsers(participantIds,{title:"Live Study Scheduled",body:`${study.title} · ${when} ET`,url:"/events"});}catch(pushError){pushDelivered=false;console.error("Live study push send failed",{sessionId:session.id,error:pushError instanceof Error?pushError.message:String(pushError)});}
+
  revalidatePath("/admin/studies");revalidatePath("/admin/studies/groups");revalidatePath("/dashboard");revalidatePath("/events");revalidatePath(`/studies/${bibleStudyId}`);
- console.info("Live study saved",{sessionId:session.id,participantCount:participantIds.length,pushDelivered});
- return{ok:true,id:session.id,participantCount:participantIds.length,pushDelivered,notificationStored:!notificationError};
+ console.info("Live study saved",{sessionId:session.id,participantCount:participantIds.length,notificationStored:!notificationError});
+ return{ok:true,id:session.id,participantCount:participantIds.length,notificationStored:!notificationError};
 }
 
 async function assertSessionManager(sessionId:string){
@@ -138,7 +137,7 @@ export async function releaseDailyPath(f:FormData){
  if(error)throw new Error(error.message);
  const{error:notificationError}=await db.from("notifications").insert(ids.map(user_id=>({user_id,type:"daily_study",title:"Day 1 is ready",body:`Continue ${study.title||"your Bible study"} in Daily Path.`,link:`/study-path/${sessionId}/1`,push_status:"pending"})));
  if(notificationError)console.error("Daily Path notification save failed",{sessionId,message:notificationError.message});
- try{await sendPushToUsers(ids,{title:"Day 1 is ready",body:`Continue ${study.title||"your Bible study"} in Daily Path.`,url:`/study-path/${sessionId}/1`});}catch(pushError){console.error("Daily Path push send failed",{sessionId,error:pushError instanceof Error?pushError.message:String(pushError)});}
+
  revalidatePath("/admin/studies");revalidatePath("/dashboard");revalidatePath(`/studies/${session.bible_study_id}`);
  return;
 }
