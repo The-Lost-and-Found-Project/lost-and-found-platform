@@ -40,6 +40,7 @@ function SessionRow({
   groupName,
   facilitatorName,
   participantCount,
+  readyToStart,
 }: {
   session: Session;
   studyTitle: string;
@@ -48,9 +49,9 @@ function SessionRow({
   groupName: string;
   facilitatorName: string;
   participantCount: number;
+  readyToStart: boolean;
 }) {
   const isLive = session.status === "live";
-  const readyToStart = session.status === "scheduled" && new Date(session.scheduled_start).getTime() <= Date.now();
   return (
     <article className="grid gap-4 border-b border-slate-200 py-5 last:border-b-0 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
       <div className="min-w-0">
@@ -124,6 +125,7 @@ export default async function AdminMeetingsPage({ searchParams }: { searchParams
     <SessionRow
       key={session.id}
       session={session}
+      readyToStart={session.status === "scheduled" && new Date(session.scheduled_start).getTime() <= now.getTime()}
       studyTitle={studyMap.get(session.bible_study_id || "")?.title ?? session.meeting_title ?? "L&F Live meeting"}
       studySubtitle={studyMap.get(session.bible_study_id || "")?.subtitle ?? null}
       studyFormat={studyMap.get(session.bible_study_id || "")?.study_format ?? null}
