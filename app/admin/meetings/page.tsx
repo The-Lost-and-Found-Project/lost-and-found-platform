@@ -50,13 +50,14 @@ function SessionRow({
   participantCount: number;
 }) {
   const isLive = session.status === "live";
+  const readyToStart = session.status === "scheduled" && new Date(session.scheduled_start).getTime() <= Date.now();
   return (
     <article className="grid gap-4 border-b border-slate-200 py-5 last:border-b-0 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="font-black text-slate-950">{studyTitle}</h3>
-          <span className={`rounded-full px-2.5 py-1 text-[11px] font-black uppercase tracking-wide ${isLive ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>
-            {isLive ? "Live now" : session.status}
+          <span className={`rounded-full px-2.5 py-1 text-[11px] font-black uppercase tracking-wide ${isLive ? "bg-emerald-100 text-emerald-800" : readyToStart ? "bg-amber-100 text-amber-900" : "bg-slate-100 text-slate-600"}`}>
+            {isLive ? "Live now" : readyToStart ? "Ready to start" : session.status}
           </span>
         </div>
         {studySubtitle && <p className="mt-1 text-sm font-semibold text-slate-600">{studySubtitle}</p>}
@@ -89,10 +90,11 @@ export default async function AdminMeetingsPage({ searchParams }: { searchParams
 
   const db = createAdminClient();
   const now = new Date();
+  const startGraceFloor = new Date(now.getTime() - 4 * 60 * 60 * 1000).toISOString();
   const recentSince = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
   const [liveResult, upcomingResult, recentResult, peopleResult] = await Promise.all([
     db.from("study_sessions").select("id,bible_study_id,meeting_type,meeting_title,group_id,facilitator_user_id,scheduled_start,scheduled_end,ended_at,status,google_meeting_uri").eq("status", "live").order("scheduled_start", { ascending: true }).limit(25),
-    db.from("study_sessions").select("id,bible_study_id,meeting_type,meeting_title,group_id,facilitator_user_id,scheduled_start,scheduled_end,ended_at,status,google_meeting_uri").eq("status", "scheduled").gte("scheduled_start", now.toISOString()).order("scheduled_start", { ascending: true }).limit(40),
+    db.from("study_sessions").select("id,bible_study_id,meeting_type,meeting_title,group_id,facilitator_user_id,scheduled_start,scheduled_end,ended_at,status,google_meeting_uri").eq("status", "scheduled").gte("scheduled_start", startGraceFloor).order("scheduled_start", { ascending: true }).limit(40),
     db.from("study_sessions").select("id,bible_study_id,meeting_type,meeting_title,group_id,facilitator_user_id,scheduled_start,scheduled_end,ended_at,status,google_meeting_uri").eq("status", "completed").gte("ended_at", recentSince).order("ended_at", { ascending: false }).limit(20),
     db.from("profiles").select("id,full_name,email").eq("is_active", true).order("full_name", { ascending: true }).limit(300),
   ]);
@@ -152,7 +154,7 @@ export default async function AdminMeetingsPage({ searchParams }: { searchParams
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Meeting overview">
         {[
           { label: "Live now", value: live.length, detail: "Sessions currently marked live" },
-          { label: "Upcoming", value: upcoming.length, detail: "Scheduled sessions" },
+          { label: "Upcoming / ready", value: upcoming.length, detail: "Scheduled sessions awaiting start" },
           { label: "Meet fallback missing", value: missingRooms, detail: "L&F Live remains available" },
           { label: "Completed · 30 days", value: recent.length, detail: "Recently completed sessions" },
         ].map((metric) => (
@@ -182,7 +184,7 @@ export default async function AdminMeetingsPage({ searchParams }: { searchParams
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white px-5 sm:px-6" aria-labelledby="upcoming-heading">
-        <div className="border-b border-slate-200 py-4"><h2 id="upcoming-heading" className="text-xl font-black text-slate-950">Upcoming sessions <span className="ml-1 text-base text-slate-500">{upcoming.length}</span></h2></div>
+        <div className="border-b border-slate-200 py-4"><h2 id="upcoming-heading" className="text-xl font-black text-slate-950">Upcoming or ready to start <span className="ml-1 text-base text-slate-500">{upcoming.length}</span></h2></div>
         {renderList(upcoming, "No study sessions are scheduled. Use Schedule a gathering to create one.")}
       </section>
 
