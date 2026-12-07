@@ -24,3 +24,16 @@ Official documentation: https://developers.facebook.com/docs/graph-api/reference
 - Admin can access the page from desktop and mobile menus, select destinations, customize captions and copy to clipboard. No selected destination or invalid caption disables copying.
 - Long captions wrap without horizontal overflow. No media upload, draft persistence or automatic posting is implied.
 - Verify source diff, lint, typecheck, build, browser interaction and role-negative tests before merge. Do not claim live connection until read-only API verification and approved test publication.
+
+## Draft and review domain model (December 7)
+
+`lib/social-outreach/workflow.mjs` implements a pure, tested state machine for draft, in_review, approved and changes_requested. This is not yet connected to a database or user interface. Server-provided active/effective admin identity is required; approval additionally needs a trusted server-derived reviewer entitlement. Owner-only approval is the conservative initial configuration until delegated outreach roles are explicitly defined. A save or edit increments the revision and invalidates prior approval. Approval snapshots the exact caption/category/destination/scheduled-time fields; any later change must require a fresh approval. A future media manifest must also be bound to the approval before media publishing is allowed.
+
+### Persistence implementation contract (pending isolated database testing)
+
+- Separate outreach draft records from private prayer/care and internal ministry content. Store UUID, version, status, author, last editor, timestamps, public captions, category, platform toggles, proposed UTC time; keep approval snapshot and reviewer server-written only. No direct authenticated client write grants to approval state or audit rows.
+- Server actions re-read active profile and effective role on every operation, determine reviewer entitlement from server-owned configuration, validate input, and use a transactional compare-and-swap on expected revision. Restrict all read/write paths and RLS to authorized active admins; reject stale versions, never silently overwrite. Audit every transition with actor, version and event timestamp, without storing access tokens.
+- Before queueing, require persisted current approval, approved public media manifest, verified immutable ministry destination IDs and required permissions; recheck all at dispatch. No worker or external publishing action exists yet. Proposed scheduling is not an execution trigger.
+- Keep schema changes out of the production migration path until local database tests and the reviewed migration release gate are available. Local Docker was offline at the time of this batch; no production or shared database changes were attempted.
+
+Targeted tests: `node --test tests/social-outreach.test.mjs tests/social-outreach-workflow.test.mjs` (12 passed on Mac against the exact branch files; full lint/typecheck/build and browser/DB tests still outstanding).
