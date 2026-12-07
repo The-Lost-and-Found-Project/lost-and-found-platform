@@ -25,7 +25,8 @@ test("workspace preserves notes between tab changes and hides facilitator tab fr
  assert.match(ui,/host&&<div/);
  assert.match(ui,/hidden=\{selected!=="personal"\}/);
  assert.match(ui,/facilitator=\{host\}/);
- assert.match(ui,/Private facilitator contact is not enabled yet/);
+ assert.match(ui,/MeetingDirectContact/);
+ assert.match(ui,/MeetingRoomChat/);
  const history=read("app/account/meeting-history/page.tsx");
  assert.match(history,/\.eq\("user_id",user.id\)/);
  assert.match(history,/data\?\.find\(note=>note.session_id===session\)/);
