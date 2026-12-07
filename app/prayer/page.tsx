@@ -26,7 +26,7 @@ function MemberPrayerPage() {
           <p className="text-xs font-black uppercase tracking-[.16em] text-blue-700">How prayer works here</p>
           <h2 className="mt-3 text-xl font-black text-slate-950">Prayer is an action, not a reaction.</h2>
           <p className="mt-3 text-sm leading-6 text-slate-600">When you mark that you prayed, it represents an intentional moment. You can return and pray again when a need stays on your heart.</p>
-          <Link href="/prayer/my-requests" className="mt-4 inline-flex font-black text-blue-700">My prayer journey →</Link>
+
         </div>
         <div className="border-y border-slate-200 py-6">
           <p className="text-xs font-black uppercase tracking-[.16em] text-blue-700">Prayer → Praise → Testimony</p>
