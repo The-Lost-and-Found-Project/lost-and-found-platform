@@ -13,5 +13,5 @@ export default async function SocialOutreachPage() {
   if (error || profile?.is_active !== true || getEffectiveRole(profile.role, profile.preview_role) !== "admin") {
     redirect("/dashboard");
   }
-  return <><SocialOutreachComposer />{process.env.LFP_OUTREACH_DRAFTS_ENABLED === "true" && <OutreachDraftQueue />}</>;
+  return process.env.LFP_OUTREACH_DRAFTS_ENABLED === "true" ? <OutreachDraftQueue /> : <SocialOutreachComposer />;
 }
