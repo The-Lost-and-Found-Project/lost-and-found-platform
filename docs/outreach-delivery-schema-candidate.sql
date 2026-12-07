@@ -48,13 +48,13 @@ alter table public.outreach_delivery_events enable row level security;
 revoke all on public.outreach_delivery_events from public,anon,authenticated,service_role;
 grant select,insert on public.outreach_delivery_events to service_role;
 create function public.outreach_delivery_audit_event() returns trigger
-language plpgsql security invoker set search_path='' as $
+language plpgsql security invoker set search_path='' as $$
 begin
  if tg_op='UPDATE' and new.status=old.status then return new; end if;
  insert into public.outreach_delivery_events(draft_id,platform,previous_status,status,attempt,claim_id)
  values(new.draft_id,new.platform,case when tg_op='UPDATE' then old.status else null end,new.status,new.attempt,new.claim_id);
  return new;
-end $;
+end $$;
 revoke all on function public.outreach_delivery_audit_event() from public,anon,authenticated;
 grant execute on function public.outreach_delivery_audit_event() to service_role;
 create trigger outreach_delivery_audit after insert or update on public.outreach_delivery_jobs
