@@ -31,3 +31,14 @@ test("workspace preserves notes between tab changes and hides facilitator tab fr
  assert.match(history,/\.eq\("user_id",user.id\)/);
  assert.match(history,/sessions\.find\(s=>s.id===session\)/);
 });
+
+test("unified workspace and legacy communication path are mutually exclusive",()=>{
+ const room=read("components/LfLiveRoom.tsx");
+ assert.match(room,/communicationEnabled\?<MeetingCommunicationWorkspace/);
+ assert.match(room,/!communicationEnabled&&<div id="lf-live-communications"><LiveCommunicationsPanel/);
+ const api=read("app/api/live/session/[sessionId]/communications/route.ts");
+ assert.match(api,/if \(process.env.LFP_LIVE_COMMUNICATION_ENABLED === "true"\) return null/);
+ const oldRecap=read("app/live/[sessionId]/recap/page.tsx");
+ assert.match(oldRecap,/isMeetingHost\(session,user.id\)/);
+ assert.match(oldRecap,/if\(process.env.LFP_LIVE_COMMUNICATION_ENABLED==="true"\)redirect\(\x60\/account\/meeting-history\?session=/);
+});
