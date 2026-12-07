@@ -1,7 +1,8 @@
+import {communicationEnabled} from "@/lib/lf-live/communication-rollout";
 import {createClient} from "@/lib/supabase/server";
 import {createAdminClient} from "@/lib/supabase/admin";
 export async function liveCommunicationContext(sessionId:string){
- if(process.env.LFP_LIVE_COMMUNICATION_ENABLED!=="true")return null;
+ if(!communicationEnabled(sessionId))return null;
  const auth=await createClient();const {data:{user},error}=await auth.auth.getUser();
  if(error||!user)return null;
  const db=createAdminClient();

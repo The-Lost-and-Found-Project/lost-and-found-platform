@@ -1,3 +1,4 @@
+import {communicationEnabled} from "@/lib/lf-live/communication-rollout";
 import {NextRequest,NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
 import {createAdminClient} from "@/lib/supabase/admin";
@@ -6,7 +7,7 @@ import {normalizeRecap,canReadRecap,hasRecapContent,RECAP_FIELDS} from "@/lib/lf
 export const dynamic="force-dynamic";
 const reply=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"no-store"}});
 async function access(sessionId:string){
- if(process.env.LFP_LIVE_COMMUNICATION_ENABLED!=="true")return null;
+ if(!communicationEnabled(sessionId))return null;
  const auth=await createClient();const {data:{user},error}=await auth.auth.getUser();if(error||!user)return null;
  const db=createAdminClient();
  const [profile,session,presence]=await Promise.all([

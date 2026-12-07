@@ -37,8 +37,17 @@ test("unified workspace and legacy communication path are mutually exclusive",()
  assert.match(room,/communicationEnabled\?<MeetingCommunicationWorkspace/);
  assert.match(room,/!communicationEnabled&&<div id="lf-live-communications"><LiveCommunicationsPanel/);
  const api=read("app/api/live/session/[sessionId]/communications/route.ts");
- assert.match(api,/if \(process.env.LFP_LIVE_COMMUNICATION_ENABLED === "true"\) return null/);
+ assert.match(api,/if \(communicationEnabled\(sessionId\)\) return null/);
  const oldRecap=read("app/live/[sessionId]/recap/page.tsx");
  assert.match(oldRecap,/isMeetingHost\(session,user.id\)/);
- assert.match(oldRecap,/if\(process.env.LFP_LIVE_COMMUNICATION_ENABLED==="true"\)redirect\(\x60\/account\/meeting-history\?session=/);
+ assert.match(oldRecap,/if\(communicationEnabled\(sessionId\)\)redirect\(\x60\/account\/meeting-history\?session=/);
+});
+
+test("session pilot applies consistently to new and legacy routes",()=>{
+ const rollout=read("lib/lf-live/communication-rollout.ts");
+ assert.match(rollout,/import "server-only"/);
+ assert.match(rollout,/LFP_LIVE_COMMUNICATION_TEST_SESSIONS/);
+ assert.match(rollout,/uuid.test\(sessionId\)/);
+ for(const p of ["app/live/[sessionId]/page.tsx","app/live/[sessionId]/recap/page.tsx","app/api/live/session/[sessionId]/communications/route.ts","app/api/live/session/[sessionId]/personal-notes/route.ts","app/api/live/session/[sessionId]/recap/route.ts","lib/lf-live/communication-access.ts"])assert.match(read(p),/communicationEnabled\(sessionId\)/);
+ assert.match(read("app/account/meeting-history/page.tsx"),/communicationEnabled\(s.id\)/);
 });
