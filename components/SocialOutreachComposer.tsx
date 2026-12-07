@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { validateOutreachCaptions } from "@/lib/social-outreach/policy.mjs";
 
 const categories = ["Scripture & encouragement", "Biblical teaching", "Prayer encouragement", "Marriage & relationships", "Public ministry announcement", "Bimah resources"] as const;
 const field = "w-full min-w-0 rounded-lg border border-[#d9d5cb] bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78856d]";
@@ -14,7 +15,7 @@ export default function SocialOutreachComposer() {
   const [instagramCaption, setInstagramCaption] = useState("");
   const [message, setMessage] = useState("");
   const igText = customize ? instagramCaption : caption;
-  const ready = (facebook || instagram) && (!facebook || !!caption.trim()) && (!instagram || (!!igText.trim() && igText.length <= 2200));
+  const ready = validateOutreachCaptions({ facebook, instagram, facebookCaption: caption, instagramCaption: igText }).ok;
 
   async function copy(value: string) {
     try {
