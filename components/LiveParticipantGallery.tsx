@@ -24,7 +24,7 @@ export default function LiveParticipantGallery({mode,count,children}:{mode:Galle
   const r=panel.getBoundingClientRect(),a=area.getBoundingClientRect();
   return {box:{x:r.left-a.left,y:r.top-a.top,width:r.width,height:r.height},area:{width:a.width,height:a.height,floor}};
  }
- function adjust(kind:"move"|"resize",box:Geometry,area:{width:number;height:number},dx:number,dy:number){
+ function adjust(kind:"move"|"resize",box:Geometry,area:{width:number;height:number;floor:number},dx:number,dy:number){
   if(kind==="move")setGeometry({...box,x:clamp(box.x+dx,0,area.width-box.width),y:clamp(box.y+dy,area.floor,area.height-box.height)});
   else setGeometry({...box,width:clamp(box.width+dx,Math.min(180,area.width-box.x),area.width-box.x),height:clamp(box.height+dy,Math.min(100,area.height-box.y),area.height-box.y)});
  }
