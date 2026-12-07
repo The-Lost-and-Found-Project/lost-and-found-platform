@@ -15,11 +15,14 @@ export default function RecoverAccountPage() {
   useEffect(() => {
     // Email links carry the single-use secret in the fragment, which is not
     // sent in HTTP requests. A GET or mail scanner cannot consume the token.
-    const fragment = window.location.hash.slice(1);
-    const token = new URLSearchParams(fragment).get("token_hash");
-    if (token && /^[A-Za-z0-9_-]{32,256}$/.test(token)) setTokenHash(token);
-    if (fragment) window.history.replaceState(null, "", window.location.pathname + window.location.search);
-    setReady(true);
+    const timer = window.setTimeout(() => {
+      const fragment = window.location.hash.slice(1);
+      const token = new URLSearchParams(fragment).get("token_hash");
+      if (token && /^[A-Za-z0-9_-]{32,256}$/.test(token)) setTokenHash(token);
+      if (fragment) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      setReady(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
   async function verify(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
