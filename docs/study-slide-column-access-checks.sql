@@ -15,6 +15,7 @@ do $$ begin
  if (select count(id) from public.bible_studies)<>1 then raise exception 'Published catalog visibility changed';end if;
  if (select title from public.bible_studies) <> 'Published' then raise exception 'Catalog read failed';end if;
  begin perform slides from public.bible_studies;raise exception 'Raw slides accessible';exception when insufficient_privilege then null;end;
+ begin perform devotional_cards from public.bible_studies;raise exception 'Raw devotional cards accessible';exception when insufficient_privilege then null;end;
  begin perform * from public.bible_studies;raise exception 'Wildcard access allowed';exception when insufficient_privilege then null;end;
 end $$;
 reset role;
