@@ -1,7 +1,7 @@
 import { NextRequest,NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getEffectiveRole } from "@/lib/effective-role";
+import { isMeetingHost } from "@/lib/lf-live/meeting-host.mjs";
 
 const MAX_NOTE_LENGTH=20000;
 const MAX_SLIDE_KEY_LENGTH=160;
@@ -17,8 +17,7 @@ async function facilitatorAccess(sessionId:string){
  ]);
  if(!profile?.is_active)return{error:NextResponse.json({error:"Your L&F account is not active."},{status:403})} as const;
  if(!session)return{error:NextResponse.json({error:"Study session not found."},{status:404})} as const;
- const role=getEffectiveRole(profile.role,profile.preview_role);
- const facilitator=role==="admin"||session.facilitator_user_id===user.id||(!session.facilitator_user_id&&session.created_by===user.id);
+ const facilitator=isMeetingHost(session,user.id);
  if(!facilitator)return{error:NextResponse.json({error:"Facilitator access required."},{status:403})} as const;
  return{db,user,session} as const;
 }

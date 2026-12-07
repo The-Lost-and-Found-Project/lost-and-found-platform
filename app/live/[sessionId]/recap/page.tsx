@@ -19,6 +19,7 @@ export default async function LiveRecapPage({ params, searchParams }: { params: 
   const facilitator = isMeetingHost(session,user.id);
   if (!participant && !facilitator) notFound();
   if (!session.live_ended_at || session.status !== "completed") redirect(`/live/${sessionId}`);
+  if(process.env.LFP_LIVE_COMMUNICATION_ENABLED==="true")redirect(`/account/meeting-history?session=${encodeURIComponent(sessionId)}${warning==="room-close"?"&warning=room-close":""}`);
   const study = Array.isArray(session.bible_studies) ? session.bible_studies[0] : session.bible_studies;
   return <main className="min-h-screen bg-slate-50 px-4 py-10"><div className="mx-auto max-w-3xl"><Link href="/events" className="text-sm font-bold text-blue-800">← Your gatherings</Link><p className="mt-7 text-xs font-black uppercase tracking-widest text-blue-700">L&amp;F Live · Follow up</p><h1 className="mt-2 text-3xl font-black text-slate-950">{study?.title || "Your gathering"}</h1>{warning==="room-close"&&<p role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">The meeting ended, but the video room could not be closed automatically. Please contact support before reopening that room.</p>}<LiveMeetingRecap sessionId={sessionId} facilitator={facilitator}/></div></main>;
 }

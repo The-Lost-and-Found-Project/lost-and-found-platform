@@ -8,6 +8,8 @@ const MAX_BODY = 4000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function access(sessionId: string) {
+  // The unified workspace replaces this compatibility API at cutover.
+  if (process.env.LFP_LIVE_COMMUNICATION_ENABLED === "true") return null;
   const auth = await createClient();
   const { data: { user } } = await auth.auth.getUser();
   if (!user) return null;

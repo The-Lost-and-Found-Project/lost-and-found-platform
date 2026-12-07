@@ -171,10 +171,11 @@ try {
   check(day1.status === 200 && day1.text.includes("Synthetic first teaching"),
     "signed-in participant sees Day 1 after it is released");
   const denied = await request(path + "/1", outsiderCookie);
-  check((denied.status === 404 ||
+  check((redirectsTo(denied, "/dashboard") || denied.status === 404 ||
     (denied.status === 200 && denied.text.includes("NEXT_HTTP_ERROR_FALLBACK;404")
       && denied.text.includes("noindex")))
-    && !denied.text.includes("Synthetic first teaching"),
+    && !denied.text.includes("Synthetic first teaching")
+    && !denied.text.includes("Synthetic second teaching"),
     "unassigned member cannot view another group's devotional page");
   const futureDay2 = await request(path + "/2", ownerCookie);
   check(redirectsTo(futureDay2, path + "/1")
