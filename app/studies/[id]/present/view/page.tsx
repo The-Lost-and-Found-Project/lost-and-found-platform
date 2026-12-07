@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import StudyPresentation from "@/components/StudyPresentation";
+import { audienceSlides } from "@/lib/studies/audience-slides.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,8 @@ export default async function PresentationAudiencePage({ params }: { params: Pro
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/studies/" + id + "/present/view");
 
+  const { data: profile, error: profileError } = await supabase.from("profiles").select("is_active").eq("id", user.id).maybeSingle();
+  if (profileError || profile?.is_active !== true) notFound();
   const db = createAdminClient();
   const { data: study } = await db
     .from("bible_studies")
@@ -19,6 +22,6 @@ export default async function PresentationAudiencePage({ params }: { params: Pro
     .maybeSingle();
   if (!study || !study.is_published) notFound();
 
-  const slides = Array.isArray(study.slides) ? study.slides : [];
+  const slides = audienceSlides(study.slides);
   return <StudyPresentation title={study.title} subtitle={study.subtitle} slides={slides} roomId={study.id} mode="audience" />;
 }

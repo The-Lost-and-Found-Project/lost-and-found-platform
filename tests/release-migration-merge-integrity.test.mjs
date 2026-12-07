@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { expected, currentBase, liveStudio, auditedFixes } from "../scripts/check-release-migration-scope.mjs";
+import { expected, currentBase, liveStudio, auditedFixes, historicalStudyGrants } from "../scripts/check-release-migration-scope.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const prerequisite = "20261110224156_restore_daily_path_release_gate.sql";
@@ -19,7 +19,7 @@ function withFixture(fn) {
     mkdirSync(scriptDir, { recursive: true });
     copyFileSync(join(root, "scripts", "check-release-migration-scope.mjs"),
       join(scriptDir, "check-release-migration-scope.mjs"));
-    for (const [name] of [...expected, ...currentBase, ...liveStudio, ...auditedFixes]) {
+    for (const [name] of [...expected, ...currentBase, ...liveStudio, ...auditedFixes, ...historicalStudyGrants]) {
       copyFileSync(join(root, "supabase", "migrations", name), join(migrationDir, name));
     }
     return fn(tmp, migrationDir);
@@ -78,4 +78,16 @@ test("a real #182 merge file is accepted only if its reviewed checksum matches",
     copyFileSync(source, join(dir, prerequisite));
     assert.equal(runCheck(cwd).status, 0);
   });
+});
+
+test("historical study grants are pinned but never enter the nine-file release bundle", () => {
+ assert.equal(expected.length, 9);
+ assert.equal(historicalStudyGrants.length, 2);
+ for (const [name] of historicalStudyGrants) assert.ok(!expected.some(([file]) => file===name));
+ withFixture((cwd,dir)=>{
+  writeFileSync(join(dir,historicalStudyGrants[0][0]),"-- altered grant\n");
+  const result=runCheck(cwd);
+  assert.notEqual(result.status,0);
+  assert.match(result.stderr,/Migration changed without review/);
+ });
 });
