@@ -254,3 +254,35 @@ body:has(.lf-live-compact),
     padding: 3px 5px;
   }
 }
+
+/* The participant strip is one mounted media tree in all layouts. */
+.lf-live-compact > main { position: relative; }
+.lf-live-compact > main[data-gallery-size="small"] { --gallery-tile: 44px; --gallery-strip: 56px; --gallery-side: 116px; }
+.lf-live-compact > main[data-gallery-size="medium"] { --gallery-tile: 76px; --gallery-strip: 96px; --gallery-side: 164px; }
+.lf-live-compact > main[data-gallery-size="large"] { --gallery-tile: 118px; --gallery-strip: 144px; --gallery-side: 218px; }
+.lf-live-compact .lf-live-participant-gallery { display:flex; flex-direction:column; max-height:min(26dvh,var(--gallery-strip)); }
+.lf-live-compact .lf-live-participant-gallery article { height: min(18dvh,var(--gallery-tile)) !important; aspect-ratio:auto; }
+.lf-live-compact .lf-live-gallery-content > div { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,7rem),1fr)); gap:4px; }
+.lf-live-compact .lf-live-participant-gallery[data-gallery-panel="hidden"] { display:none; }
+.lf-live-compact .lf-live-participant-gallery[data-gallery-panel="float"] {
+  position:absolute; z-index:30; display:flex; max-height:none; padding:0;
+  width:min(var(--gallery-width),100%); height:min(var(--gallery-height),100%);
+  left:clamp(0px,var(--gallery-x),max(0px,calc(100% - var(--gallery-width))));
+  top:clamp(0px,var(--gallery-y),max(0px,calc(100% - var(--gallery-height))));
+  box-shadow:0 12px 30px rgb(0 0 0 / .55);
+}
+.lf-live-compact .lf-live-participant-gallery[data-gallery-panel="float"] article {height: min(100px, var(--gallery-tile)) !important;}
+@media(min-width:1024px) {
+  .lf-live-compact > main[data-gallery-mode="side"] {
+    grid-template-columns:minmax(0,1.65fr) minmax(0,1fr) minmax(0,var(--gallery-side));
+  }
+  .lf-live-compact .lf-live-participant-gallery[data-gallery-panel="side"] {
+    grid-column:3;grid-row:3;max-height:none;
+  }
+  .lf-live-compact .lf-live-participant-gallery[data-gallery-panel="side"] .lf-live-gallery-content > div {grid-template-columns:minmax(0,1fr);}
+}
+@media(max-height:500px) {
+ .lf-live-compact .lf-live-participant-gallery:not([data-gallery-panel="float"]):not([data-gallery-panel="side"]) {max-height:40px;padding:0;}
+ .lf-live-compact .lf-live-participant-gallery[data-gallery-panel="top"] article {height:28px !important;}
+}
+
