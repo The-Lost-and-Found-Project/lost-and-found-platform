@@ -163,8 +163,13 @@ try {
  await expect(contact,b,"GET",undefined,403,"Stale presence cannot access private contact");
  await update("study_session_live_presence",{last_seen_at:new Date().toISOString()},{session_id:session,user_id:bob});
  await update("study_sessions",{facilitator_user_id:bob},{id:session});
- const newHost=await expect(contact+"?attendee="+alice,b,"GET",undefined,200,"New host requests Alice conversation");
- check(newHost.messages.length===0,"Replacement host cannot read former host private thread");
+ await expect(contact+"?attendee="+alice,b,"GET",undefined,403,"Replacement host cannot open former host private thread");
+ const newHostInbox=await expect(contact,b,"GET",undefined,200,"Replacement host opens own inbox");
+ check(newHostInbox.threads.length===0,"Former host conversations do not appear in replacement host inbox");
+ await expect(contact,b,"POST",{attendeeId:alice,body:"Unsolicited host contact"},403,"Replacement host cannot initiate private thread");
+ await expect(contact,a,"POST",{body:"Synthetic message to replacement host"},201,"Attendee can initiate fresh thread with replacement host");
+ const newHost=await expect(contact+"?attendee="+alice,b,"GET",undefined,200,"Replacement host reads new attendee-initiated conversation");
+ check(newHost.messages.length===1&&newHost.messages[0].body==="Synthetic message to replacement host","New thread contains no former host messages");
  await expect(contact+"?attendee="+alice,h,"GET",undefined,403,"Former host cannot read Alice thread after reassignment");
  await update("study_sessions",{facilitator_user_id:host},{id:session});
  execSql("update public.profiles set is_active=false where id='"+alice+"';");
