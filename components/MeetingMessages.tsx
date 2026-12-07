@@ -4,15 +4,15 @@ type Message={id:string;body:string;name?:string;createdAt:string;mine:boolean;u
 type Thread={id:string;name:string;unread:number};
 const btn="rounded-lg bg-[#d9bd7d] px-3 py-2 text-xs font-bold text-[#07111f] disabled:opacity-50";
 function Conversation({endpoint,kind,roomId=null,attendeeId=null,active=true}:{endpoint:string;kind:"room"|"private";roomId?:string|null;attendeeId?:string|null;active?:boolean}){
- const [messages,setMessages]=useState<Message[]>([]),[draft,setDraft]=useState(""),[busy,setBusy]=useState(false),[ready,setReady]=useState(false),[notice,setNotice]=useState("");
+ const [messages,setMessages]=useState<Message[]>([]),[draft,setDraft]=useState(""),[busy,setBusy]=useState(false),[ready,setReady]=useState(false),[notice,setNotice]=useState(""),[canModerate,setCanModerate]=useState(false);
  const query=kind==="room"?"?room="+encodeURIComponent(roomId??"main"):attendeeId?"?attendee="+encodeURIComponent(attendeeId):"";
  const load=useCallback(async(signal?:AbortSignal)=>{try{
   const response=await fetch(endpoint+query,{cache:"no-store",signal});const data=await response.json();
   if(!response.ok)throw Error(data.error||"Conversation unavailable.");
   if(signal?.aborted)return;
-  setMessages(data.messages??[]);setReady(true);
- }catch(e){if(signal?.aborted)return;setMessages([]);setReady(false);setNotice(e instanceof Error?e.message:"Unable to load messages.");}},[endpoint,query]);
- useEffect(()=>{if(!active)return;const controller=new AbortController();void load(controller.signal);const timer=window.setInterval(()=>void load(controller.signal),5000);return()=>{controller.abort();window.clearInterval(timer)}},[active,load]);
+  setMessages(data.messages??[]);setCanModerate(kind==="room"&&data.host===true);setReady(true);setNotice("");
+ }catch(e){if(signal?.aborted)return;setMessages([]);setReady(false);setCanModerate(false);setNotice(e instanceof Error?e.message:"Unable to load messages.");}},[endpoint,query,kind]);
+ useEffect(()=>{if(!active)return;const controller=new AbortController();const initial=window.setTimeout(()=>void load(controller.signal),0);const timer=window.setInterval(()=>void load(controller.signal),5000);return()=>{controller.abort();window.clearTimeout(initial);window.clearInterval(timer)}},[active,load]);
  async function send(read=false){
   if(busy||!ready||(!read&&!draft.trim()))return;
   setBusy(true);setNotice("");
@@ -23,12 +23,13 @@ function Conversation({endpoint,kind,roomId=null,attendeeId=null,active=true}:{e
    if(!read)setDraft("");await load();
   }catch(e){setNotice(e instanceof Error?e.message:"Request failed.");}finally{setBusy(false)}
  }
+ async function remove(id:string){if(!canModerate||busy||!ready||!window.confirm("Remove this message from the room chat?"))return;setBusy(true);setNotice("");try{const response=await fetch(endpoint,{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,roomId})});const data=await response.json();if(!response.ok)throw Error(data.error);await load();}catch(e){setNotice(e instanceof Error?e.message:"Could not remove message.");}finally{setBusy(false)}}
  return <div className="min-w-0 space-y-3">
   <p className="text-xs text-slate-300">{kind==="room"?"Visible to authorized attendees in this room.":"Private between you and the assigned meeting facilitator. Not part of the room chat or recap."} Showing the latest 100 messages.</p>
   <div className="max-h-72 min-h-24 space-y-2 overflow-y-auto rounded-lg border border-white/10 p-2" aria-label="Messages">
    {ready&&!messages.length&&<p className="text-sm text-slate-400">No messages yet.</p>}
    {!ready&&<p className="text-sm text-slate-400">Connecting to conversation…</p>}
-   {messages.map(m=><article key={m.id} className="border-b border-white/10 pb-2"><div className="flex flex-wrap items-center justify-between gap-1 text-xs"><strong>{m.mine?"You":m.name??"Other participant"}{m.unread?" · New":""}</strong><span className="text-slate-400">{new Date(m.createdAt).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}</span></div><p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{m.body}</p></article>)}
+   {messages.map(m=><article key={m.id} className="border-b border-white/10 pb-2"><div className="flex flex-wrap items-center justify-between gap-1 text-xs"><strong>{m.mine?"You":m.name??"Other participant"}{m.unread?" · New":""}</strong><span className="text-slate-400">{new Date(m.createdAt).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}</span></div><p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{m.body}</p>{canModerate&&<button type="button" disabled={busy||!ready} onClick={()=>void remove(m.id)} className="mt-1 text-xs font-bold text-rose-200 underline">Remove message</button>}</article>)}
   </div>
   {kind==="private"&&messages.some(m=>m.unread)&&<button type="button" disabled={busy||!ready} onClick={()=>void send(true)} className="text-xs font-bold underline">Mark displayed messages as read</button>}
   <form onSubmit={e=>{e.preventDefault();void send()}} className="space-y-2"><label className="block text-xs font-bold">{kind==="private"?"Private message":"Message to this room"}<textarea value={draft} onChange={e=>setDraft(e.target.value)} disabled={busy||!ready} maxLength={2000} rows={2} className="mt-1 w-full rounded-lg border border-white/15 bg-[#122238] p-2 text-sm text-white"/></label><button disabled={busy||!ready||!draft.trim()} className={btn}>{busy?"Working…":kind==="private"?"Send privately":"Send to room"}</button></form>
