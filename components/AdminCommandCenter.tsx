@@ -15,7 +15,7 @@ function scheduleDate(value: string) {
 
 export default function AdminCommandCenter({ upcomingSchedule, stats }: { upcomingSchedule: ScheduleItem[]; stats: AdminStats }) {
   const signals = [
-    { label: "Visitor prayer review", value: stats.openPrayerRequests, href: "/admin/prayer-review", action: "Review public submissions", tone: stats.openPrayerRequests > 0 ? "text-[#9a6b21]" : "text-[#30352d]" },
+    { label: "Visitor prayer submissions", value: stats.openPrayerRequests, href: "/admin/prayer-care", action: "Open prayer care", tone: stats.openPrayerRequests > 0 ? "text-[#9a6b21]" : "text-[#30352d]" },
     { label: "Community review", value: stats.moderationAttention, href: "/admin/content", action: "Review praise and testimonies", tone: stats.moderationAttention > 0 ? "text-[#9a5147]" : "text-[#30352d]" },
     { label: "Notification delivery issues", value: stats.notificationIssues, href: "/admin/notifications", action: "Check delivery", tone: stats.notificationIssues > 0 ? "text-[#9a6b21]" : "text-[#30352d]" },
   ];
