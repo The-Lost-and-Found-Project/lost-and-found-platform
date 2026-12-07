@@ -19,9 +19,15 @@ async function access(sessionId:string){
  if(!host&&!attended)return null;
  return {db,userId:user.id,host,attended,ended:session.data.status==="completed"&&!!session.data.live_ended_at,session:session.data};
 }
-export async function GET(_request:NextRequest,{params}:{params:Promise<{sessionId:string}>}){
+export async function GET(request:NextRequest,{params}:{params:Promise<{sessionId:string}>}){
  const {sessionId}=await params;const ctx=await access(sessionId);if(!ctx)return reply({error:"Recap unavailable."},403);
  if(!ctx.ended)return reply({host:ctx.host,ended:false,recap:null});
+ if(request.nextUrl.searchParams.get("sources")==="shared"){
+  if(!ctx.host)return reply({error:"Only the host can select recap sources."},403);
+  const {data,error}=await ctx.db.from("study_session_live_posts").select("id,post_type,title,body,scripture_reference").eq("session_id",sessionId).eq("author_user_id",ctx.userId).eq("is_published",true).in("post_type",["scripture","resource","question","announcement"]).order("created_at",{ascending:false}).limit(50);
+  if(error)return reply({error:"Could not load shared materials."},503);
+  return reply({sources:data??[]});
+ }
  let query=ctx.db.from("study_session_recaps").select("revision,status,content,updated_at,published_at").eq("session_id",sessionId);
  if(!ctx.host)query=query.eq("status","published");
  const {data,error}=await query.maybeSingle();if(error)return reply({error:"Could not load recap."},503);
