@@ -10,6 +10,11 @@ const field="w-full min-w-0 rounded-lg border border-[#d9d5cb] bg-white px-3 py-
 const button="rounded-lg border border-[#d9d5cb] bg-white px-3 py-2 text-sm font-bold disabled:opacity-50";
 const statuses:Record<string,string>={draft:"Draft",in_review:"Awaiting review",approved:"Approved",changes_requested:"Changes requested"};
 
+function localInput(value:string|null){
+ const d=value?new Date(value):null;
+ return d&&Number.isFinite(d.getTime())?new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16):"";
+}
+
 export default function OutreachDraftQueue(){
  const [records,setRecords]=useState<Draft[]>([]);
  const [selected,setSelected]=useState<Draft|null>(null);
@@ -22,8 +27,7 @@ export default function OutreachDraftQueue(){
  const [filter,setFilter]=useState("all");
  function select(record:Draft|null){
    setSelected(record);setContent(record?{...record.content}:empty());
-   const d=record?.content.scheduledAt?new Date(record.content.scheduledAt):null;
-   setTime(d?new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16):"");
+   setTime(localInput(record?.content.scheduledAt ?? null));
  }
  async function refresh(){
    setBusy(true);setNotice("");
@@ -39,8 +43,8 @@ export default function OutreachDraftQueue(){
  function snapshot():Content{
    return {...content,scheduledAt:time?new Date(time).toISOString():null};
  }
- const dirty=selected!==null&&(JSON.stringify(content)!==JSON.stringify(selected.content)||
-    (time?new Date(time).toISOString():null)!==selected.content.scheduledAt);
+ const dirty=selected!==null&&((["category","facebook","instagram","facebookCaption","instagramCaption"] as const).some(key=>content[key]!==selected.content[key])||
+    time!==localInput(selected.content.scheduledAt));
  async function mutate(action:string){
    setBusy(true);setNotice("");
    try{
