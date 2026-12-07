@@ -29,5 +29,5 @@ test("workspace preserves notes between tab changes and hides facilitator tab fr
  assert.match(ui,/MeetingRoomChat/);
  const history=read("app/account/meeting-history/page.tsx");
  assert.match(history,/\.eq\("user_id",user.id\)/);
- assert.match(history,/data\?\.find\(note=>note.session_id===session\)/);
+ assert.match(history,/sessions\.find\(s=>s.id===session\)/);
 });
