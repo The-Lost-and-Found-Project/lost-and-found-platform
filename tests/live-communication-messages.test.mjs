@@ -46,3 +46,13 @@ test("message tables isolated and client roles denied",()=>{
  assert.match(sql,/foreign key\(session_id,room_id\)/);
  assert.match(sql,/revoke all .*anon,authenticated/);
 });
+
+test("moderation checks host identity and current room and excludes removed messages",()=>{
+ const chat=read("app/api/live/session/[sessionId]/room-chat/route.ts");
+ const moderation=chat.slice(chat.indexOf("export async function DELETE"));
+ assert.match(moderation,/if\(!ctx\?\.host\)/);
+ assert.match(moderation,/roomMatches\(body.roomId,roomId\)/);
+ assert.match(moderation,/\.eq\("session_id",sessionId\)\.eq\("id",body.id\)\.is\("removed_at",null\)/);
+ assert.match(moderation,/query\.eq\("room_id",roomId\):query\.is\("room_id",null\)/);
+ assert.match(chat,/\.is\("removed_at",null\)/);
+});
