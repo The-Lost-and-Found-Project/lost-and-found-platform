@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getEffectiveRole } from "@/lib/effective-role";
+import { isMeetingHost } from "@/lib/lf-live/meeting-host.mjs";
 import { breakoutDailyRoomName, closeDailyRoom, createDailyBreakoutRoom, createDailyMeetingToken, ensureDailyBreakoutRoom, ensureDailyRoom, isDailyConfigured } from "@/lib/lf-live/daily";
 
 type Context = {
   db: ReturnType<typeof createAdminClient>;
   userId: string;
   userName: string;
-  facilitator: boolean;
+  host: boolean;
   supervisor: boolean;
   session: { id: string; facilitator_user_id: string | null; created_by: string | null; status: string; live_ended_at: string | null; live_provider: string | null; live_room_name: string | null };
 };
@@ -25,14 +26,15 @@ async function access(sessionId: string): Promise<Context | null> {
   ]);
   if (!profile?.is_active || !session || session.live_ended_at || ["completed", "cancelled"].includes(session.status)) return null;
   const role = getEffectiveRole(profile.role, profile.preview_role);
-  const facilitator = role === "admin" || session.facilitator_user_id === user.id || (!session.facilitator_user_id && session.created_by === user.id);
+  const host = isMeetingHost(session, user.id);
+  const canAccessAsAdministrator = role === "admin";
   let supervisor = false;
   if (role === "supervisor" && session.facilitator_user_id) {
     const { data } = await db.from("facilitator_supervision").select("facilitator_user_id").eq("supervisor_user_id", user.id).eq("facilitator_user_id", session.facilitator_user_id).maybeSingle();
     supervisor = Boolean(data);
   }
-  if (!participant && !facilitator && !supervisor) return null;
-  return { db, userId: user.id, userName: profile.full_name || profile.email || "L&F member", facilitator, supervisor, session };
+  if (!participant && !host && !canAccessAsAdministrator && !supervisor) return null;
+  return { db, userId: user.id, userName: profile.full_name || profile.email || "L&F member", host, supervisor, session };
 }
 
 async function connection(ctx: Context, room?: { id: string; daily_room_name: string } | null) {
@@ -46,7 +48,7 @@ async function connection(ctx: Context, room?: { id: string; daily_room_name: st
   if (room && room.daily_room_name !== dailyRoom.name) {
     await ctx.db.from("study_session_breakout_rooms").update({ daily_room_name: dailyRoom.name }).eq("session_id", ctx.session.id).eq("id", room.id);
   }
-  const token = await createDailyMeetingToken({ roomName: dailyRoom.name, userId: ctx.userId, userName: ctx.userName, owner: ctx.facilitator });
+  const token = await createDailyMeetingToken({ roomName: dailyRoom.name, userId: ctx.userId, userName: ctx.userName, owner: ctx.host });
   return { roomUrl: dailyRoom.url, token, roomId: room?.id ?? null };
 }
 
@@ -64,9 +66,9 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     ctx.db.from("study_session_breakout_assignments").select("room_id").eq("session_id", sessionId).eq("user_id", ctx.userId).maybeSingle(),
   ]);
   const currentRoomId = rooms.some(room => room.id === assignment?.room_id) ? assignment?.room_id ?? null : null;
-  const visibleRooms = ctx.facilitator ? rooms : rooms.filter(room => room.allow_self_select || room.id === currentRoomId);
+  const visibleRooms = ctx.host ? rooms : rooms.filter(room => room.allow_self_select || room.id === currentRoomId);
   let participants: Array<{ userId: string; name: string; roomId: string | null; lastSeenAt: string | null; online: boolean }> = [];
-  if (ctx.facilitator) {
+  if (ctx.host) {
     const cutoff = new Date(Date.now() - 120_000).toISOString();
     const [{ data: assignedParticipants }, { data: presence }] = await Promise.all([
       ctx.db.from("study_session_participants").select("user_id").eq("study_session_id", sessionId),
@@ -96,7 +98,8 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     })),
     participants,
     currentRoomId,
-    facilitator: ctx.facilitator,
+    facilitator: ctx.host,
+    host: ctx.host,
   }, { headers: { "Cache-Control": "no-store" } });
 }
 
@@ -108,8 +111,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const action = String(body.action || "");
   const now = new Date().toISOString();
 
-  if (["create", "assign", "toggle-choice", "close-all", "set-briefing"].includes(action) && !ctx.facilitator) {
-    return NextResponse.json({ error: "Facilitator access required." }, { status: 403 });
+  if (["create", "assign", "toggle-choice", "close-all", "set-briefing"].includes(action) && !ctx.host) {
+    return NextResponse.json({ error: "Only the meeting host can manage breakout rooms." }, { status: 403 });
   }
 
   if (action === "create") {
@@ -208,7 +211,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const requestedId = body.roomId ? String(body.roomId) : null;
       if (requestedId) {
         const { data: candidate } = await ctx.db.from("study_session_breakout_rooms").select("id,daily_room_name,allow_self_select").eq("session_id", sessionId).eq("id", requestedId).eq("is_active", true).maybeSingle();
-        if (!candidate || (!ctx.facilitator && !candidate.allow_self_select)) return NextResponse.json({ error: "That room is not open for self-selection." }, { status: 400 });
+        if (!candidate || (!ctx.host && !candidate.allow_self_select)) return NextResponse.json({ error: "That room is not open for self-selection." }, { status: 400 });
         room = candidate;
       }
       const { error } = await ctx.db.from("study_session_breakout_assignments").upsert({ session_id: sessionId, user_id: ctx.userId, room_id: room?.id ?? null, assigned_by: ctx.userId, updated_at: now }, { onConflict: "session_id,user_id" });

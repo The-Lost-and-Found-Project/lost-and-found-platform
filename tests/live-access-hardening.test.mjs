@@ -28,7 +28,7 @@ test("assigned supervisors have consistent observer access without facilitator c
   assert.match(source,/facilitator_supervision/);
   assert.match(source,/supervisor/);
  }
- assert.match(state,/if\(!ctx\?\.facilitator\)return NextResponse\.json\(\{error:"Facilitator access required"/);
+ assert.match(state,/if\(!ctx\?\.host\)return NextResponse\.json\(\{error:"Meeting host access required"/);
 });
 
 test("live state, presence, and end routes reject inactive accounts",()=>{

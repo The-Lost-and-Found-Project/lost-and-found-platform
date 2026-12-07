@@ -1,26 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getEffectiveRole } from "@/lib/effective-role";
+import { isMeetingHost } from "@/lib/lf-live/meeting-host.mjs";
 
 export const dynamic = "force-dynamic";
 const MAX_BODY = 4000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function access(sessionId: string) {
   const auth = await createClient();
   const { data: { user } } = await auth.auth.getUser();
   if (!user) return null;
   const db = createAdminClient();
-  const [{ data: profile }, { data: session }, { data: participant }] = await Promise.all([
+  const [{ data: profile }, { data: session }, { data: participant }, { data: presence }] = await Promise.all([
     db.from("profiles").select("role,preview_role,is_active,full_name").eq("id", user.id).maybeSingle(),
     db.from("study_sessions").select("id,facilitator_user_id,created_by,status,live_ended_at").eq("id", sessionId).maybeSingle(),
     db.from("study_session_participants").select("user_id").eq("study_session_id", sessionId).eq("user_id", user.id).maybeSingle(),
+    db.from("study_session_live_presence").select("user_id,last_seen_at,left_at").eq("session_id",sessionId).eq("user_id",user.id).maybeSingle(),
   ]);
-  if (!profile?.is_active || !session) return null;
-  const role = getEffectiveRole(profile.role, profile.preview_role);
-  const facilitator = role === "admin" || session.facilitator_user_id === user.id || (!session.facilitator_user_id && session.created_by === user.id);
+  if (profile?.is_active !== true || !session || session.status==="cancelled") return null;
+  const facilitator = isMeetingHost(session,user.id);
   if (!participant && !facilitator) return null;
-  return { db, user, profile, session, participant: Boolean(participant), facilitator };
+  return { db, user, profile, session, participant: Boolean(participant), facilitator, attended: Boolean(presence), present: Boolean(presence && !presence.left_at && Date.parse(presence.last_seen_at)>=Date.now()-120000) };
 }
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) {
@@ -34,13 +35,21 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ body: data?.body || "", updatedAt: data?.updated_at || null }, { headers: { "Cache-Control": "no-store" } });
   }
   if (channel === "recap") {
-    if (!ctx.session.live_ended_at && ctx.session.status !== "completed") return NextResponse.json({ error: "The recap will be available after the meeting ends." }, { status: 409 });
+    if (!ctx.facilitator && !ctx.attended) return NextResponse.json({error:"Recaps are for meeting attendees."},{status:403});
+    if (!ctx.session.live_ended_at || ctx.session.status !== "completed") return NextResponse.json({ error: "The recap will be available after the meeting ends." }, { status: 409 });
     const { data, error } = await ctx.db.from("study_session_live_recaps").select("body,updated_at,author_user_id").eq("session_id", sessionId).maybeSingle();
     if (error) return NextResponse.json({ error: "Could not load the meeting recap." }, { status: 500 });
     return NextResponse.json({ recap: data || null }, { headers: { "Cache-Control": "no-store" } });
   }
   if (!["room", "facilitator"].includes(channel)) return NextResponse.json({ error: "Unknown communication channel." }, { status: 400 });
+  if (!ctx.present || ctx.session.status!=="live" || ctx.session.live_ended_at) return NextResponse.json({error:"Join the active meeting to use chat."},{status:403});
+  // Legacy chat is meeting-wide and cannot safely represent a breakout conversation.
+  if(channel==="room"){
+    const {data:assignment,error}=await ctx.db.from("study_session_breakout_assignments").select("room_id").eq("session_id",sessionId).eq("user_id",ctx.user.id).maybeSingle();
+    if(error||assignment?.room_id)return NextResponse.json({error:"Main-room chat is unavailable in a breakout room."},{status:403});
+  }
   const directQuery = request.nextUrl.searchParams.get("participantId");
+  if(directQuery && !UUID.test(directQuery))return NextResponse.json({error:"Invalid participant."},{status:400});
   if (channel === "facilitator" && ctx.facilitator) {
     if (directQuery) {
       const { data: assigned } = await ctx.db.from("study_session_participants").select("user_id").eq("study_session_id", sessionId).eq("user_id", directQuery).maybeSingle();
@@ -82,7 +91,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const body = typeof input?.body === "string" ? input.body.trim() : "";
   if (channel === "recap") {
     if (!ctx.facilitator) return NextResponse.json({ error: "Facilitator access required." }, { status: 403 });
-    if (!ctx.session.live_ended_at && ctx.session.status !== "completed") return NextResponse.json({ error: "End the meeting before publishing its recap." }, { status: 409 });
+    if (!ctx.session.live_ended_at || ctx.session.status !== "completed") return NextResponse.json({ error: "End the meeting before publishing its recap." }, { status: 409 });
     if (body.length > 12000) return NextResponse.json({ error: "Recaps must be 12,000 characters or fewer." }, { status: 413 });
     const updatedAt = new Date().toISOString();
     const { error } = await ctx.db.from("study_session_live_recaps").upsert({ session_id: sessionId, author_user_id: ctx.user.id, body, updated_at: updatedAt }, { onConflict: "session_id" });
@@ -90,11 +99,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ ok: true, updatedAt });
   }
   if (!["room", "facilitator"].includes(channel) || !body || body.length > MAX_BODY) return NextResponse.json({ error: "Write a message up to 4,000 characters." }, { status: 400 });
-  if (ctx.session.live_ended_at || ["completed", "cancelled"].includes(ctx.session.status)) return NextResponse.json({ error: "This meeting has ended." }, { status: 410 });
+  if (!ctx.present || ctx.session.status !== "live" || ctx.session.live_ended_at) return NextResponse.json({ error: "This meeting has ended." }, { status: 410 });
+  if(channel==="room"){
+    const {data:assignment,error}=await ctx.db.from("study_session_breakout_assignments").select("room_id").eq("session_id",sessionId).eq("user_id",ctx.user.id).maybeSingle();
+    if(error||assignment?.room_id)return NextResponse.json({error:"Main-room chat is unavailable in a breakout room."},{status:403});
+  }
   let recipient: string | null = null;
   if (channel === "facilitator") {
     recipient = ctx.facilitator ? (typeof input?.recipientUserId === "string" ? input.recipientUserId : "") : (ctx.session.facilitator_user_id || ctx.session.created_by);
-    if (!recipient) return NextResponse.json({ error: "A facilitator is not assigned to this meeting." }, { status: 409 });
+    if (!recipient || !UUID.test(recipient) || recipient===ctx.user.id) return NextResponse.json({ error: "A facilitator is not assigned to this meeting." }, { status: 409 });
     if (ctx.facilitator) {
       const { data: assigned } = await ctx.db.from("study_session_participants").select("user_id").eq("study_session_id", sessionId).eq("user_id", recipient).maybeSingle();
       if (!assigned) return NextResponse.json({ error: "Choose a participant in this meeting." }, { status: 400 });

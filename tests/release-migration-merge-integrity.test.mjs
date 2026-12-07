@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { expected, currentBase, liveStudio, auditedFixes, historicalStudyGrants, historicalPrayerCare } from "../scripts/check-release-migration-scope.mjs";
+import { expected, currentBase, liveStudio, auditedFixes, historicalStudyGrants, historicalPrayerCare, historicalCommunications } from "../scripts/check-release-migration-scope.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const prerequisite = "20261110224156_restore_daily_path_release_gate.sql";
@@ -19,7 +19,7 @@ function withFixture(fn) {
     mkdirSync(scriptDir, { recursive: true });
     copyFileSync(join(root, "scripts", "check-release-migration-scope.mjs"),
       join(scriptDir, "check-release-migration-scope.mjs"));
-    for (const [name] of [...expected, ...currentBase, ...liveStudio, ...auditedFixes, ...historicalStudyGrants, ...historicalPrayerCare]) {
+    for (const [name] of [...expected, ...currentBase, ...liveStudio, ...auditedFixes, ...historicalStudyGrants, ...historicalPrayerCare, ...historicalCommunications]) {
       copyFileSync(join(root, "supabase", "migrations", name), join(migrationDir, name));
     }
     return fn(tmp, migrationDir);
@@ -98,6 +98,18 @@ test("historical prayer care migration is pinned and excluded from the offline r
  for(const [file] of historicalPrayerCare)assert.ok(!expected.some(([name])=>name===file));
  for(const [file] of historicalPrayerCare)withFixture((cwd,dir)=>{
   writeFileSync(join(dir,file),"-- altered notification trigger\n");
+  const result=runCheck(cwd);
+  assert.notEqual(result.status,0);
+  assert.match(result.stderr,/Migration changed without review/);
+ });
+});
+
+test("historical communications migration is pinned outside release bundle",()=>{
+ assert.equal(expected.length,9);
+ assert.equal(historicalCommunications.length,1);
+ assert.ok(!expected.some(([file])=>file===historicalCommunications[0][0]));
+ withFixture((cwd,dir)=>{
+  writeFileSync(join(dir,historicalCommunications[0][0]),"-- altered communications SQL\n");
   const result=runCheck(cwd);
   assert.notEqual(result.status,0);
   assert.match(result.stderr,/Migration changed without review/);
