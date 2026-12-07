@@ -59,6 +59,11 @@ const historicalStudyGrants=[
  ["20261204010000_restore_authenticated_study_participant_read.sql","5ba920b6d407dcb8258fe20ad26217afb07f74c802cb6d96521a50c0580ac77a"],
  ["20261204010500_restore_authenticated_study_surface_read.sql","c4df5ce3616f4e2f6070d3c7323cda72c1736a3b5cf7571850b435d52bf43f24"]
 ];
+// Prayer-care alert already installed in production as 20261207191808.
+// Historical source pin only; not part of the offline release bundle.
+const historicalPrayerCare=[
+ ["20261207090000_notify_admins_of_prayer_requests.sql","3e5aed35f6756427e316128d5718421525d51a538cc07956b985a15e0744647b"]
+];
 // #182 is a separately reviewed prerequisite, never part of this bundle.
 const prerequisite=[
  "20261110224156_restore_daily_path_release_gate.sql",
@@ -67,19 +72,19 @@ const prerequisite=[
 const actual=readdirSync(directory).filter(x=>/^202611\d{8}_.*\.sql$/.test(x)).sort();
 const actualDecember=readdirSync(directory).filter(x=>/^202612\d{8}_.*\.sql$/.test(x)).sort();
 const allowed=[...expected,...currentBase].map(x=>x[0]);
-const allowedDecember=[...liveStudio,...auditedFixes,...historicalStudyGrants].map(x=>x[0]);
+const allowedDecember=[...liveStudio,...auditedFixes,...historicalStudyGrants,...historicalPrayerCare].map(x=>x[0]);
 const hasPrerequisite=actual.includes(prerequisite[0]);
 if(hasPrerequisite)allowed.push(prerequisite[0]);
 assert.deepEqual(actual,allowed.sort(),"Unexpected November migration file or version. Review #181 and amend the allowlist before release.");
 assert.deepEqual(actualDecember,allowedDecember.sort(),"Unexpected December migration file or version. Review the schema change before release.");
-for(const [name,hash] of [...expected,...currentBase,...liveStudio,...auditedFixes,...historicalStudyGrants,...(hasPrerequisite?[prerequisite]:[])]){
+for(const [name,hash] of [...expected,...currentBase,...liveStudio,...auditedFixes,...historicalStudyGrants,...historicalPrayerCare,...(hasPrerequisite?[prerequisite]:[])]){
  const actualHash=createHash("sha256").update(readFileSync(join(directory,name))).digest("hex");
  assert.equal(actualHash,hash,`Migration changed without review: ${name}. Re-review the SQL and update the manifest deliberately.`);
 }
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
- console.log("RELEASE SCOPE VALID: 9 reviewed release migrations, 12 pinned current-base migrations, 6 pinned L&F Live migrations, 3 pinned audit remediations, and 2 pinned historical study grants match.");
+ console.log("RELEASE SCOPE VALID: 9 reviewed release migrations, 12 pinned current-base migrations, 6 pinned L&F Live migrations, 3 pinned audit remediations, and 2 pinned historical study grants, and 1 pinned historical prayer-care migration match.");
  console.log("Only the 9 reviewed release migrations enter the offline bundle.");
  console.log("NO DATABASE ACTION TAKEN. Hosted history differs from repository (#181).");
  console.log("DO NOT run unrestricted 'supabase db push' against L&F Production.");
 }
-export {expected, currentBase, liveStudio, auditedFixes, historicalStudyGrants, directory};
+export {expected, currentBase, liveStudio, auditedFixes, historicalStudyGrants, historicalPrayerCare, directory};
