@@ -37,5 +37,50 @@ export default async function AdminPrayerCarePage() {
   const requests = [...(memberRequests.data ?? []), ...(visitorRequests.data ?? [])]
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
-  return <AdminPrayerCareClient requests={requests} />;
+  const requestIds = requests.map((request) => request.id);
+  const auditResult = requestIds.length
+    ? await admin.from("prayer_request_admin_audit")
+        .select("id,prayer_request_id,actor_user_id,action,changed_fields,previous_state,next_state,created_at")
+        .in("prayer_request_id", requestIds)
+        .order("created_at", { ascending: false })
+        .limit(1000)
+    : { data: [], error: null };
+  const auditReady = !auditResult.error;
+  if (auditResult.error) console.error("Prayer audit history is not available yet", auditResult.error.message);
+
+  const auditRows = auditResult.data ?? [];
+  const actorIds = [...new Set(auditRows.flatMap((row) => row.actor_user_id ? [row.actor_user_id] : []))];
+  const actorsResult = actorIds.length
+    ? await admin.from("profiles").select("id,full_name").in("id", actorIds)
+    : { data: [] };
+  const actorNames = new Map((actorsResult.data ?? []).map((actor) => [actor.id, actor.full_name || "Administrator"]));
+  const activityByRequest = new Map<string, Array<{
+    id: string;
+    action: string;
+    changed_fields: string[];
+    previous_state: Record<string, unknown>;
+    next_state: Record<string, unknown>;
+    created_at: string;
+    actor_name: string;
+  }>>();
+  for (const row of auditRows) {
+    const events = activityByRequest.get(row.prayer_request_id) ?? [];
+    events.push({
+      id: row.id,
+      action: row.action,
+      changed_fields: row.changed_fields ?? [],
+      previous_state: row.previous_state ?? {},
+      next_state: row.next_state ?? {},
+      created_at: row.created_at,
+      actor_name: row.actor_user_id ? actorNames.get(row.actor_user_id) ?? "Administrator" : "Former administrator",
+    });
+    activityByRequest.set(row.prayer_request_id, events);
+  }
+
+  const requestsWithActivity = requests.map((request) => ({
+    ...request,
+    activity: activityByRequest.get(request.id) ?? [],
+  }));
+
+  return <AdminPrayerCareClient requests={requestsWithActivity} auditReady={auditReady} />;
 }
