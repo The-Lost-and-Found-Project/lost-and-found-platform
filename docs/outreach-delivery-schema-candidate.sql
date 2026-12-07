@@ -29,6 +29,37 @@ alter table public.outreach_delivery_jobs enable row level security;
 revoke all on public.outreach_delivery_jobs from public,anon,authenticated,service_role;
 grant select,insert,update on public.outreach_delivery_jobs to service_role;
 
+-- Append-only event trail. A claim UUID can never be reused, even after
+-- completion or expiry. This prevents late responses from an earlier claim
+-- being accepted by a later attempt using the same ID.
+create table public.outreach_delivery_events (
+ event_id uuid primary key default gen_random_uuid(),
+ draft_id uuid not null,
+ platform text not null,
+ previous_status text,
+ status text not null,
+ attempt integer not null,
+ claim_id uuid,
+ recorded_at timestamptz not null default clock_timestamp(),
+ foreign key (draft_id,platform) references public.outreach_delivery_jobs(draft_id,platform) on delete restrict
+);
+create unique index outreach_delivery_claim_unique on public.outreach_delivery_events(claim_id) where status='sending';
+alter table public.outreach_delivery_events enable row level security;
+revoke all on public.outreach_delivery_events from public,anon,authenticated,service_role;
+grant select,insert on public.outreach_delivery_events to service_role;
+create function public.outreach_delivery_audit_event() returns trigger
+language plpgsql security invoker set search_path='' as $
+begin
+ if tg_op='UPDATE' and new.status=old.status then return new; end if;
+ insert into public.outreach_delivery_events(draft_id,platform,previous_status,status,attempt,claim_id)
+ values(new.draft_id,new.platform,case when tg_op='UPDATE' then old.status else null end,new.status,new.attempt,new.claim_id);
+ return new;
+end $;
+revoke all on function public.outreach_delivery_audit_event() from public,anon,authenticated;
+grant execute on function public.outreach_delivery_audit_event() to service_role;
+create trigger outreach_delivery_audit after insert or update on public.outreach_delivery_jobs
+for each row execute function public.outreach_delivery_audit_event();
+
 -- Freeze any released draft. A new campaign must use a new draft, rather than
 -- changing an already dispatched revision and accidentally resending it.
 create function public.outreach_freeze_released_draft() returns trigger
