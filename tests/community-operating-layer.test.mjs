@@ -12,7 +12,8 @@ test("community preserves destination and exposes a consistent participation lay
  assert.match(community,/Praise/);
  assert.match(community,/Testimony/);
  assert.match(community,/Care for one another/);
- assert.match(community,/href="\/events"/);
+ assert.match(community,/"Gatherings","Spend time together"[^\n]*"\/events"/);
+ assert.match(community,/<Link key=\{href\} href=\{href\}/);
 });
 
 test("community operating layer keeps discipleship and privacy guardrails explicit",()=>{
