@@ -21,13 +21,13 @@ test("L&F signs a short-lived audience-bound Emmaus assertion",()=>{
  assert.match(source,/EMMAUS_SSO_SECRET/);
 });
 
-test("Emmaus-specific sign-in and sign-up preserve the requested destination without redirecting into L&F auth",()=>{
+test("Bimah-specific sign-in and sign-up preserve the requested destination without redirecting into L&F auth",()=>{
  const login=read("app/emmaus/login/page.tsx");
  const signup=read("app/emmaus/signup/page.tsx");
  assert.match(login,/\/auth\/emmaus\?next=/);
  assert.match(signup,/\/auth\/emmaus\?next=/);
- assert.match(login,/Sign in to Emmaus/);
- assert.match(signup,/Create Emmaus account/);
+ assert.match(login,/Sign in to Bimah/);
+ assert.match(signup,/Create Bimah account/);
  assert.doesNotMatch(login,/redirect\(\`\/login\?source=emmaus/);
  assert.doesNotMatch(signup,/redirect\(\`\/signup\?source=emmaus/);
 });
