@@ -12,7 +12,7 @@ const routes = [
 
 for (const path of routes) {
   const source = fs.readFileSync(path, "utf8");
-  assert.match(source, /select\("role,preview_role,is_active"\)/, path);
-  assert.match(source, /callerProfile\?\.is_active !== true \|\| getEffectiveRole\(callerProfile\?\.role, callerProfile\?\.preview_role\) !== "admin"/, path);
+  assert.match(source, /select\("role,\s*preview_role,\s*is_active"\)/, path);
+  assert.match(source, /(?<profile>callerProfile|profile)\?\.is_active !== true \|\| getEffectiveRole\(\k<profile>\??\.role,\s*\k<profile>\??\.preview_role\) !== "admin"/, path);
 }
 console.log("privileged admin API active guards: ok");
