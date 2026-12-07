@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { expected, currentBase, liveStudio, auditedFixes, historicalStudyGrants } from "../scripts/check-release-migration-scope.mjs";
+import { expected, currentBase, liveStudio, auditedFixes, historicalStudyGrants, historicalPrayerCare } from "../scripts/check-release-migration-scope.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const prerequisite = "20261110224156_restore_daily_path_release_gate.sql";
@@ -19,7 +19,7 @@ function withFixture(fn) {
     mkdirSync(scriptDir, { recursive: true });
     copyFileSync(join(root, "scripts", "check-release-migration-scope.mjs"),
       join(scriptDir, "check-release-migration-scope.mjs"));
-    for (const [name] of [...expected, ...currentBase, ...liveStudio, ...auditedFixes, ...historicalStudyGrants]) {
+    for (const [name] of [...expected, ...currentBase, ...liveStudio, ...auditedFixes, ...historicalStudyGrants, ...historicalPrayerCare]) {
       copyFileSync(join(root, "supabase", "migrations", name), join(migrationDir, name));
     }
     return fn(tmp, migrationDir);
@@ -86,6 +86,18 @@ test("historical study grants are pinned but never enter the nine-file release b
  for (const [name] of historicalStudyGrants) assert.ok(!expected.some(([file]) => file===name));
  withFixture((cwd,dir)=>{
   writeFileSync(join(dir,historicalStudyGrants[0][0]),"-- altered grant\n");
+  const result=runCheck(cwd);
+  assert.notEqual(result.status,0);
+  assert.match(result.stderr,/Migration changed without review/);
+ });
+});
+
+test("historical prayer care migration is pinned and excluded from the offline release",()=>{
+ assert.equal(expected.length,9);
+ assert.equal(historicalPrayerCare.length,1);
+ assert.ok(!expected.some(([name])=>name===historicalPrayerCare[0][0]));
+ withFixture((cwd,dir)=>{
+  writeFileSync(join(dir,historicalPrayerCare[0][0]),"-- altered notification trigger\n");
   const result=runCheck(cwd);
   assert.notEqual(result.status,0);
   assert.match(result.stderr,/Migration changed without review/);
