@@ -62,7 +62,8 @@ const historicalStudyGrants=[
 // Prayer-care alert already installed in production as 20261207191808.
 // Historical source pin only; not part of the offline release bundle.
 const historicalPrayerCare=[
- ["20261207090000_notify_admins_of_prayer_requests.sql","3e5aed35f6756427e316128d5718421525d51a538cc07956b985a15e0744647b"]
+ ["20261207191808_notify_admins_of_prayer_requests.sql","3e5aed35f6756427e316128d5718421525d51a538cc07956b985a15e0744647b"],
+ ["20261207193203_prayer_care_admin_audit.sql","cf867a0caed85af16ae6d0c8aa8841656be1c57aac2c2e7e57cf98e6e6204110"]
 ];
 // #182 is a separately reviewed prerequisite, never part of this bundle.
 const prerequisite=[
@@ -82,7 +83,7 @@ for(const [name,hash] of [...expected,...currentBase,...liveStudio,...auditedFix
  assert.equal(actualHash,hash,`Migration changed without review: ${name}. Re-review the SQL and update the manifest deliberately.`);
 }
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
- console.log("RELEASE SCOPE VALID: 9 reviewed release migrations, 12 pinned current-base migrations, 6 pinned L&F Live migrations, 3 pinned audit remediations, and 2 pinned historical study grants, and 1 pinned historical prayer-care migration match.");
+ console.log("RELEASE SCOPE VALID: 9 reviewed release migrations, 12 pinned current-base migrations, 6 pinned L&F Live migrations, 3 pinned audit remediations, 2 pinned historical study grants, and 2 pinned historical prayer-care migrations match.");
  console.log("Only the 9 reviewed release migrations enter the offline bundle.");
  console.log("NO DATABASE ACTION TAKEN. Hosted history differs from repository (#181).");
  console.log("DO NOT run unrestricted 'supabase db push' against L&F Production.");
