@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getEffectiveRole } from "@/lib/effective-role";
+import { isMeetingHost } from "@/lib/lf-live/meeting-host.mjs";
 
 const themes = new Set(["paper", "night", "olive", "gold"]);
 const visuals = new Set(["none", "cross", "path", "open-book"]);
@@ -21,8 +22,8 @@ async function facilitatorContext(sessionId: string) {
   if (!session) return { response: NextResponse.json({ error: "L&F Live meeting not found." }, { status: 404 }) };
 
   const role = getEffectiveRole(profile.role, profile.preview_role);
-  const facilitator = role === "admin" || session.facilitator_user_id === user.id || (!session.facilitator_user_id && session.created_by === user.id);
-  if (!facilitator) return { response: NextResponse.json({ error: "Facilitator access required." }, { status: 403 }) };
+  const facilitator = isMeetingHost(session, user.id);
+  if (!facilitator) return { response: NextResponse.json({ error: "Meeting host access required." }, { status: 403 }) };
   if (session.live_ended_at || session.status === "completed" || session.status === "cancelled") {
     return { response: NextResponse.json({ error: "This meeting has ended." }, { status: 410 }) };
   }
