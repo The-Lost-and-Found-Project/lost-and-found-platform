@@ -33,3 +33,12 @@ test("history and end flow preserve access checks",()=>{
  assert.match(history,/isMeetingHost\(extra.data,user.id\)/);
  assert.match(room,/communicationEnabled&&data\?\.host\?`\/account\/meeting-history/);
 });
+
+test("recap source selector offers only host-authored published meeting-wide materials",()=>{
+ const api=fs.readFileSync("app/api/live/session/[sessionId]/recap/route.ts","utf8");
+ assert.match(api,/if\(!ctx.host\)return reply\(\{error:"Only the host can select recap sources."/);
+ assert.match(api,/\.eq\("author_user_id",ctx.userId\)\.eq\("is_published",true\)\.in\("post_type",\["scripture","resource","question","announcement"\]\)/);
+ const ui=fs.readFileSync("components/MeetingRecap.tsx","utf8");
+ assert.match(ui,/onClick=\{\(\)=>addSource\(source\)\}/);
+ assert.match(ui,/Nothing is imported automatically/);
+});
