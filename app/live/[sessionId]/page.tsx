@@ -25,5 +25,5 @@ export default async function LiveRoomPage({params}:{params:Promise<{sessionId:s
  const levels=new Set((extensions||[]).map(x=>x.extension_level));
  const adminMinutes=(extensions||[]).filter(x=>x.extension_level==="admin_override").reduce((sum,x)=>sum+Number(x.requested_minutes||0),0);
  const maxMinutes=(levels.has("supervisor_15")?105:levels.has("facilitator_15")?90:75)+adminMinutes;
- return <LfLiveFullscreen><LfLiveRoom communicationEnabled={communicationEnabled(sessionId)} sessionId={sessionId} timingControl={<LfLiveTimingControl sessionId={sessionId} startedAt={session?.live_started_at||null} facilitator={facilitator} initialMaxMinutes={maxMinutes}/>}/></LfLiveFullscreen>;
+ return <LfLiveFullscreen><LfLiveRoom compactLayout={process.env.LFP_LIVE_COMPACT_LAYOUT_DISABLED!=="true"} communicationEnabled={communicationEnabled(sessionId)} sessionId={sessionId} timingControl={<LfLiveTimingControl sessionId={sessionId} startedAt={session?.live_started_at||null} facilitator={facilitator} initialMaxMinutes={maxMinutes}/>}/></LfLiveFullscreen>;
 }
