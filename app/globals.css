@@ -266,9 +266,9 @@ body:has(.lf-live-compact),
 .lf-live-compact .lf-live-participant-gallery[data-gallery-panel="hidden"] { display:none; }
 .lf-live-compact .lf-live-participant-gallery[data-gallery-panel="float"] {
   position:absolute; z-index:30; display:flex; max-height:none; padding:0;
-  width:min(var(--gallery-width),100%); height:min(var(--gallery-height),100%);
+  width:min(var(--gallery-width),100%); height:min(var(--gallery-height),max(0px,calc(100% - var(--gallery-floor))));
   left:clamp(0px,var(--gallery-x),max(0px,calc(100% - var(--gallery-width))));
-  top:clamp(0px,var(--gallery-y),max(0px,calc(100% - var(--gallery-height))));
+  top:clamp(var(--gallery-floor),var(--gallery-y),max(var(--gallery-floor),calc(100% - var(--gallery-height))));
   box-shadow:0 12px 30px rgb(0 0 0 / .55);
 }
 .lf-live-compact .lf-live-participant-gallery[data-gallery-panel="float"] article {height: min(100px, var(--gallery-tile)) !important;}
