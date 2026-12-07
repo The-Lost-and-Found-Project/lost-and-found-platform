@@ -14,6 +14,9 @@ set role service_role;
 do $$ declare h uuid:='00000000-0000-0000-0000-000000000001'; a uuid:='00000000-0000-0000-0000-000000000002'; b uuid:='00000000-0000-0000-0000-000000000003'; s uuid:='00000000-0000-0000-0000-000000000004'; other uuid:='00000000-0000-0000-0000-000000000005'; room uuid:='00000000-0000-0000-0000-000000000006'; begin
  insert into public.study_session_room_chat(session_id,room_id,author_id,body) values(s,null,a,'Main'),(s,room,b,'Breakout');
  begin insert into public.study_session_room_chat(session_id,room_id,author_id,body) values(other,room,a,'Wrong session');raise exception 'cross-session room allowed';exception when foreign_key_violation then null;end;
+ update public.study_session_room_chat set removed_at=now(),removed_by=h where session_id=s and room_id is null;
+ if (select count(*) from public.study_session_room_chat where removed_at is not null)<>1 then raise exception 'moderation scope wrong';end if;
+ begin update public.study_session_room_chat set body='changed';raise exception 'room message mutation allowed';exception when insufficient_privilege then null;end;
  insert into public.study_session_direct_contact(session_id,host_id,attendee_id,author_id,body) values(s,h,a,a,'Private'),(s,h,a,h,'Reply'),(s,h,b,b,'Another thread');
  begin insert into public.study_session_direct_contact(session_id,host_id,attendee_id,author_id,body) values(s,h,a,b,'Invalid author');raise exception 'third party author accepted';exception when check_violation then null;end;
  update public.study_session_direct_contact set read_at=now() where session_id=s and host_id=h and attendee_id=a and author_id<>h;
