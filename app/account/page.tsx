@@ -14,5 +14,5 @@ export default async function AccountPage() {
     redirect("/login?next=%2Faccount");
   }
 
-  return <><AccountClient email={user.email ?? ""} createdAt={user.created_at} />{process.env.LFP_LIVE_COMMUNICATION_ENABLED==="true"&&<div className="mx-auto max-w-4xl px-4 pb-6"><Link href="/account/meeting-history" className="text-sm font-bold underline">My meeting notes</Link></div>}</>;
+  return <><AccountClient email={user.email ?? ""} createdAt={user.created_at} />{process.env.LFP_LIVE_COMMUNICATION_ENABLED==="true"&&<div className="mx-auto max-w-4xl px-4 pb-6"><Link href="/account/meeting-history" className="text-sm font-bold underline">Meeting history &amp; notes</Link></div>}</>;
 }
