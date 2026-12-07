@@ -43,6 +43,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
   if (!["room", "facilitator"].includes(channel)) return NextResponse.json({ error: "Unknown communication channel." }, { status: 400 });
   if (!ctx.present || ctx.session.status!=="live" || ctx.session.live_ended_at) return NextResponse.json({error:"Join the active meeting to use chat."},{status:403});
+  // Legacy chat is meeting-wide and cannot safely represent a breakout conversation.
+  if(channel==="room"){
+    const {data:assignment,error}=await ctx.db.from("study_session_breakout_assignments").select("room_id").eq("session_id",sessionId).eq("user_id",ctx.user.id).maybeSingle();
+    if(error||assignment?.room_id)return NextResponse.json({error:"Main-room chat is unavailable in a breakout room."},{status:403});
+  }
   const directQuery = request.nextUrl.searchParams.get("participantId");
   if(directQuery && !UUID.test(directQuery))return NextResponse.json({error:"Invalid participant."},{status:400});
   if (channel === "facilitator" && ctx.facilitator) {
@@ -95,6 +100,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   }
   if (!["room", "facilitator"].includes(channel) || !body || body.length > MAX_BODY) return NextResponse.json({ error: "Write a message up to 4,000 characters." }, { status: 400 });
   if (!ctx.present || ctx.session.status !== "live" || ctx.session.live_ended_at) return NextResponse.json({ error: "This meeting has ended." }, { status: 410 });
+  if(channel==="room"){
+    const {data:assignment,error}=await ctx.db.from("study_session_breakout_assignments").select("room_id").eq("session_id",sessionId).eq("user_id",ctx.user.id).maybeSingle();
+    if(error||assignment?.room_id)return NextResponse.json({error:"Main-room chat is unavailable in a breakout room."},{status:403});
+  }
   let recipient: string | null = null;
   if (channel === "facilitator") {
     recipient = ctx.facilitator ? (typeof input?.recipientUserId === "string" ? input.recipientUserId : "") : (ctx.session.facilitator_user_id || ctx.session.created_by);
