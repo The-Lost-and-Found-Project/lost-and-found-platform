@@ -3,98 +3,65 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-// Only these columns can ever be touched through this route — an allowlist
-// rather than passing whatever "changes" object the client sends straight
-// through, so this can't be turned into a generic "update any column"
-// endpoint even by an admin's own compromised browser session.
-const ALLOWED_FIELDS = [
-  "status",
-  "answered",
-  "praise_report",
-  "moderation_status",
-  "flagged",
-  "flag_reason",
-  "request_text",
-  "category_id",
-  "is_public",
-  "is_anonymous",
-];
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const ALLOWED_FIELDS = ["status", "answered", "moderation_status", "flagged", "is_public", "is_anonymous"];
+const ALLOWED_STATUSES = ["Submitted", "Reviewed", "Resolved", "Closed", "Escalated", "Withdrawn"];
+const ALLOWED_MODERATION = ["approved", "pending", "rejected"];
 
-const ALLOWED_STATUSES = [
-  "Submitted", "Reviewed", "Resolved", "Closed", "Escalated", "Withdrawn",
-];
-
-// Backs every prayer-request moderation action in the admin dashboard —
-// approve, deny, manual flag, edit, and answered
-// toggles. These used to go straight from the browser to Supabase with the
-// anon key, which meant enforcement depended entirely on RLS policies that
-// aren't version-controlled anywhere. This route re-verifies the caller is
-// an admin on the server (matching the same pattern already used for
-// delete/set-role/set-active) before making any change, using the
-// service-role client to perform the actual write.
 export async function POST(request: NextRequest) {
+  let body: { requestId?: unknown; changes?: unknown };
   try {
-    const body = await request.json();
-    const { requestId, changes } = body ?? {};
-
-    if (!requestId || !changes || typeof changes !== "object") {
-      return NextResponse.json(
-        { error: "Missing requestId or changes" },
-        { status: 400 }
-      );
-    }
-
-    const invalidField = Object.keys(changes).find(
-      (key) => !ALLOWED_FIELDS.includes(key)
-    );
-    if (invalidField) {
-      return NextResponse.json(
-        { error: `Field not allowed: ${invalidField}` },
-        { status: 400 }
-      );
-    }
-
-    if (changes.status && !ALLOWED_STATUSES.includes(changes.status)) {
-      return NextResponse.json({ error: "Invalid prayer workflow status" }, { status: 400 });
-    }
-
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-    }
-
-    const { data: callerProfile } = await supabase
-      .from("profiles")
-      .select("role,preview_role,is_active")
-      .eq("id", user.id)
-      .single();
-
-    if (callerProfile?.is_active !== true || getEffectiveRole(callerProfile?.role, callerProfile?.preview_role) !== "admin") {
-      return NextResponse.json({ error: "Admins only" }, { status: 403 });
-    }
-
-    const admin = createAdminClient();
-    const { data, error } = await admin
-      .from("prayer_requests")
-      .update(changes)
-      .eq("id", requestId)
-      .select(
-        "id, status, answered, praise_report, moderation_status, flagged, flag_reason, request_text, category_id, is_public, is_anonymous"
-      )
-      .single();
-
-    if (error) throw error;
-
-    return NextResponse.json({ success: true, request: data });
-  } catch (err) {
-    console.error("update prayer request error:", err);
-    return NextResponse.json(
-      { error: "Unexpected error updating prayer request" },
-      { status: 500 }
-    );
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Please review the request and try again." }, { status: 400 });
   }
+
+  const requestId = typeof body?.requestId === "string" ? body.requestId : "";
+  const changes = body?.changes;
+  if (!UUID_PATTERN.test(requestId) || !changes || typeof changes !== "object" || Array.isArray(changes)) {
+    return NextResponse.json({ error: "A valid request and changes are required." }, { status: 400 });
+  }
+
+  const changeSet = changes as Record<string, unknown>;
+  const keys = Object.keys(changeSet);
+  if (!keys.length || keys.some((key) => !ALLOWED_FIELDS.includes(key))) {
+    return NextResponse.json({ error: "Only audited workflow fields can be changed here." }, { status: 400 });
+  }
+  if (changeSet.status !== undefined && (typeof changeSet.status !== "string" || !ALLOWED_STATUSES.includes(changeSet.status))) {
+    return NextResponse.json({ error: "Invalid prayer workflow status." }, { status: 400 });
+  }
+  if (changeSet.moderation_status !== undefined && (typeof changeSet.moderation_status !== "string" || !ALLOWED_MODERATION.includes(changeSet.moderation_status))) {
+    return NextResponse.json({ error: "Invalid review decision." }, { status: 400 });
+  }
+  if (keys.some((key) => ["answered", "flagged", "is_public", "is_anonymous"].includes(key) && typeof changeSet[key] !== "boolean")) {
+    return NextResponse.json({ error: "Workflow switches must be true or false." }, { status: 400 });
+  }
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
+
+  const { data: callerProfile, error: profileError } = await supabase
+    .from("profiles")
+    .select("role, preview_role, is_active")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (profileError) return NextResponse.json({ error: "Unable to verify administrator access." }, { status: 500 });
+  if (callerProfile?.is_active !== true || getEffectiveRole(callerProfile.role, callerProfile.preview_role) !== "admin") {
+    return NextResponse.json({ error: "Admins only." }, { status: 403 });
+  }
+
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("admin_update_prayer_request_with_audit", {
+    p_request_id: requestId,
+    p_actor_user_id: user.id,
+    p_changes: changeSet,
+  });
+  if (error) {
+    const status = error.code === "P0002" ? 404 : error.code === "42501" ? 403 : error.code === "22023" ? 400 : 500;
+    if (status === 500) console.error("Audited prayer request update failed", { code: error.code, message: error.message });
+    return NextResponse.json({ error: status === 404 ? "Prayer request not found." : status === 403 ? "Admins only." : status === 400 ? "The requested workflow change is invalid." : "The request could not be updated." }, { status });
+  }
+
+  return NextResponse.json(data);
 }
