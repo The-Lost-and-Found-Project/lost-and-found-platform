@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getEffectiveRole } from "@/lib/effective-role";
 import SocialOutreachComposer from "@/components/SocialOutreachComposer";
+import OutreachDraftQueue from "@/components/OutreachDraftQueue";
 
 export default async function SocialOutreachPage() {
   const supabase = await createClient();
@@ -12,5 +13,5 @@ export default async function SocialOutreachPage() {
   if (error || profile?.is_active !== true || getEffectiveRole(profile.role, profile.preview_role) !== "admin") {
     redirect("/dashboard");
   }
-  return <SocialOutreachComposer />;
+  return <><SocialOutreachComposer />{process.env.LFP_OUTREACH_DRAFTS_ENABLED === "true" && <OutreachDraftQueue />}</>;
 }
