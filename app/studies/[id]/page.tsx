@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import StudyViewer from "@/components/StudyViewer";
 import { ministryPortals } from "@/lib/ministry-hub";
 import { getStudyFormatLabel } from "@/lib/studies/study-format";
@@ -11,8 +12,10 @@ export default async function StudyPage({ params }: { params: Promise<{ id: stri
   const { data: { user } } = await s.auth.getUser();
   if (!user) redirect(`/login?next=/studies/${id}`);
 
+  const { data: profile, error: profileError } = await s.from("profiles").select("is_active").eq("id", user.id).maybeSingle();
+  if (profileError || profile?.is_active !== true) notFound();
   const [{ data: study }, { data: assignments }] = await Promise.all([
-    s.from("bible_studies").select("*").eq("id", id).eq("is_published", true).maybeSingle(),
+    s.from("bible_studies").select("id,title,subtitle,description,ministry_slug,study_format,scripture_refs,downloadable_url,devotional_cards").eq("id", id).eq("is_published", true).maybeSingle(),
     s.from("study_session_participants")
       .select("study_session_id,study_sessions(id,bible_study_id,scheduled_start,scheduled_end,status,daily_path_released_at,ministry_slug)")
       .eq("user_id", user.id),
@@ -33,8 +36,10 @@ export default async function StudyPage({ params }: { params: Promise<{ id: stri
 
   const ministry = ministryPortals.find((m) => m.slug === study.ministry_slug);
   const studyFormat = getStudyFormatLabel(study.study_format);
-  const slides = Array.isArray(study.slides)
-    ? study.slides.map((slide: any) => ({
+  const { data: publishedContent, error: contentError } = await createAdminClient().from("bible_studies").select("slides").eq("id", id).eq("is_published", true).maybeSingle();
+  if (contentError || !publishedContent) notFound();
+  const slides = Array.isArray(publishedContent.slides)
+    ? publishedContent.slides.map((slide: any) => ({
         title: slide?.title,
         body: slide?.body,
         scripture: slide?.scripture,
