@@ -61,3 +61,19 @@ test("moderation checks host identity and current room and excludes removed mess
  assert.match(sql,/security invoker/);
  assert.match(sql,/revoke all on function .* from public,anon,authenticated,service_role/);
 });
+
+test("unread indicator is recipient-scoped, count-only and works outside contact tab",()=>{
+ const api=read("app/api/live/session/[sessionId]/direct-contact/route.ts");
+ const summary=api.slice(api.indexOf('get("summary")==="unread"'),api.indexOf('const requested=request.nextUrl'));
+ assert.match(summary,/select\("id",\{count:"exact",head:true\}\)/);
+ assert.match(summary,/\.eq\("session_id",sessionId\)\.eq\("host_id",ctx.hostId\)\.neq\("author_id",ctx.userId\)\.is\("read_at",null\)/);
+ assert.match(summary,/if\(!ctx.host\)query=query.eq\("attendee_id",ctx.userId\)/);
+ assert.match(summary,/return reply\(\{unread:count\}\)/);
+ assert.doesNotMatch(summary,/select\("body|update\(/);
+ const ui=read("components/MeetingCommunicationWorkspace.tsx");
+ assert.match(ui,/direct-contact\?summary=unread/);
+ assert.match(ui,/document.visibilityState==="hidden"/);
+ assert.match(ui,/window.setInterval\(\(\)=>void refresh\(\),10000\)/);
+ assert.match(ui,/unread private messages/);
+ assert.match(ui,/controller.abort\(\)/);
+});
