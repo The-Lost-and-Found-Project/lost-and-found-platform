@@ -15,7 +15,7 @@ export default async function StudyPage({ params }: { params: Promise<{ id: stri
   const { data: profile, error: profileError } = await s.from("profiles").select("is_active").eq("id", user.id).maybeSingle();
   if (profileError || profile?.is_active !== true) notFound();
   const [{ data: study }, { data: assignments }] = await Promise.all([
-    s.from("bible_studies").select("id,title,subtitle,description,ministry_slug,study_format,scripture_refs,downloadable_url,devotional_cards").eq("id", id).eq("is_published", true).maybeSingle(),
+    s.from("bible_studies").select("id,title,subtitle,description,ministry_slug,study_format,scripture_refs,downloadable_url").eq("id", id).eq("is_published", true).maybeSingle(),
     s.from("study_session_participants")
       .select("study_session_id,study_sessions(id,bible_study_id,scheduled_start,scheduled_end,status,daily_path_released_at,ministry_slug)")
       .eq("user_id", user.id),
@@ -36,7 +36,7 @@ export default async function StudyPage({ params }: { params: Promise<{ id: stri
 
   const ministry = ministryPortals.find((m) => m.slug === study.ministry_slug);
   const studyFormat = getStudyFormatLabel(study.study_format);
-  const { data: publishedContent, error: contentError } = await createAdminClient().from("bible_studies").select("slides").eq("id", id).eq("is_published", true).maybeSingle();
+  const { data: publishedContent, error: contentError } = await createAdminClient().from("bible_studies").select("slides,devotional_cards").eq("id", id).eq("is_published", true).maybeSingle();
   if (contentError || !publishedContent) notFound();
   const slides = Array.isArray(publishedContent.slides)
     ? publishedContent.slides.map((slide: any) => ({
@@ -92,7 +92,7 @@ export default async function StudyPage({ params }: { params: Promise<{ id: stri
           <StudyViewer slides={slides} downloadUrl={study.downloadable_url} />
         </div>
 
-        {Array.isArray(study.devotional_cards) && study.devotional_cards.length > 0 && (
+        {Array.isArray(publishedContent.devotional_cards) && publishedContent.devotional_cards.length > 0 && (
           <section className="mt-12 rounded-[1.8rem] border border-violet-100 bg-violet-50/60 p-6 sm:p-8">
             <p className="lfp-eyebrow">Daily Path</p>
             <h2 className="mt-2 text-3xl font-black">The follow-up journey is released from your gathering.</h2>
