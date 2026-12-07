@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getEffectiveRole } from "@/lib/effective-role";
-import { breakoutDailyRoomName, closeDailyRoom, createDailyBreakoutRoom, createDailyMeetingToken, ensureDailyRoom, isDailyConfigured } from "@/lib/lf-live/daily";
+import { breakoutDailyRoomName, closeDailyRoom, createDailyBreakoutRoom, createDailyMeetingToken, ensureDailyBreakoutRoom, ensureDailyRoom, isDailyConfigured } from "@/lib/lf-live/daily";
 
 type Context = {
   db: ReturnType<typeof createAdminClient>;
@@ -38,10 +38,13 @@ async function access(sessionId: string): Promise<Context | null> {
 async function connection(ctx: Context, room?: { id: string; daily_room_name: string } | null) {
   if (!isDailyConfigured()) throw new Error("L&F Live video is not configured.");
   const dailyRoom = room
-    ? { name: room.daily_room_name, url: `https://${process.env.DAILY_DOMAIN || "lostandfoundproject"}.daily.co/${room.daily_room_name}` }
+    ? await ensureDailyBreakoutRoom(ctx.session.id, room.id, room.daily_room_name)
     : await ensureDailyRoom(ctx.session.id, ctx.session.live_provider === "daily" ? ctx.session.live_room_name : null);
   if (!room && (ctx.session.live_provider !== "daily" || ctx.session.live_room_name !== dailyRoom.name)) {
     await ctx.db.from("study_sessions").update({ live_provider: "daily", live_room_name: dailyRoom.name, updated_at: new Date().toISOString() }).eq("id", ctx.session.id);
+  }
+  if (room && room.daily_room_name !== dailyRoom.name) {
+    await ctx.db.from("study_session_breakout_rooms").update({ daily_room_name: dailyRoom.name }).eq("session_id", ctx.session.id).eq("id", room.id);
   }
   const token = await createDailyMeetingToken({ roomName: dailyRoom.name, userId: ctx.userId, userName: ctx.userName, owner: ctx.facilitator });
   return { roomUrl: dailyRoom.url, token, roomId: room?.id ?? null };
