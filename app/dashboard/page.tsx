@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { readAssignedDailyPath } from "@/lib/studies/daily-path-server";
 import PushPrompt from "@/components/PushPrompt";
 import { ministryPortals } from "@/lib/ministry-hub";
 import { getMarriageCouple } from "@/lib/marriage-couple";
@@ -22,7 +23,7 @@ export default async function DashboardPage(){
   supabase.from("ministry_content").select("id,ministry_slug,title,summary,starts_at,location").eq("is_published",true).eq("content_type","gathering").gte("starts_at",nowIso).order("starts_at",{ascending:true}).limit(1).maybeSingle(),
   supabase.from("content_progress").select("status,progress_percent,updated_at,content_catalog(title,slug,content_type,provenance)").eq("user_id",user.id).neq("status","completed").order("updated_at",{ascending:false}).limit(4),
   supabase.from("memory_verse_progress").select("verse_id",{count:"exact",head:true}).eq("user_id",user.id).lte("next_review_at",nowIso),
-  supabase.from("study_session_participants").select("study_session_id,study_sessions(id,scheduled_start,status,daily_path_released_at,google_meeting_uri,ministry_slug,bible_studies(id,title,devotional_cards))").eq("user_id",user.id).order("assigned_at",{ascending:false}).limit(12),
+  supabase.from("study_session_participants").select("study_session_id,study_sessions(id,scheduled_start,status,daily_path_released_at,google_meeting_uri,ministry_slug,bible_studies(id,title))").eq("user_id",user.id).order("assigned_at",{ascending:false}).limit(12),
   supabase.from("marriage_journey_assignments").select("user_id").eq("user_id",user.id).is("revoked_at",null).maybeSingle(),
   supabase.from("prayer_requests").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("archived",false),
  ]);
@@ -36,7 +37,9 @@ export default async function DashboardPage(){
  const firstName=profile?.full_name?.trim().split(" ")[0]||"friend";
  const nextStep=firstActiveContent?{title:firstActiveContent.title,href:`/library/${firstActiveContent.slug}`,copy:"Continue what you already started.",action:"Continue study"}:dueCount>0?{title:`${dueCount} memory verse${dueCount===1?" is":"s are"} due`,href:"/memory",copy:"A short review keeps Scripture close.",action:"Review verses"}:{title:"Find your next faithful step",href:"/discover",copy:"Study, pray, learn, or connect with your ministry space.",action:"Find a next step"};
  const upcoming=assigned.filter((session:any)=>["scheduled","live"].includes(session.status)&&new Date(session.scheduled_start).getTime()>=nowMs-4*60*60*1000).sort((a:any,b:any)=>+new Date(a.scheduled_start)-+new Date(b.scheduled_start));
- const dailyPaths=assigned.map((session:any)=>{const study=Array.isArray(session.bible_studies)?session.bible_studies[0]:session.bible_studies;const cards=Array.isArray(study?.devotional_cards)?study.devotional_cards:[];if(!cards.length||!session.daily_path_released_at)return null;const release=new Date(session.daily_path_released_at);const unlocked=Math.min(cards.length,Math.max(1,Math.floor((nowMs-release.getTime())/86400000)+1));const completed=new Set((dailyProgress||[]).filter((progress:any)=>progress.study_session_id===session.id&&progress.completed_at).map((progress:any)=>progress.day_number));let nextDay=1;for(let day=1;day<=unlocked;day++){if(!completed.has(day)){nextDay=day;break}nextDay=Math.min(unlocked,day+1)}return{session,study,total:cards.length,unlocked,completed:completed.size,nextDay}}).filter(Boolean) as any[];
+ const pathEntries=await Promise.all(assigned.filter((session:any)=>session.daily_path_released_at).map(async(session:any)=>[session.id,await readAssignedDailyPath(session.id)] as const));
+ const pathById=new Map(pathEntries);
+ const dailyPaths=assigned.map((session:any)=>{const study=Array.isArray(session.bible_studies)?session.bible_studies[0]:session.bible_studies;const path=pathById.get(session.id);if(!path)return null;const {total,unlocked}=path;const completed=new Set((dailyProgress||[]).filter((progress:any)=>progress.study_session_id===session.id&&progress.completed_at).map((progress:any)=>progress.day_number));let nextDay=1;for(let day=1;day<=unlocked;day++){if(!completed.has(day)){nextDay=day;break}nextDay=Math.min(unlocked,day+1)}return{session,study,total,unlocked,completed:completed.size,nextDay}}).filter(Boolean) as any[];
  const featuredPath=dailyPaths[0];
  const nextSession=upcoming[0];
  const nextStudy=nextSession?(Array.isArray(nextSession.bible_studies)?nextSession.bible_studies[0]:nextSession.bible_studies):null;

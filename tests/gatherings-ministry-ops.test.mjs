@@ -85,6 +85,8 @@ test("live study invitations lead members to Gatherings instead of generic Home"
  const actions=read("app/admin/studies/actions.ts");
  const createBody=actions.slice(actions.indexOf("export async function createLiveSession"),actions.indexOf("async function assertSessionManager"));
  assert.match(createBody,/link:"\/events"/);
- assert.match(createBody,/url:"\/events"/);
+ assert.match(createBody,/push_status:"pending"/);
+ const delivery=read("app/api/cron/push-delivery/route.ts");
+ assert.match(delivery,/url: row.link \?\? undefined/);
  assert.doesNotMatch(createBody,/link:"\/dashboard"/);
 });

@@ -32,9 +32,13 @@ test("Invalid card counts and day numbers cannot open content past the DB limit"
 test("The member-facing page and all server actions use the same fail-closed release calculation", () => {
   const page = readFileSync("app/study-path/[sessionId]/[day]/page.tsx", "utf8");
   const actions = readFileSync("app/study-path/[sessionId]/[day]/actions.ts", "utf8");
-  assert.match(page, /getUnlockedDailyPathDay\(session\.daily_path_released_at,cards\.length\)/);
-  assert.match(page, /if\(unlockDay===0\)redirect\("\/dashboard"\)/);
-  assert.match(actions, /getUnlockedDailyPathDay\(session\.daily_path_released_at,cards\.length\)/);
-  assert.match(actions, /if\(unlocked===0\|\|day>unlocked\)throw/);
+  const reader = readFileSync("lib/studies/daily-path-server.ts", "utf8");
+  assert.match(page, /readAssignedDailyPath\(sessionId\)/);
+  assert.match(page, /if\(!path\)redirect\("\/dashboard"\)/);
+  assert.match(page, /if\(day>unlockDay\)redirect/);
+  assert.match(actions, /readAssignedDailyPath\(sessionId\)/);
+  assert.match(actions, /if\(!path\|\|day>path.unlocked\|\|!path.cards\[day-1\]\)throw/);
+  assert.match(reader, /getUnlockedDailyPathDay\(session.data.daily_path_released_at,total\)/);
+  assert.match(reader, /if\(!unlocked\)return null/);
   assert.doesNotMatch(page, /Math\.max\(1,Math\.floor/);
 });
