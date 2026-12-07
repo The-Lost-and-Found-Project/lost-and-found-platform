@@ -45,6 +45,7 @@ const adminGroups: NavGroup[] = [
     label: "Communication & Reports",
     items: [
       { href: "/admin/notifications", label: "Notifications" },
+      { href: "/admin/outreach", label: "Social Media & Outreach" },
       { href: "/admin/feedback", label: "Feedback" },
       { href: "/admin/analytics", label: "Reports" },
     ],
