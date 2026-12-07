@@ -21,7 +21,7 @@ end $$;
 revoke select on table public.study_sessions from authenticated;
 revoke select (google_space_name,google_meeting_code,google_organizer_email,live_room_name,live_custom_slide) on public.study_sessions from public,anon,authenticated;
 grant select (id,bible_study_id,ministry_slug,facilitator_user_id,scheduled_start,scheduled_end,status,google_meeting_uri,created_by,created_at,updated_at,group_id,ended_at,daily_path_released_at,live_started_at,live_ended_at,live_provider,live_participant_minutes,live_slide_index,live_slide_updated_at,live_room_mode,meeting_type,meeting_title) on public.study_sessions to authenticated;
-do $
+do $$
 declare field text;
 begin
  foreach field in array array['google_space_name','google_meeting_code','google_organizer_email','live_room_name','live_custom_slide'] loop
@@ -32,5 +32,5 @@ begin
    raise exception 'Server meeting field unavailable: %',field;
   end if;
  end loop;
-end $;
+end $$;
 commit;
