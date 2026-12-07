@@ -42,3 +42,18 @@ test("recap source selector offers only host-authored published meeting-wide mat
  assert.match(ui,/onClick=\{\(\)=>addSource\(source\)\}/);
  assert.match(ui,/Nothing is imported automatically/);
 });
+
+test("recap availability exposes metadata only to verified active hosts and attendees",()=>{
+ const sql=fs.readFileSync("docs/live-recap-availability-candidate.sql","utf8");
+ assert.match(sql,/returns table\(session_id uuid,published_at timestamptz,revision integer\)/);
+ assert.match(sql,/r.status='published'/);
+ assert.match(sql,/ss.status='completed'/);
+ assert.match(sql,/pr.id=p_user and pr.is_active/);
+ assert.match(sql,/lp.session_id=ss.id and lp.user_id=p_user/);
+ assert.match(sql,/revoke all on function .* from public,anon,authenticated,service_role/);
+ const helper=fs.readFileSync("lib/lf-live/recap-availability.ts","utf8");
+ assert.match(helper,/import "server-only"/);
+ assert.match(helper,/auth.auth.getUser\(\)/);
+ assert.match(helper,/p_user:user.id/);
+ for(const page of ["app/account/page.tsx","app/account/meeting-history/page.tsx","app/dashboard/page.tsx"])assert.match(fs.readFileSync(page,"utf8"),/await readAvailableRecaps\(\)/);
+});
