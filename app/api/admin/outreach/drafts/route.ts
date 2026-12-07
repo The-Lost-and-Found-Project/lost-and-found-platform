@@ -66,7 +66,7 @@ export async function POST(request: Request) {
   const now = new Date().toISOString();
   if (body.action === "create") {
     const result = createOutreachDraft({ id: randomUUID(), content: body.content, actor, now });
-    if (!result.ok || !result.record) return reply({ error: result.reason }, 400);
+    if ("reason" in result) return reply({ error: result.reason }, 400);
     const { data, error } = await db.from("outreach_drafts").insert(toRow(result.record))
       .select(columns).single();
     if (error || !data) return reply({ error: "storage_unavailable" }, 503);
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
   if (!current) return reply({ error: "not_found" }, 404);
   const result = transitionOutreachDraft({ record: fromRow(current), expectedRevision: body.expectedRevision,
     action: body.action, content: body.content, actor, now });
-  if (!result.ok || !result.record) return reply({ error: result.reason },
+  if ("reason" in result) return reply({ error: result.reason },
     result.reason === "stale_revision" ? 409 : result.reason === "approval_forbidden" ? 403 : 400);
   const { data, error } = await db.from("outreach_drafts").update(toRow(result.record))
     .eq("id", body.id).eq("revision", body.expectedRevision).select(columns).maybeSingle();
