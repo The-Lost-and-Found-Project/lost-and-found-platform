@@ -31,8 +31,9 @@ test("API scopes chat by verified session room, private messages by host and att
  assert.match(access,/study_session_live_presence/);
  assert.match(access,/study_session_participants/);
  assert.match(access,/session\.data\.status!=="live"/);
- assert.match(chat,/roomMatches\(body\?\.roomId,roomId\)/);
- assert.match(chat,/query\.eq\("room_id",roomId\):query\.is\("room_id",null\)/);
+ assert.match(chat,/rpc\("live_room_chat_operation"/);
+ assert.match(chat,/p_user:ctx.userId,p_room:room/);
+ assert.match(chat,/validRoom\(body\?\.roomId\)/);
  assert.match(direct,/\.eq\("host_id",scope\.hostId\)\.eq\("attendee_id",scope\.attendeeId\)/);
  assert.match(direct,/\.neq\("author_id",ctx\.userId\)/);
  assert.match(direct,/author_id:ctx\.userId/);
@@ -51,8 +52,12 @@ test("moderation checks host identity and current room and excludes removed mess
  const chat=read("app/api/live/session/[sessionId]/room-chat/route.ts");
  const moderation=chat.slice(chat.indexOf("export async function DELETE"));
  assert.match(moderation,/if\(!ctx\?\.host\)/);
- assert.match(moderation,/roomMatches\(body.roomId,roomId\)/);
- assert.match(moderation,/\.eq\("session_id",sessionId\)\.eq\("id",body.id\)\.is\("removed_at",null\)/);
- assert.match(moderation,/query\.eq\("room_id",roomId\):query\.is\("room_id",null\)/);
- assert.match(chat,/\.is\("removed_at",null\)/);
+ assert.match(moderation,/operate\(ctx,body.roomId,"remove",null,body.id\)/);
+ const sql=read("docs/live-room-chat-atomic-candidate.sql");
+ assert.match(sql,/room_id is not distinct from p_room/);
+ assert.match(sql,/p_action=\x27remove\x27 and a.host/);
+ assert.match(sql,/m.session_id=a.id and m.room_id is not distinct from a.room_id/);
+ assert.match(sql,/m.removed_at is null/);
+ assert.match(sql,/security invoker/);
+ assert.match(sql,/revoke all on function .* from public,anon,authenticated,service_role/);
 });
