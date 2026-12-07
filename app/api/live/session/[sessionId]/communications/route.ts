@@ -1,3 +1,4 @@
+import {communicationEnabled} from "@/lib/lf-live/communication-rollout";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -9,7 +10,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function access(sessionId: string) {
   // The unified workspace replaces this compatibility API at cutover.
-  if (process.env.LFP_LIVE_COMMUNICATION_ENABLED === "true") return null;
+  if (communicationEnabled(sessionId)) return null;
   const auth = await createClient();
   const { data: { user } } = await auth.auth.getUser();
   if (!user) return null;

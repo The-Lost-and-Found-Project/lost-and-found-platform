@@ -1,3 +1,4 @@
+import {communicationEnabled} from "@/lib/lf-live/communication-rollout";
 import Link from "next/link";
 import {readAvailableRecaps} from "@/lib/lf-live/recap-availability";
 import {redirect} from "next/navigation";
@@ -8,7 +9,8 @@ import PersonalMeetingNotes from "@/components/PersonalMeetingNotes";
 import MeetingRecap from "@/components/MeetingRecap";
 export const dynamic="force-dynamic";
 export default async function MeetingHistoryPage({searchParams}:{searchParams:Promise<{session?:string;warning?:string}>}){
- if(process.env.LFP_LIVE_COMMUNICATION_ENABLED!=="true")redirect("/account");
+ const {session,warning}=await searchParams;
+ if(process.env.LFP_LIVE_COMMUNICATION_ENABLED!=="true"&&(!session||!communicationEnabled(session)))redirect("/account");
  const auth=await createClient();const {data:{user}}=await auth.auth.getUser();
  if(!user)redirect("/login?next=%2Faccount%2Fmeeting-history");
  const db=createAdminClient();const {data:profile,error:profileError}=await db.from("profiles").select("is_active").eq("id",user.id).maybeSingle();
@@ -23,16 +25,15 @@ export default async function MeetingHistoryPage({searchParams}:{searchParams:Pr
  const result=ids.length?await db.from("study_sessions").select("id,meeting_title,facilitator_user_id,created_by,status,live_ended_at,bible_studies(title)").in("id",ids).neq("status","cancelled").order("live_ended_at",{ascending:false,nullsFirst:false}):{data:[],error:null};
  const attended=new Set((presence.data??[]).map(p=>p.session_id));
  const ownNotes=new Set((notes.data??[]).map(n=>n.session_id));
- const sessions=(result.data??[]).filter(s=>ownNotes.has(s.id)||attended.has(s.id)||isMeetingHost(s,user.id));
+ const sessions=(result.data??[]).filter(s=>communicationEnabled(s.id)&&(ownNotes.has(s.id)||attended.has(s.id)||isMeetingHost(s,user.id)));
  const available=await readAvailableRecaps();
  const recapIds=new Set(available.map(row=>row.session_id));
- const {session,warning}=await searchParams;
  const selected=sessions.find(s=>s.id===session);
  // An explicitly requested completed meeting can be opened even outside
  // the bounded recent list, after separately verifying current ownership/attendance.
  const extra=typeof session==="string"&&/^[0-9a-f-]{36}$/i.test(session)&&!selected?await db.from("study_sessions").select("id,meeting_title,facilitator_user_id,created_by,status,live_ended_at,bible_studies(title)").eq("id",session).maybeSingle():null;
  const extraPresence=extra?.data?await db.from("study_session_live_presence").select("user_id").eq("session_id",extra.data.id).eq("user_id",user.id).maybeSingle():null;
- const chosen=selected??(extra?.data&&extra.data.status!=="cancelled"&&(isMeetingHost(extra.data,user.id)||(!extraPresence?.error&&extraPresence?.data))?extra.data:null);
+ const chosen=selected??(extra?.data&&communicationEnabled(extra.data.id)&&extra.data.status!=="cancelled"&&(isMeetingHost(extra.data,user.id)||(!extraPresence?.error&&extraPresence?.data))?extra.data:null);
  function title(row:NonNullable<typeof result.data>[number]){
   const study=Array.isArray(row.bible_studies)?row.bible_studies[0]:row.bible_studies;
   return row.meeting_title||study?.title||"Meeting";
