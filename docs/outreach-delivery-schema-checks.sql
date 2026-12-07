@@ -27,15 +27,20 @@ do $$ declare d uuid:='00000000-0000-0000-0000-000000000001'; owner uuid:='00000
  if public.outreach_reconcile(d,'instagram','retry') then raise exception 'blind retry allowed'; end if;
  if not public.outreach_reconcile(d,'instagram','failed') then raise exception 'reconcile failed'; end if;
  if not public.outreach_reconcile(d,'instagram','retry') then raise exception 'retry failed'; end if;
+ begin perform public.outreach_claim(b,120); raise exception 'reused claim accepted'; exception when unique_violation then null; end;
+ b:=gen_random_uuid();
  select * into j from public.outreach_claim(b,120);
  if j.platform<>'instagram' or j.attempt<>2 then raise exception 'wrong retry'; end if;
  if not public.outreach_finish(d,'instagram',b,'published','ig') then raise exception 'retry finish failed'; end if;
  if public.outreach_reconcile(d,'facebook','retry') then raise exception 'published retry allowed'; end if;
  if (select count(*) from public.outreach_delivery_jobs where status='published')<>2 then raise exception 'final state wrong'; end if;
+ if (select count(*) from public.outreach_delivery_events where status='sending')<>3 then raise exception 'claim audit wrong'; end if;
+ begin delete from public.outreach_delivery_events; raise exception 'audit deletion allowed'; exception when insufficient_privilege then null; end;
 end $$;
 reset role;
 set role authenticated;
 do $$ begin
+ begin perform 1 from public.outreach_delivery_events; raise exception 'member audit read allowed'; exception when insufficient_privilege then null; end;
  begin perform 1 from public.outreach_delivery_jobs; raise exception 'member read allowed'; exception when insufficient_privilege then null; end;
  begin perform public.outreach_claim(gen_random_uuid(),120); raise exception 'member claim allowed'; exception when insufficient_privilege then null; end;
 end $$;
