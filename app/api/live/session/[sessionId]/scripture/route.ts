@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getEffectiveRole } from "@/lib/effective-role";
+import { isMeetingHost } from "@/lib/lf-live/meeting-host.mjs";
 import { getBibleChapter, isSupportedTranslation } from "@/lib/emmaus/bible/provider";
 
 async function facilitatorFor(sessionId: string) {
@@ -12,19 +12,17 @@ async function facilitatorFor(sessionId: string) {
   const db = createAdminClient();
   const [{ data: profile }, { data: session }] = await Promise.all([
     db.from("profiles").select("role,preview_role,is_active").eq("id", user.id).maybeSingle(),
-    db.from("study_sessions").select("facilitator_user_id,created_by").eq("id", sessionId).maybeSingle(),
+    db.from("study_sessions").select("facilitator_user_id,created_by,status,live_ended_at").eq("id", sessionId).maybeSingle(),
   ]);
-  if (!profile?.is_active || !session) return false;
+  if (!profile?.is_active || !session || session.live_ended_at || ["completed","cancelled"].includes(session.status)) return false;
 
-  const role = getEffectiveRole(profile.role, profile.preview_role);
-  return role === "admin" || session.facilitator_user_id === user.id ||
-    (!session.facilitator_user_id && session.created_by === user.id);
+  return isMeetingHost(session, user.id);
 }
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = await params;
   if (!await facilitatorFor(sessionId)) {
-    return NextResponse.json({ error: "Facilitator access required." }, { status: 403 });
+    return NextResponse.json({ error: "Meeting host access required." }, { status: 403 });
   }
 
   const search = request.nextUrl.searchParams;
