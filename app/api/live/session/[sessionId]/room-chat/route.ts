@@ -10,7 +10,7 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{sessionI
   const roomId=await currentChatRoom(ctx);
   const expected=request.nextUrl.searchParams.get("room");
   if(!roomMatches(expected==="main"?null:expected??undefined,roomId))return reply({error:"Room changed. Reconnect before reading chat."},409);
-  let query=ctx.db.from("study_session_room_chat").select("id,author_id,body,created_at").eq("session_id",sessionId);
+  let query=ctx.db.from("study_session_room_chat").select("id,author_id,body,created_at").eq("session_id",sessionId).is("removed_at",null);
   query=roomId?query.eq("room_id",roomId):query.is("room_id",null);
   const {data,error}=await query.order("created_at",{ascending:false}).order("id",{ascending:false}).limit(100);
   if(error)throw Error("Chat unavailable");
@@ -33,4 +33,20 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{session
   const {error}=await ctx.db.from("study_session_room_chat").insert({session_id:sessionId,room_id:roomId,author_id:ctx.userId,body:message});
   if(error)throw Error("Send failed");return reply({ok:true},201);
  }catch{return reply({error:"Could not send message."},503);}
+}
+
+export async function DELETE(request:NextRequest,{params}:{params:Promise<{sessionId:string}>}){
+ const {sessionId}=await params;const ctx=await liveCommunicationContext(sessionId);
+ if(!ctx?.host)return reply({error:"Only the host may moderate room chat."},403);
+ const body=await request.json().catch(()=>null);
+ if(typeof body?.id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.id))return reply({error:"Invalid message."},400);
+ try{
+  const roomId=await currentChatRoom(ctx);
+  if(!roomMatches(body.roomId,roomId))return reply({error:"Room changed. Message not removed."},409);
+  let query=ctx.db.from("study_session_room_chat").update({removed_at:new Date().toISOString(),removed_by:ctx.userId}).eq("session_id",sessionId).eq("id",body.id).is("removed_at",null);
+  query=roomId?query.eq("room_id",roomId):query.is("room_id",null);
+  const {data,error}=await query.select("id").maybeSingle();
+  if(error)return reply({error:"Could not remove message."},503);
+  return data?reply({ok:true}):reply({error:"Message unavailable."},404);
+ }catch{return reply({error:"Could not remove message."},503)}
 }
