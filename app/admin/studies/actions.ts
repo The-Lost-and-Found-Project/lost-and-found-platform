@@ -76,7 +76,7 @@ export async function updateStudyFormat(f:FormData){
  revalidatePath(`/studies/${id}`);
 }
 
-export async function toggleStudy(f:FormData){const{s}=await requireAdmin();const id=String(f.get("id"));const published=f.get("published")==="true";const{error}=await s.from("bible_studies").update({is_published:!published,updated_at:new Date().toISOString()}).eq("id",id);if(error)throw new Error(error.message);revalidatePath("/studies");revalidatePath("/admin/studies");}
+export async function toggleStudy(f:FormData){await requireAdmin();const db=createAdminClient();const id=String(f.get("id"));const published=f.get("published")==="true";const{error}=await db.from("bible_studies").update({is_published:!published,updated_at:new Date().toISOString()}).eq("id",id);if(error)throw new Error(error.message);revalidatePath("/studies");revalidatePath("/admin/studies");}
 
 export async function createLiveSession(f:FormData){
  const bibleStudyId=val(f,"bible_study_id"),ministrySlug=val(f,"ministry_slug"),groupId=val(f,"group_id"),facilitatorUserId=val(f,"facilitator_user_id"),scheduledStart=val(f,"scheduled_start"),scheduledEnd=val(f,"scheduled_end");
