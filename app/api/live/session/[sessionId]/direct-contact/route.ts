@@ -17,6 +17,14 @@ async function thread(ctx:CommunicationContext,requested:string|null){
 export async function GET(request:NextRequest,{params}:{params:Promise<{sessionId:string}>}){
  const {sessionId}=await params;const ctx=await liveCommunicationContext(sessionId);
  if(!ctx)return reply({error:"Private contact unavailable."},403);
+ if(request.nextUrl.searchParams.get("summary")==="unread"){
+  // Count only incoming unread messages in the current verified host/attendee scope.
+  let query=ctx.db.from("study_session_direct_contact").select("id",{count:"exact",head:true}).eq("session_id",sessionId).eq("host_id",ctx.hostId).neq("author_id",ctx.userId).is("read_at",null);
+  if(!ctx.host)query=query.eq("attendee_id",ctx.userId);
+  const {count,error}=await query;
+  if(error||count===null)return reply({error:"Unread count unavailable."},503);
+  return reply({unread:count});
+ }
  const requested=request.nextUrl.searchParams.get("attendee");
  if(ctx.host&&!requested){
   const {data,error}=await ctx.db.from("study_session_direct_contact").select("attendee_id,author_id,read_at,created_at").eq("session_id",sessionId).eq("host_id",ctx.hostId).order("created_at",{ascending:false}).limit(500);
