@@ -9,6 +9,7 @@ assert.match(frame, /if\(admin\|\|focused\|\|emmausAuth\)return/);
 assert.doesNotMatch(page, /Administration Center/);
 assert.doesNotMatch(page, /AdminStat/);
 assert.match(command, /Needs attention/);
-assert.match(command, /Visitor prayer review/);
+assert.match(command, /Visitor prayer submissions/);
+assert.match(command, /href:\s*"\/admin\/prayer-care"/);
 assert.match(command, /Notification delivery issues/);
 console.log("admin home de-duplication: ok");
