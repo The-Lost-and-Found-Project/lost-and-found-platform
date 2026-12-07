@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {readAvailableRecaps} from "@/lib/lf-live/recap-availability";
 import {redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
 import {createAdminClient} from "@/lib/supabase/admin";
@@ -23,6 +24,8 @@ export default async function MeetingHistoryPage({searchParams}:{searchParams:Pr
  const attended=new Set((presence.data??[]).map(p=>p.session_id));
  const ownNotes=new Set((notes.data??[]).map(n=>n.session_id));
  const sessions=(result.data??[]).filter(s=>ownNotes.has(s.id)||attended.has(s.id)||isMeetingHost(s,user.id));
+ const available=await readAvailableRecaps();
+ const recapIds=new Set(available.map(row=>row.session_id));
  const {session,warning}=await searchParams;
  const selected=sessions.find(s=>s.id===session);
  // An explicitly requested completed meeting can be opened even outside
@@ -41,7 +44,7 @@ export default async function MeetingHistoryPage({searchParams}:{searchParams:Pr
   {warning==="room-close"&&<p role="alert">The meeting ended, but video-room cleanup needs follow-up.</p>}
   {error&&<p role="alert">Some meeting history could not be loaded.</p>}
   {!error&&!sessions.length&&<p>No meeting history yet.</p>}
-  <div className="divide-y">{sessions.map(row=><Link key={row.id} className="block py-3 text-sm font-semibold" href={"/account/meeting-history?session="+row.id}>{title(row)}<span className="block text-xs font-normal">{row.live_ended_at?new Date(row.live_ended_at).toLocaleDateString("en-US",{timeZone:"America/New_York"}):"Not ended"}{ownNotes.has(row.id)?" · Saved notes":""}{isMeetingHost(row,user.id)?" · Host":""}</span></Link>)}</div>
+  <div className="divide-y">{sessions.map(row=><Link key={row.id} className="block py-3 text-sm font-semibold" href={"/account/meeting-history?session="+row.id}>{title(row)}<span className="block text-xs font-normal">{row.live_ended_at?new Date(row.live_ended_at).toLocaleDateString("en-US",{timeZone:"America/New_York"}):"Not ended"}{recapIds.has(row.id)?" · Recap available":""}{ownNotes.has(row.id)?" · Saved notes":""}{isMeetingHost(row,user.id)?" · Host":""}</span></Link>)}</div>
   {chosen&&<div className="space-y-5 rounded-lg bg-[#0c1b2c] p-4 text-white"><h2 className="font-bold">{title(chosen)}</h2><MeetingRecap key={"recap:"+chosen.id} sessionId={chosen.id}/><div className="border-t border-white/15 pt-4"><PersonalMeetingNotes key={chosen.id} sessionId={chosen.id}/></div></div>}
  </main>
 }
