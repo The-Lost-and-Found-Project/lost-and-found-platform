@@ -196,3 +196,61 @@ body {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* The joined pilot room owns its viewport; the 100vh app shell must not
+   introduce a second scroll area when mobile browser chrome is visible. */
+body:has(.lf-live-compact),
+#main-content:has(.lf-live-compact) {
+  min-height: 0;
+  height: 100dvh;
+  overflow: hidden;
+}
+@media (max-height: 500px) {
+  .lf-live-compact > header { padding-block-end: 2px; }
+  .lf-live-compact > main { padding: 4px; gap: 4px; }
+  .lf-live-compact [data-live-gallery] { max-height: 40px; padding: 2px; }
+  .lf-live-compact [data-live-gallery] article {
+    height: 32px !important;
+    border-radius: 5px;
+  }
+  .lf-live-compact [data-live-gallery] article > div:last-child {
+    padding: 1px 4px; font-size: 9px;
+  }
+  .lf-live-compact [aria-label="Meeting workspace views"] button {
+    padding-block: 3px;
+  }
+  .lf-live-compact > footer {
+    padding: 3px 6px max(3px, env(safe-area-inset-bottom));
+  }
+  .lf-live-compact [aria-label="Presentation controls"] {
+    padding: 2px; margin-bottom: 2px;
+  }
+  .lf-live-compact [aria-label="Presentation controls"] > div:last-child {
+    gap: 3px;
+  }
+  .lf-live-compact [aria-label="Presentation controls"] button {
+    padding-block: 2px;
+  }
+  .lf-live-compact [aria-label="Meeting controls"] {
+    padding-top: 2px; gap: 3px;
+  }
+  .lf-live-compact [aria-label="Meeting controls"] button {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 4px 6px; min-height: 28px;
+  }
+  .lf-live-compact [aria-label="Meeting controls"] button > svg {
+    margin: 0; flex: none;
+  }
+  .lf-live-compact [aria-label="Meeting controls"] > span {
+    display: none;
+  }
+  .lf-live-compact [aria-label="Meeting communication workspace"] {
+    padding: 4px;
+  }
+  .lf-live-compact [aria-label="Communication views"] {
+    padding-bottom: 3px;
+  }
+  .lf-live-compact [aria-label="Communication views"] button {
+    padding: 3px 5px;
+  }
+}
