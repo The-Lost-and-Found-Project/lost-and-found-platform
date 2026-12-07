@@ -6,9 +6,9 @@ import test from "node:test";
 const root=process.cwd();
 const source=(...parts)=>readFile(path.join(root,...parts),"utf8");
 
-test("Emmaus sign-in uses the canonical L&F identity without exposing L&F auth UI",async()=>{
+test("Bimah sign-in uses the canonical L&F identity without exposing L&F auth UI",async()=>{
  const[emmaus,handoff]=await Promise.all([source("app","emmaus","login","page.tsx"),source("app","auth","emmaus","route.ts")]);
- assert.match(emmaus,/Sign in to Emmaus/);
+ assert.match(emmaus,/Sign in to Bimah/);
  assert.match(emmaus,/signInWithPassword/);
  assert.match(emmaus,/\/auth\/emmaus\?next=/);
  assert.match(emmaus,/A ministry of The Lost &amp; Found Project/);
@@ -17,9 +17,9 @@ test("Emmaus sign-in uses the canonical L&F identity without exposing L&F auth U
  assert.match(handoff,/exp: now \+ 120/);
 });
 
-test("Emmaus signup creates the canonical identity through an Emmaus-first form",async()=>{
+test("Bimah signup creates the canonical identity through a Bimah-first form",async()=>{
  const emmaus=await source("app","emmaus","signup","page.tsx");
- assert.match(emmaus,/Create Emmaus account/);
+ assert.match(emmaus,/Create Bimah account/);
  assert.match(emmaus,/auth\.signUp/);
  assert.match(emmaus,/\/auth\/emmaus\?next=/);
  assert.match(emmaus,/user_already_exists/);
@@ -29,7 +29,7 @@ test("Emmaus signup creates the canonical identity through an Emmaus-first form"
 });
 
 
-test("Emmaus auth routes remove the surrounding L&F application chrome",async()=>{
+test("Bimah auth routes remove the surrounding L&F application chrome",async()=>{
  const [frame,layout,loading]=await Promise.all([
   source("components","AppFrame.tsx"),
   source("app","emmaus","layout.tsx"),
@@ -37,9 +37,9 @@ test("Emmaus auth routes remove the surrounding L&F application chrome",async()=
  ]);
  assert.match(frame,/emmausAuth=p==="\/emmaus\/login"\|\|p==="\/emmaus\/signup"/);
  assert.match(frame,/if\(admin\|\|focused\|\|emmausAuth\)return/);
- assert.match(layout,/Emmaus — Walking Through Scripture/);
- assert.match(layout,/applicationName:"Emmaus"/);
- assert.match(layout,/siteName:"Emmaus"/);
- assert.match(loading,/EMMAUS/);
+ assert.match(layout,/Bimah — Walking Through Scripture/);
+ assert.match(layout,/applicationName:"Bimah"/);
+ assert.match(layout,/siteName:"Bimah"/);
+ assert.match(loading,/BIMAH/);
  assert.doesNotMatch(loading,/Lost & Found/);
 });
