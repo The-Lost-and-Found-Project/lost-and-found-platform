@@ -67,7 +67,8 @@ const historicalPrayerCare=[
 ];
 // Already-hosted communications SQL (20261207195811); repository differs only in final semicolon/newline.
 const historicalCommunications=[
- ["20261207200000_live_session_communications.sql","4453fb0cceede5be453f8230589f79744ef88b62c60fe3af46e579af573ee601"]
+ ["20261207200000_live_session_communications.sql","4453fb0cceede5be453f8230589f79744ef88b62c60fe3af46e579af573ee601"],
+ ["20261207202223_live_communication_unified_storage.sql","add8e7ff2f9614ae1f60a3dc063dda33a3e6e47c1401d50b5de52af293683de2"]
 ];
 // #182 is a separately reviewed prerequisite, never part of this bundle.
 const prerequisite=[
@@ -87,7 +88,7 @@ for(const [name,hash] of [...expected,...currentBase,...liveStudio,...auditedFix
  assert.equal(actualHash,hash,`Migration changed without review: ${name}. Re-review the SQL and update the manifest deliberately.`);
 }
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
- console.log("RELEASE SCOPE VALID: 9 reviewed release migrations, 12 pinned current-base migrations, 6 pinned L&F Live migrations, 3 pinned audit remediations, 2 pinned historical study grants, 2 pinned historical prayer-care migrations, and 1 pinned historical communications migration match.");
+ console.log("RELEASE SCOPE VALID: 9 reviewed release migrations, 12 pinned current-base migrations, 6 pinned L&F Live migrations, 3 pinned audit remediations, 2 pinned historical study grants, 2 pinned historical prayer-care migrations, and 2 pinned historical communications migrations match.");
  console.log("Only the 9 reviewed release migrations enter the offline bundle.");
  console.log("NO DATABASE ACTION TAKEN. Hosted history differs from repository (#181).");
  console.log("DO NOT run unrestricted 'supabase db push' against L&F Production.");
