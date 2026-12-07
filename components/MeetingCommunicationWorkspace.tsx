@@ -3,6 +3,7 @@ import {useState} from "react";
 import LiveFeedPanel from "./LiveFeedPanel";
 import PrivateTeachingNotesPanel from "./PrivateTeachingNotesPanel";
 import PersonalMeetingNotes from "./PersonalMeetingNotes";
+import MeetingRecap from "./MeetingRecap";
 import {MeetingRoomChat,MeetingDirectContact} from "./MeetingMessages";
 type Tab="chat"|"personal"|"contact"|"facilitator"|"recap";
 export default function MeetingCommunicationWorkspace({sessionId,host,slideKey,slideTitle,roomId}:{sessionId:string;host:boolean;slideKey:string;slideTitle:string;roomId:string|null}){
@@ -15,6 +16,6 @@ export default function MeetingCommunicationWorkspace({sessionId,host,slideKey,s
  <div className="mt-3" hidden={selected!=="personal"}><PersonalMeetingNotes key={sessionId} sessionId={sessionId}/></div>
  {host&&<div className="mt-3" hidden={selected!=="facilitator"}><PrivateTeachingNotesPanel sessionId={sessionId} slideKey={slideKey} slideTitle={slideTitle}/></div>}
  <div className="mt-3" hidden={selected!=="contact"}><MeetingDirectContact sessionId={sessionId} host={host} active={selected==="contact"}/></div>
- {selected==="recap"&&<p className="mt-3 text-sm text-slate-300">Meeting recaps are not enabled yet. Private notes will never be included automatically.</p>}
+ {selected==="recap"&&<div className="mt-3"><MeetingRecap sessionId={sessionId}/></div>}
  </section>
 }
