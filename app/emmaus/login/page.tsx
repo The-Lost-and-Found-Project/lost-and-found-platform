@@ -26,7 +26,7 @@ export default function BimahLoginPage(){
   <div className="mx-auto grid min-h-[calc(100vh-5rem)] max-w-5xl place-items-center">
    <section className="w-full max-w-md rounded-[1.5rem] border border-[#4a3b25] bg-[#10110f] p-6 shadow-2xl shadow-black/40 sm:p-8">
     <div className="text-center">
-     <p className="font-serif text-3xl tracking-[.22em] text-[#d8b362]">EMMAUS</p>
+     <p className="font-serif text-3xl tracking-[.22em] text-[#d8b362]">BIMAH</p>
      <p className="mt-2 text-[.64rem] font-black uppercase tracking-[.22em] text-[#8f877b]">Walking Through Scripture</p>
     </div>
     <div className="my-7 h-px bg-[#2c2a24]"/>
