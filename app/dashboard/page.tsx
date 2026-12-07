@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {readAvailableRecaps} from "@/lib/lf-live/recap-availability";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { readAssignedDailyPath } from "@/lib/studies/daily-path-server";
@@ -14,6 +15,7 @@ export default async function DashboardPage(){
  const supabase=await createClient();
  const {data:{user}}=await supabase.auth.getUser();
  if(!user)redirect("/login?next=%2Fdashboard");
+ const availableRecaps=await readAvailableRecaps();
  const now=new Date();
  const nowIso=now.toISOString();
  const nowMs=now.getTime();
@@ -73,6 +75,7 @@ export default async function DashboardPage(){
 
   <section className="lfp-shell py-8 sm:py-10" aria-labelledby="home-next-title">
    <PushPrompt/>
+   {availableRecaps.some(row=>Date.parse(row.published_at)>=nowMs-14*86400000)&&<Link href="/account/meeting-history" className="mb-5 flex items-center justify-between gap-3 border-b border-slate-200 py-3 text-sm font-semibold text-blue-800"><span>Recent meeting recaps are available. Revisit Scripture and next steps.</span><span aria-hidden="true">→</span></Link>}
    <div className="grid gap-10 lg:grid-cols-[1.15fr_.85fr] lg:gap-16">
     <div>
      <p className="lfp-eyebrow">Pick up where you left off</p>
