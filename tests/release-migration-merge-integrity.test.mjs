@@ -94,10 +94,10 @@ test("historical study grants are pinned but never enter the nine-file release b
 
 test("historical prayer care migration is pinned and excluded from the offline release",()=>{
  assert.equal(expected.length,9);
- assert.equal(historicalPrayerCare.length,1);
- assert.ok(!expected.some(([name])=>name===historicalPrayerCare[0][0]));
- withFixture((cwd,dir)=>{
-  writeFileSync(join(dir,historicalPrayerCare[0][0]),"-- altered notification trigger\n");
+ assert.equal(historicalPrayerCare.length,2);
+ for(const [file] of historicalPrayerCare)assert.ok(!expected.some(([name])=>name===file));
+ for(const [file] of historicalPrayerCare)withFixture((cwd,dir)=>{
+  writeFileSync(join(dir,file),"-- altered notification trigger\n");
   const result=runCheck(cwd);
   assert.notEqual(result.status,0);
   assert.match(result.stderr,/Migration changed without review/);
