@@ -106,10 +106,10 @@ test("historical prayer care migration is pinned and excluded from the offline r
 
 test("historical communications migration is pinned outside release bundle",()=>{
  assert.equal(expected.length,9);
- assert.equal(historicalCommunications.length,1);
- assert.ok(!expected.some(([file])=>file===historicalCommunications[0][0]));
- withFixture((cwd,dir)=>{
-  writeFileSync(join(dir,historicalCommunications[0][0]),"-- altered communications SQL\n");
+ assert.equal(historicalCommunications.length,2);
+ for(const [file] of historicalCommunications)assert.ok(!expected.some(([name])=>name===file));
+ for(const [file] of historicalCommunications)withFixture((cwd,dir)=>{
+  writeFileSync(join(dir,file),"-- altered communications SQL\n");
   const result=runCheck(cwd);
   assert.notEqual(result.status,0);
   assert.match(result.stderr,/Migration changed without review/);
