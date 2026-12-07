@@ -16,7 +16,7 @@ test("Platform 2.0 preserves the former standalone product source while integrat
   ]);
 
   assert.match(boundary, /emmaus|trivia|devotions/i);
-  assert.match(dashboard, /Your next faithful step/);
+  assert.match(dashboard, /A next step for today/);
   assert.match(directory, /Emmaus Bible reader/);
   assert.match(directory, /Learning Lab/);
   assert.match(directory, /Devotionals/);

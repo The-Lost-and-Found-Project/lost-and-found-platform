@@ -6,16 +6,18 @@ const read=(path)=>fs.readFileSync(path,"utf8");
 
 test("Daily Path server actions reject unreleased or future days",()=>{
  const actions=read("app/study-path/[sessionId]/[day]/actions.ts");
+ const reader=read("lib/studies/daily-path-server.ts");
  assert.match(actions,/assertDailyPathAccess/);
- assert.match(actions,/daily_path_released_at/);
- assert.match(actions,/getUnlockedDailyPathDay\(session\.daily_path_released_at,cards\.length\)/);
- assert.match(actions,/if\(unlocked===0\|\|day>unlocked\)throw new Error\("That Daily Path day is not available yet\."\)/);
+ assert.match(reader,/daily_path_released_at/);
+ assert.match(reader,/getUnlockedDailyPathDay\(session.data.daily_path_released_at,total\)/);
+ assert.match(reader,/if\(!unlocked\)return null/);
+ assert.match(actions,/if\(!path\|\|day>path.unlocked\|\|!path.cards\[day-1\]\)throw/);
  for(const action of ["savePrivateJournal","lockGroupResponse","savePersonalReflection","completeDailyStudy"]){
   const start=actions.indexOf(`export async function ${action}`);
   assert.ok(start>=0,`${action} exists`);
   const next=actions.indexOf("export async function",start+1);
   const body=actions.slice(start,next<0?actions.length:next);
-  assert.match(body,/assertDailyPathAccess\(s,user\.id,sessionId,day\)/,`${action} checks unlock state`);
+  assert.match(body,/assertDailyPathAccess\(sessionId,day\)/,`${action} checks unlock state`);
  }
 });
 
