@@ -7,7 +7,7 @@ const sections: ManualSection[] = [
   {
     title: "Prayer Moderation",
     paragraphs: [
-      "The request review area is the master view of prayer requests. Flagged requests sit in the attention queue so you can approve, deny, edit, or close them before public display. Requests are never assigned to individual members.",
+      "Prayer Care is the internal admin-only view of member requests and public visitor submissions. Private member requests are visible only to administrators. Requests are never assigned to individual members. Review actions are read-only until an audit history is available.",
     ],
   },
   {
@@ -38,7 +38,7 @@ const sections: ManualSection[] = [
   {
     title: "Automatic Emails & Notifications",
     paragraphs: [
-      "The app keeps in-app notifications. The retired assignment reminder and Prayer Care digest jobs no longer run.",
+      "Prayer requests are stored in the L&F database and reviewed in the internal Prayer Care queue. The new admin alert is enabled by a database migration; the retired assignment reminder and Prayer Care digest jobs no longer run.",
     ],
   },
 ];
