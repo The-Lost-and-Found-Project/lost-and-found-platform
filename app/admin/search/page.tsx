@@ -113,7 +113,7 @@ export default async function AdminSearchPage({
       title: snippet(prayer.request_text, 120),
       detail: "Public visitor submission",
       status: prayer.status || "Pending review",
-      href: "/admin/prayer-review",
+      href: "/admin/prayer-care",
     });
     for (const testimony of testimonies.data ?? []) results.push({
       id: testimony.id,
