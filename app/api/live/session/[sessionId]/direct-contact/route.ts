@@ -14,9 +14,26 @@ async function thread(ctx:CommunicationContext,requested:string|null){
  if(p.error||existing.error)return null;
  return contactThread({userId:ctx.userId,hostId:ctx.hostId,requestedAttendeeId:requested,attended:!!p.data,existingThread:!!existing.data?.length});
 }
+async function atomicOperation(ctx:CommunicationContext,action:"thread"|"inbox"|"unread"|"send"|"read_receipt",attendee:string|null=null,body:string|null=null,ids:string[]|null=null){
+ const {data,error}=await (ctx.db as any).rpc("live_direct_contact_operation",{
+  p_session:ctx.sessionId,p_user:ctx.userId,p_expected_host:ctx.hostId,
+  p_attendee:attendee,p_action:action,p_body:body,p_ids:ids
+ });
+ if(error||!data||typeof data!=="object")return reply({error:"Private contact is unavailable."},503);
+ const result=data as Record<string,unknown>,status=Number(result.status);
+ if(!Number.isInteger(status)||status<200||status>599)return reply({error:"Private contact is unavailable."},503);
+ const {status:_status,...payload}=result;
+ if(status===403)return reply({error:"Conversation unavailable."},403);
+ if(status===400)return reply({error:"Invalid private contact request."},400);
+ return reply(payload,status);
+}
 export async function GET(request:NextRequest,{params}:{params:Promise<{sessionId:string}>}){
  const {sessionId}=await params;const ctx=await liveCommunicationContext(sessionId);
  if(!ctx)return reply({error:"Private contact unavailable."},403);
+ if(process.env.LFP_LIVE_DIRECT_CONTACT_RPC_ENABLED==="true"){
+  const summary=request.nextUrl.searchParams.get("summary")==="unread",attendee=request.nextUrl.searchParams.get("attendee");
+  return atomicOperation(ctx,summary?"unread":ctx.host&&!attendee?"inbox":"thread",attendee);
+ }
  if(request.nextUrl.searchParams.get("summary")==="unread"){
   // Count only incoming unread messages in the current verified host/attendee scope.
   let query=ctx.db.from("study_session_direct_contact").select("id",{count:"exact",head:true}).eq("session_id",sessionId).eq("host_id",ctx.hostId).neq("author_id",ctx.userId).is("read_at",null);
@@ -46,6 +63,17 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{session
  const {sessionId}=await params;const ctx=await liveCommunicationContext(sessionId);
  if(!ctx)return reply({error:"Private contact unavailable."},403);
  const body=await request.json().catch(()=>null);
+ if(process.env.LFP_LIVE_DIRECT_CONTACT_RPC_ENABLED==="true"){
+  if(!body||typeof body!=="object"||Array.isArray(body))return reply({error:"Invalid request."},400);
+  if(body.action==="read"){
+   const ids=Array.isArray(body.ids)?body.ids.filter((id:unknown)=>typeof id==="string"&&uuid.test(id)):[];
+   if(!ids.length||ids.length>100)return reply({error:"Invalid message selection."},400);
+   return atomicOperation(ctx,"read_receipt",typeof body.attendeeId==="string"?body.attendeeId:null,null,ids);
+  }
+  if(body.action!=="send")return reply({error:"Invalid request."},400);
+  const message=cleanMeetingMessage(body.body);if(!message)return reply({error:"Enter a message of 1–2000 characters."},400);
+  return atomicOperation(ctx,"send",typeof body.attendeeId==="string"?body.attendeeId:null,message);
+ }
  const scope=await thread(ctx,typeof body?.attendeeId==="string"?body.attendeeId:null);
  if(!scope)return reply({error:"Conversation unavailable."},403);
  if(body?.action==="read"){
