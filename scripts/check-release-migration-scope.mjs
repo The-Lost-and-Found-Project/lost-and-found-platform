@@ -92,7 +92,7 @@ for(const [name,hash] of [...expected,...currentBase,...liveStudio,...auditedFix
  assert.equal(actualHash,hash,`Migration changed without review: ${name}. Re-review the SQL and update the manifest deliberately.`);
 }
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
- console.log("RELEASE SCOPE VALID: 9 reviewed release migrations, 12 pinned current-base migrations, 6 pinned L&F Live migrations, 3 pinned audit remediations, 2 pinned historical study grants, 2 pinned historical prayer-care migrations, and 2 pinned historical communications migrations match.");
+ console.log("RELEASE SCOPE VALID: 9 reviewed release migrations, 12 pinned current-base migrations, 10 pinned L&F Live migrations, 3 pinned audit remediations, 2 pinned historical study grants, 2 pinned historical prayer-care migrations, and 2 pinned historical communications migrations match.");
  console.log("Only the 9 reviewed release migrations enter the offline bundle.");
  console.log("NO DATABASE ACTION TAKEN. Hosted history differs from repository (#181).");
  console.log("DO NOT run unrestricted 'supabase db push' against L&F Production.");
