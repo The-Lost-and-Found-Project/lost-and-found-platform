@@ -49,12 +49,17 @@ as $function$
     on m.session_id=e.id and m.host_id=e.host_id and m.attendee_id=e.attendee_id
   where p_action='thread'
   order by m.created_at desc,m.id desc limit 100
- ), inbox_recent as (
-  select m.id,m.attendee_id,m.created_at,e.name
+ ), inbox_latest as (
+  select distinct on (e.attendee_id) m.id,m.attendee_id,m.created_at,e.name
   from eligible e join public.study_session_direct_contact m
     on m.session_id=e.id and m.host_id=e.host_id and m.attendee_id=e.attendee_id
   where e.host and p_action='inbox'
-  order by m.created_at desc,m.id desc limit 500
+  order by e.attendee_id,m.created_at desc,m.id desc
+ ), inbox_recent as (
+  select id,attendee_id,created_at,name
+  from inbox_latest
+  order by created_at desc,attendee_id
+  limit 500
  ), inbox_threads as (
   select ir.attendee_id,ir.name,max(ir.created_at) as latest
   from inbox_recent ir group by ir.attendee_id,ir.name
