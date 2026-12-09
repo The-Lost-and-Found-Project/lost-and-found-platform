@@ -47,7 +47,7 @@ const liveStudio=[
 ["20261201220630_lf_live_breakout_briefings.sql","344db9f8b8e425306a0594c942201ce8f9efc90c000980d05866508a0f34132e"],
 ["20261201225310_lf_live_general_meetings.sql","040d67dcf0d91b57d784b8f8cd5e0aeea57951adf8425bb932978b5bd92f3e77"],
 ["20261203221059_live_slide_templates.sql","1c8e9be4a53602c8c7263aef8ec1531630156ea7adfa2373c245f5cece1bbc92"],
-["20261208203000_live_direct_contact_atomic.sql","0bb3b1e2bf40441814d9b5cf22dab21bf37c1af9797e70236abeaebb9d462059"]
+["20261208203000_live_direct_contact_atomic.sql","18fff54ed18045aee626697b5de332fbab66cb5011a56b81e46c19e245edcec1"]
 ];
 const auditedFixes=[
  ["20261201193500_isolate_study_group_membership_helper.sql","3dc62b5569f616d1a1a717f7f1eb10a405d4f4681e48a4ed95444058444439df"],
