@@ -3,7 +3,7 @@
 begin;
 set local lock_timeout = '5s';
 
-drop function if exists public.live_room_chat_operation(uuid,uuid,uuid,text,text,uuid);
+drop function if exists public.live_room_chat_operation(uuid,uuid,uuid,text,text,uuid,timestamptz,uuid);
 drop function if exists public.live_direct_contact_operation(uuid,uuid,uuid,uuid,text,text,uuid[]);
 
 create function public.live_room_chat_operation(p_session uuid,p_user uuid,p_room uuid,p_action text,p_body text default null,p_message uuid default null,p_before_created_at timestamptz default null,p_before_id uuid default null)
@@ -127,10 +127,16 @@ as $function$
     on m.session_id=e.id and m.host_id=e.host_id and m.attendee_id=e.attendee_id
   where e.host and p_action='inbox'
   order by e.attendee_id,m.created_at desc,m.id desc
- ), inbox_recent as (
+ ), inbox_page as (
   select id,attendee_id,created_at,name
   from inbox_latest
-  order by created_at desc,attendee_id
+  where p_action='inbox' and (p_before_created_at is null or (created_at,attendee_id)<(p_before_created_at,p_before_id))
+  order by created_at desc,attendee_id desc
+  limit 501
+ ), inbox_recent as (
+  select id,attendee_id,created_at,name
+  from inbox_page
+  order by created_at desc,attendee_id desc
   limit 500
  ), inbox_threads as (
   select ir.attendee_id,ir.name,max(ir.created_at) as latest
@@ -144,11 +150,13 @@ as $function$
  )
  select case
   when not exists(select 1 from access_scope) then jsonb_build_object('status',403)
-  when p_action='thread' and ((p_before_created_at is null)<>(p_before_id is null)) then jsonb_build_object('status',400)
+  when p_action in ('thread','inbox') and ((p_before_created_at is null)<>(p_before_id is null)) then jsonb_build_object('status',400)
   when p_action='unread' then jsonb_build_object('status',200,'unread',coalesce((select sum(unread) from unread_counts),0))
   when p_action='inbox' and (select host from access_scope) then jsonb_build_object('status',200,'host',true,
-    'threads',coalesce((select jsonb_agg(jsonb_build_object('id',i.attendee_id,'name',i.name,'unread',coalesce(u.unread,0)) order by i.latest desc,i.attendee_id) from inbox_threads i left join unread_counts u using(attendee_id)),'[]'::jsonb),
-    'limited',(select count(*) from inbox_recent)=500)
+    'threads',coalesce((select jsonb_agg(jsonb_build_object('id',i.attendee_id,'name',i.name,'unread',coalesce(u.unread,0)) order by i.latest desc,i.attendee_id desc) from inbox_threads i left join unread_counts u using(attendee_id)),'[]'::jsonb),
+    'hasMore',(select count(*)>500 from inbox_page),
+    'nextCursor',case when (select count(*)>500 from inbox_page) then jsonb_build_object('createdAt',(select created_at from inbox_recent order by created_at,attendee_id limit 1),'id',(select attendee_id from inbox_recent order by created_at,attendee_id limit 1)) else null end,
+    'limited',(select count(*)>500 from inbox_page))
   when not exists(select 1 from scoped) then jsonb_build_object('status',403)
   when p_action='thread' then jsonb_build_object('status',200,'host',(select host from scoped),'attendeeId',(select attendee_id from scoped),
     'messages',coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'body',r.body,'createdAt',r.created_at,'mine',r.author_id=p_user,'unread',r.author_id<>p_user and r.read_at is null) order by r.created_at,r.id) from recent r),'[]'::jsonb),
