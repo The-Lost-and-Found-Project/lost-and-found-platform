@@ -15,6 +15,6 @@ Effective on production deployment of migration `20261209210000_live_communicati
 
 Deleting a member account cascades that member's L&F Live communication data. Deleting a meeting cascades its room chat, private contact messages, personal notes, facilitator notes and recap. No content is copied into a separate archive by this policy.
 
-A protected Vercel cron runs the cleanup weekly on Sunday at 08:00 UTC. The database routine deletes in batches of at most 5,000 rows and caps each table at 50,000 rows per run; any backlog is handled by later runs. It deletes only rows attached to sessions with a recorded `live_ended_at` older than the cutoff. It never deletes data from an active or not-yet-ended meeting.
+A protected Vercel cron runs the cleanup weekly on Sunday at 08:00 UTC. It remains inactive until `LFP_LIVE_COMMUNICATION_RETENTION_ENABLED=true` is set after the migration is applied; before that, it returns a successful skipped response. The database routine deletes in batches of at most 5,000 rows and caps each table at 50,000 rows per run; any backlog is handled by later runs. It deletes only rows attached to sessions with a recorded `live_ended_at` older than the cutoff. It never deletes data from an active or not-yet-ended meeting.
 
 The cleanup is limited to L&F Live communication data and recap alerts. It does not send email or push notifications and does not change the two-session communication rollout allowlist.
