@@ -49,7 +49,8 @@ const liveStudio=[
 ["20261203221059_live_slide_templates.sql","1c8e9be4a53602c8c7263aef8ec1531630156ea7adfa2373c245f5cece1bbc92"],
 ["20261208203000_live_direct_contact_atomic.sql","9dc4fad3b5f717d14bdf0702c95a41a903706d9919e9f90ecce9179ef9b8886f"],
 ["20261209190000_live_communication_cursor_pagination.sql","8c33be4bf1a31c2a34dd6d155395ab32ba23ed10f8cd44099118032a75721c8f"],
-["20261209200000_live_recap_notifications.sql","65ba5c3af45b1d3274ab1f7566b335075d50d6b00c63f4e51f7e83e11dded06e"]
+["20261209200000_live_recap_notifications.sql","65ba5c3af45b1d3274ab1f7566b335075d50d6b00c63f4e51f7e83e11dded06e"],
+["20261209210000_live_communication_retention.sql","cfd6f31a459ea893ef0f46f62bf84d8d3885f261d58139a5cf25ed88be3731da"]
 ];
 const auditedFixes=[
  ["20261201193500_isolate_study_group_membership_helper.sql","3dc62b5569f616d1a1a717f7f1eb10a405d4f4681e48a4ed95444058444439df"],
