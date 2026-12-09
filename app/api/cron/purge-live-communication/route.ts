@@ -7,6 +7,7 @@ export const maxDuration=60;
 export async function GET(request:NextRequest){
  const secret=process.env.CRON_SECRET;
  if(!secret||request.headers.get("authorization")!==`Bearer ${secret}`)return NextResponse.json({error:"Unauthorized"},{status:401});
+ if(process.env.LFP_LIVE_COMMUNICATION_RETENTION_ENABLED!=="true")return NextResponse.json({success:true,skipped:true,reason:"Retention cleanup is disabled."},{headers:{"Cache-Control":"no-store"}});
  try{
   const admin=createAdminClient();
   const {data,error}=await admin.rpc("purge_live_communication_after_retention");
