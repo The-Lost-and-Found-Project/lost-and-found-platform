@@ -4,6 +4,7 @@ begin;
 set local lock_timeout = '5s';
 
 drop function if exists public.live_room_chat_operation(uuid,uuid,uuid,text,text,uuid,timestamptz,uuid);
+drop function if exists public.live_room_chat_operation(uuid,uuid,uuid,text,text,uuid);
 drop function if exists public.live_direct_contact_operation(uuid,uuid,uuid,uuid,text,text,uuid[]);
 
 create function public.live_room_chat_operation(p_session uuid,p_user uuid,p_room uuid,p_action text,p_body text default null,p_message uuid default null,p_before_created_at timestamptz default null,p_before_id uuid default null)
