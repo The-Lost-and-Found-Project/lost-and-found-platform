@@ -5,8 +5,9 @@ export const dynamic="force-dynamic";
 const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"no-store"}});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validRoom=(room:unknown):room is string|null=>room===null||(typeof room==="string"&&uuid.test(room));
-async function operate(ctx:CommunicationContext,room:string|null,action:"read"|"send"|"remove",body:string|null=null,messageId:string|null=null){
- const {data,error}=await ctx.db.rpc("live_room_chat_operation",{p_session:ctx.sessionId,p_user:ctx.userId,p_room:room,p_action:action,p_body:body,p_message:messageId});
+type MessageCursor={createdAt:string;id:string};
+async function operate(ctx:CommunicationContext,room:string|null,action:"read"|"send"|"remove",body:string|null=null,messageId:string|null=null,cursor:MessageCursor|null=null){
+ const {data,error}=await ctx.db.rpc("live_room_chat_operation",{p_session:ctx.sessionId,p_user:ctx.userId,p_room:room,p_action:action,p_body:body,p_message:messageId,p_before_created_at:cursor?.createdAt??null,p_before_id:cursor?.id??null});
  if(error||!data)return reply({error:"Room chat unavailable."},503);
  const status=Number(data.status);
  if(status===403)return reply({error:"Meeting chat access denied."},403);
@@ -23,7 +24,10 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{sessionI
  if(expected===null)return reply({error:"Room required."},400);
  const room=expected==="main"?null:expected;
  if(!validRoom(room))return reply({error:"Invalid room."},400);
- return operate(ctx,room,"read");
+ const beforeCreatedAt=request.nextUrl.searchParams.get("beforeCreatedAt"),beforeId=request.nextUrl.searchParams.get("beforeId");
+ if((beforeCreatedAt===null)!==(beforeId===null)||beforeCreatedAt!==null&&(!Number.isFinite(Date.parse(beforeCreatedAt))||!uuid.test(beforeId??"")))return reply({error:"Invalid message cursor."},400);
+ const cursor=beforeCreatedAt&&beforeId?{createdAt:new Date(beforeCreatedAt).toISOString(),id:beforeId}:null;
+ return operate(ctx,room,"read",null,null,cursor);
 }
 export async function POST(request:NextRequest,{params}:{params:Promise<{sessionId:string}>}){
  const {sessionId}=await params;const ctx=await liveCommunicationContext(sessionId);
