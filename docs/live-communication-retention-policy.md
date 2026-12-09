@@ -4,10 +4,10 @@ Effective on production deployment of migration `20261209210000_live_communicati
 
 ## Retention periods
 
-- **Room chat:** delete 90 days after the meeting's `live_ended_at` timestamp.
-- **Private attendee-to-facilitator messages:** delete 90 days after `live_ended_at`.
+- **Room chat:** eligible for deletion 90 days after the meeting's `live_ended_at` timestamp and removed in the next weekly cleanup run.
+- **Private attendee-to-facilitator messages:** eligible for deletion 90 days after `live_ended_at` and removed in the next weekly cleanup run.
 - **Unpublished recap drafts:** delete after both the meeting ended and the draft was last updated at least 90 days ago. The 90-day inactivity window gives a facilitator time to resume a draft.
-- **Published recaps:** retain while the meeting record exists. Withdrawing a recap turns it back into a private draft; it becomes eligible for deletion 90 days after the last edit if the meeting ended more than 90 days ago.
+- **Published recaps:** retain while the meeting record and recap author account exist. Withdrawing a recap turns it back into a private draft; it becomes eligible for deletion 90 days after the last edit if the meeting ended more than 90 days ago.
 - **Personal meeting notes and facilitator notes:** retain until the owner deletes them, the account is deleted, or the meeting is deleted. They are private study records, not meeting communications, so the 90-day cleanup does not remove them.
 - **Recap alerts:** delete when the corresponding published recap or meeting no longer exists. Otherwise they remain under the member's normal notification controls.
 
