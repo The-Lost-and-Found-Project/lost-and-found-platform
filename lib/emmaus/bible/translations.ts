@@ -1,5 +1,6 @@
 /** English translations currently exposed in facilitator Scripture lookup. */
 export const supportedBibleTranslations = [
+  { value: "NLT", label: "NLT — New Living Translation" },
   { value: "KJV", label: "KJV — King James Version" },
   { value: "WEB", label: "WEB — World English Bible" },
   { value: "BSB", label: "BSB — Berean Standard Bible" },
@@ -18,6 +19,7 @@ export const supportedBibleTranslations = [
 export type SupportedBibleTranslation = (typeof supportedBibleTranslations)[number]["value"];
 
 export const bibleTranslationProviderIds: Record<SupportedBibleTranslation, string> = {
+  NLT: "api-bible",
   KJV: "eng_kjv",
   WEB: "ENGWEBP",
   BSB: "BSB",

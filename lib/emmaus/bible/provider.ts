@@ -15,7 +15,9 @@ export type BibleChapter = {
   bookId: string;
   chapter: number;
   verses: BibleVerse[];
-  source: "Free Use Bible API" | "Emmaus verified KJV corpus";
+  source: "Free Use Bible API" | "API.Bible" | "Emmaus verified KJV corpus";
+  attribution?: string;
+  fumsId?: string;
   licenseUrl?: string;
 };
 
@@ -53,6 +55,7 @@ export async function getBibleChapter(input: {
   book: string;
   chapter: number;
 }): Promise<BibleChapter> {
+  if (input.translation === "NLT") return getNltChapter(input.book, input.chapter);
   const translationId = bibleTranslationProviderIds[input.translation];
   const bookId = getBookId(input.book);
   const chapter = validateChapter(input.chapter);
@@ -90,6 +93,41 @@ export async function getBibleChapter(input: {
     source: "Free Use Bible API",
     licenseUrl: payload.translation?.licenseUrl,
   };
+}
+
+
+async function getNltChapter(book: string, chapter: number): Promise<BibleChapter> {
+  const apiKey = process.env.API_BIBLE_KEY;
+  if (!apiKey) throw new Error("NLT meeting-room access is not configured yet.");
+  if (!Number.isInteger(chapter) || chapter < 1 || chapter > 150) throw new Error("Chapter must be an integer between 1 and 150.");
+  const base = "https://rest.api.bible/v1";
+  const request = async <T,>(path: string) => {
+    const response = await fetch(`${base}${path}`, { headers: { "api-key": apiKey }, cache: "no-store" });
+    if (!response.ok) throw new Error(`API.Bible returned ${response.status} for NLT.`);
+    return response.json() as Promise<T>;
+  };
+  type Bible = { id: string; abbreviation: string; name: string; nameLong?: string; copyright?: string };
+  type Book = { id: string; name: string; nameLong?: string };
+  const catalog = await request<{ data: Bible[] }>("/bibles?language=eng&include-full-details=true");
+  const bible = catalog.data.find(item => [item.abbreviation, item.name, item.nameLong].some(value => value?.trim().toUpperCase() === "NLT" || value?.toUpperCase().includes("NEW LIVING TRANSLATION")));
+  if (!bible) throw new Error("NLT is not enabled for the API.Bible account used by the meeting room.");
+  const books = await request<{ data: Book[] }>(`/bibles/${encodeURIComponent(bible.id)}/books?include-chapters=false`);
+  const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const target = normalize(book);
+  const apiBook = books.data.find(item => [item.name, item.nameLong].some(value => value && (normalize(value) === target || target === "psalm" && normalize(value) === "psalms" || target === "psalms" && normalize(value) === "psalm")));
+  if (!apiBook) throw new Error(`Could not map ${book} in NLT.`);
+  const query = new URLSearchParams({ "content-type": "text", "include-notes": "false", "include-titles": "false", "include-chapter-numbers": "false", "include-verse-numbers": "true" });
+  const response = await request<{ data: { content: string; reference: string; copyright?: string }; meta?: { fumsId?: string; fumsToken?: string } }>(`/bibles/${encodeURIComponent(bible.id)}/chapters/${encodeURIComponent(`${apiBook.id}.${chapter}`)}?${query}`);
+  const content = response.data.content.trim();
+  const markers = Array.from(content.matchAll(/\\[(\\d+)\\]/g));
+  const verses = markers.map((match, index) => {
+    const start = (match.index ?? 0) + match[0].length;
+    const end = index + 1 < markers.length ? markers[index + 1].index ?? content.length : content.length;
+    const number = Number(match[1]);
+    return { number, text: content.slice(start, end).trim(), canonicalKey: `${apiBook.id.toLowerCase()}-${chapter}-${number}`, reference: `${book} ${chapter}:${number}` };
+  }).filter(verse => verse.text);
+  if (!verses.length) throw new Error(`API.Bible returned no verse text for ${book} ${chapter} in NLT.`);
+  return { translation: "NLT", translationName: bible.nameLong || bible.name, book, bookId: apiBook.id, chapter, verses, source: "API.Bible", attribution: response.data.copyright || bible.copyright, fumsId: response.meta?.fumsId || response.meta?.fumsToken };
 }
 
 export function isSupportedTranslation(value: string): value is SupportedBibleTranslation {

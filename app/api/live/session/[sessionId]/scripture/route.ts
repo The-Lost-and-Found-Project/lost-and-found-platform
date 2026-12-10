@@ -65,7 +65,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
     const result = await getBibleChapter({ translation, book, chapter });
     return NextResponse.json(result, {
-      headers: { "Cache-Control": "private, max-age=300" },
+      headers: { "Cache-Control": translation === "NLT" ? "private, no-store" : "private, max-age=300" },
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to retrieve this passage.";
