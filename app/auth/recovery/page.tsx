@@ -9,7 +9,7 @@ function safeNext(value: string | null) {
     : "/dashboard";
 }
 
-export default function RecoveryFragmentPage() {
+export default function RecoveryPage() {
   const supabase = useMemo(() => createClient(), []);
   const [message, setMessage] = useState("Verifying your recovery link…");
 
@@ -19,10 +19,12 @@ export default function RecoveryFragmentPage() {
     async function finishRecovery() {
       const params = new URLSearchParams(window.location.search);
       const next = safeNext(params.get("next"));
+      const code = params.get("code");
       const fragment = new URLSearchParams(window.location.hash.slice(1));
       const accessToken = fragment.get("access_token");
       const refreshToken = fragment.get("refresh_token");
-      const errorDescription = fragment.get("error_description");
+      const errorDescription =
+        params.get("error_description") ?? fragment.get("error_description");
 
       window.history.replaceState(
         null,
@@ -32,6 +34,17 @@ export default function RecoveryFragmentPage() {
 
       if (errorDescription) {
         if (active) setMessage("This recovery link is invalid or has expired. Request a new one.");
+        return;
+      }
+
+      if (code) {
+        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        if (!active) return;
+        if (error) {
+          setMessage("This recovery link is no longer valid. Request a new recovery email.");
+          return;
+        }
+        window.location.replace(`/reset-password?next=${encodeURIComponent(next)}`);
         return;
       }
 
