@@ -1,16 +1,5 @@
-export type SupportedBibleTranslation = "KJV" | "WEB" | "BSB" | "ASV" | "BBE" | "YLT";
-
-export const supportedBibleTranslations: Array<{
-  value: SupportedBibleTranslation;
-  label: string;
-}> = [
-  { value: "KJV", label: "KJV — King James Version" },
-  { value: "WEB", label: "WEB — World English Bible" },
-  { value: "BSB", label: "BSB — Berean Standard Bible" },
-  { value: "ASV", label: "ASV — American Standard Version" },
-  { value: "BBE", label: "BBE — Bible in Basic English" },
-  { value: "YLT", label: "YLT — Young's Literal Translation" },
-];
+import { bibleTranslationProviderIds, supportedBibleTranslations, type SupportedBibleTranslation } from "./translations";
+export { supportedBibleTranslations, type SupportedBibleTranslation } from "./translations";
 
 export type BibleVerse = {
   number: number;
@@ -31,15 +20,6 @@ export type BibleChapter = {
 };
 
 const API_BASE = "https://bible.helloao.org/api";
-
-const translationIds: Record<SupportedBibleTranslation, string> = {
-  KJV: "eng_kjv",
-  WEB: "ENGWEBP",
-  BSB: "BSB",
-  ASV: "eng_asv",
-  BBE: "eng_bbe",
-  YLT: "eng_ylt",
-};
 
 const bookIds: Record<string, string> = {
   genesis: "GEN", exodus: "EXO", leviticus: "LEV", numbers: "NUM", deuteronomy: "DEU",
@@ -73,7 +53,7 @@ export async function getBibleChapter(input: {
   book: string;
   chapter: number;
 }): Promise<BibleChapter> {
-  const translationId = translationIds[input.translation];
+  const translationId = bibleTranslationProviderIds[input.translation];
   const bookId = getBookId(input.book);
   const chapter = validateChapter(input.chapter);
   const url = `${API_BASE}/${translationId}/${bookId}/${chapter}.json`;
