@@ -39,7 +39,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   const ctx = await facilitatorContext(sessionId);
   if ("response" in ctx) return ctx.response;
   const { data, error } = await ctx.db.from("live_slide_templates")
-    .select("id,created_by,title,scripture,body,discussion,theme,visual,updated_at")
+    .select("id,created_by,title,scripture,body,discussion,theme,visual,text_align,text_scale,updated_at")
     .is("archived_at", null)
     .order("updated_at", { ascending: false })
     .limit(100);
@@ -59,6 +59,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     discussion: cleanText(body.discussion, 1200),
     theme: typeof body.theme === "string" && themes.has(body.theme) ? body.theme : "paper",
     visual: typeof body.visual === "string" && visuals.has(body.visual) ? body.visual : "none",
+    text_align: body.text_align === "center" ? "center" : "left",
+    text_scale: body.text_scale === "large" ? "large" : "standard",
   };
   if (!slide.title || (!slide.body && !slide.discussion)) {
     return NextResponse.json({ error: "Add a title and teaching text or discussion prompt." }, { status: 400 });
@@ -71,7 +73,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     archived_at: null,
     updated_at: new Date().toISOString(),
   }, { onConflict: "created_by,content_hash" })
-    .select("id,created_by,title,scripture,body,discussion,theme,visual,updated_at")
+    .select("id,created_by,title,scripture,body,discussion,theme,visual,text_align,text_scale,updated_at")
     .single();
   if (error || !data) return NextResponse.json({ error: "This slide could not be saved for reuse." }, { status: 500 });
   return NextResponse.json({ slide: data }, { status: 201 });
