@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 type LivePost = {
   id: string;
+  author_user_id?: string;
   post_type: string;
   title: string;
   body: string;
@@ -26,7 +27,7 @@ const labels: Record<string, string> = {
   resource: "Resource",
 };
 
-export default function LiveFeedPanel({ sessionId, facilitator }: { sessionId: string; facilitator: boolean }) {
+export default function LiveFeedPanel({ sessionId, facilitator, onActivity }: { sessionId: string; facilitator: boolean; onActivity?: (message: string) => void }) {
   const [posts, setPosts] = useState<LivePost[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -37,20 +38,29 @@ export default function LiveFeedPanel({ sessionId, facilitator }: { sessionId: s
   const [scriptureReference, setScriptureReference] = useState("");
   const [choices, setChoices] = useState("");
   const [responseDrafts, setResponseDrafts] = useState<Record<string, string>>({});
+  const currentUserId = useRef<string | null>(null);
+  const knownPostIds = useRef<Set<string> | null>(null);
 
   const load = useCallback(async () => {
     try {
       const response = await fetch(`/api/live/session/${sessionId}/feed`, { cache: "no-store" });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Unable to load the live feed.");
-      setPosts(Array.isArray(result.posts) ? result.posts : []);
+      const nextPosts: LivePost[] = Array.isArray(result.posts) ? result.posts : [];
+      currentUserId.current = typeof result.userId === "string" ? result.userId : null;
+      if (knownPostIds.current) {
+        const fresh = nextPosts.filter((post) => !knownPostIds.current?.has(post.id) && post.author_user_id !== currentUserId.current);
+        if (fresh.length) onActivity?.(fresh.length === 1 ? `New ${labels[fresh[0].post_type]?.toLowerCase() || "meeting update"}: ${fresh[0].title}` : `${fresh.length} new meeting updates`);
+      }
+      knownPostIds.current = new Set([...(knownPostIds.current ?? []), ...nextPosts.map((post) => post.id)]);
+      setPosts(nextPosts);
       setError("");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Unable to load the live feed.");
     } finally {
       setLoading(false);
     }
-  }, [sessionId]);
+  }, [onActivity, sessionId]);
 
   useEffect(() => {
     void load();

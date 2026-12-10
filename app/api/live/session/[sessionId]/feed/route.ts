@@ -90,7 +90,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       .in("post_id", posts.map((post) => post.id))
     : { data: [], error: null };
   if (responsesError) return NextResponse.json({ error: responsesError.message }, { status: 500 });
-  return NextResponse.json({ posts: responseSummary(posts, responses ?? [], ctx.user.id, ctx.facilitator) });
+  return NextResponse.json({ userId: ctx.user.id, posts: responseSummary(posts, responses ?? [], ctx.user.id, ctx.facilitator) }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) {
