@@ -33,16 +33,29 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{sessionI
  if(!ctx.host)query=query.eq("status","published");
  const {data,error}=await query.maybeSingle();if(error)return reply({error:"Could not load recap."},503);
  if(!canReadRecap({host:ctx.host,attended:ctx.attended,ended:ctx.ended,recordStatus:data?.status}))return reply({host:false,ended:true,recap:null});
+ let notificationPending=false;
+ if(ctx.host&&data?.status==="published"){
+  const {error:notificationError}=await ctx.db.rpc("notify_live_meeting_recap",{p_session:sessionId,p_host:ctx.userId,p_revision:data.revision});
+  notificationPending=!!notificationError;
+ }
  const empty=Object.fromEntries(Object.keys(RECAP_FIELDS).map(key=>[key,""]));
- return reply({host:ctx.host,ended:true,recap:data??(ctx.host?{revision:0,status:"draft",content:empty}:null)});
+ return reply({host:ctx.host,ended:true,recap:data??(ctx.host?{revision:0,status:"draft",content:empty}:null),notificationPending});
 }
 export async function PUT(request:NextRequest,{params}:{params:Promise<{sessionId:string}>}){
  const {sessionId}=await params;const ctx=await access(sessionId);
  if(!ctx?.host||!ctx.ended)return reply({error:"Only the meeting host can prepare a recap after the meeting ends."},403);
  const body=await request.json().catch(()=>null);
- if(!Number.isSafeInteger(body?.revision)||body.revision<0||body.revision>=2147483647||!["save","publish","withdraw"].includes(body?.action))return reply({error:"Invalid recap request."},400);
+ if(!Number.isSafeInteger(body?.revision)||body.revision<0||body.revision>=2147483647||!["save","publish","withdraw","notify"].includes(body?.action))return reply({error:"Invalid recap request."},400);
  const table=ctx.db.from("study_session_recaps");
  const now=new Date().toISOString();
+ if(body.action==="notify"){
+  const current=await table.select("revision,status,content,updated_at,published_at").eq("session_id",sessionId).eq("revision",body.revision).maybeSingle();
+  if(current.error)return reply({error:"Could not verify the published recap."},503);
+  if(current.data?.status!=="published")return reply({error:"Publish the recap before notifying attendees."},409);
+  const {data:created,error}=await ctx.db.rpc("notify_live_meeting_recap",{p_session:sessionId,p_host:ctx.userId,p_revision:body.revision});
+  if(error)return reply({error:"Could not notify attendees. The published recap remains available; retry in a moment."},503);
+  return reply({recap:current.data,notificationPending:false,notificationsCreated:Number(created)||0});
+ }
  const content=normalizeRecap(body.content);
  if(!content)return reply({error:"Invalid recap content."},400);
  if(body.action==="publish"&&(!hasRecapContent(content)||body.confirmPublic!==true||body.revision===0))return reply({error:"Save and review the recap before publishing."},400);
@@ -64,5 +77,7 @@ export async function PUT(request:NextRequest,{params}:{params:Promise<{sessionI
  const {data,error}=await table.update({content:body.action==="save"?content:current.data.content,status:published?"published":"draft",published_at:published?now:null,revision:body.revision+1,updated_at:now}).eq("session_id",sessionId).eq("revision",body.revision).eq("status",current.data.status).select("revision,status,content,updated_at,published_at").maybeSingle();
  if(error)return reply({error:"Could not update recap."},503);
  if(!data)return reply({error:"Recap changed in another window."},409);
- return reply({recap:data});
+ let notificationPending=false;
+ if(published){const {error:notificationError}=await ctx.db.rpc("notify_live_meeting_recap",{p_session:sessionId,p_host:ctx.userId,p_revision:data.revision});notificationPending=!!notificationError;}
+ return reply({recap:data,notificationPending});
 }

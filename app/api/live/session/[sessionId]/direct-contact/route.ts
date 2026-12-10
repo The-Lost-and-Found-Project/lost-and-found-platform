@@ -14,10 +14,11 @@ async function thread(ctx:CommunicationContext,requested:string|null){
  if(p.error||existing.error)return null;
  return contactThread({userId:ctx.userId,hostId:ctx.hostId,requestedAttendeeId:requested,attended:!!p.data,existingThread:!!existing.data?.length});
 }
-async function atomicOperation(ctx:CommunicationContext,action:"thread"|"inbox"|"unread"|"send"|"read_receipt",attendee:string|null=null,body:string|null=null,ids:string[]|null=null){
+type MessageCursor={createdAt:string;id:string};
+async function atomicOperation(ctx:CommunicationContext,action:"thread"|"inbox"|"unread"|"send"|"read_receipt",attendee:string|null=null,body:string|null=null,ids:string[]|null=null,cursor:MessageCursor|null=null){
  const {data,error}=await (ctx.db as any).rpc("live_direct_contact_operation",{
   p_session:ctx.sessionId,p_user:ctx.userId,p_expected_host:ctx.hostId,
-  p_attendee:attendee,p_action:action,p_body:body,p_ids:ids
+  p_attendee:attendee,p_action:action,p_body:body,p_ids:ids,p_before_created_at:cursor?.createdAt??null,p_before_id:cursor?.id??null
  });
  if(error||!data||typeof data!=="object")return reply({error:"Private contact is unavailable."},503);
  const result=data as Record<string,unknown>,status=Number(result.status);
@@ -32,7 +33,11 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{sessionI
  if(!ctx)return reply({error:"Private contact unavailable."},403);
  if(process.env.LFP_LIVE_DIRECT_CONTACT_RPC_ENABLED==="true"){
   const summary=request.nextUrl.searchParams.get("summary")==="unread",attendee=request.nextUrl.searchParams.get("attendee");
-  return atomicOperation(ctx,summary?"unread":ctx.host&&!attendee?"inbox":"thread",attendee);
+  const beforeCreatedAt=request.nextUrl.searchParams.get("beforeCreatedAt"),beforeId=request.nextUrl.searchParams.get("beforeId");
+  if((beforeCreatedAt===null)!==(beforeId===null)||beforeCreatedAt!==null&&(!Number.isFinite(Date.parse(beforeCreatedAt))||!uuid.test(beforeId??"")))return reply({error:"Invalid message cursor."},400);
+  if(summary&&(beforeCreatedAt!==null||beforeId!==null))return reply({error:"A cursor is not valid for unread counts."},400);
+  const cursor=beforeCreatedAt&&beforeId?{createdAt:new Date(beforeCreatedAt).toISOString(),id:beforeId}:null;
+  return atomicOperation(ctx,summary?"unread":ctx.host&&!attendee?"inbox":"thread",attendee,null,null,cursor);
  }
  if(request.nextUrl.searchParams.get("summary")==="unread"){
   // Count only incoming unread messages in the current verified host/attendee scope.
@@ -55,9 +60,14 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{sessionI
   return reply({host:true,threads:ids.map(id=>({id,name:map.get(id)||"Member",unread:counts.get(id)??0})),limited:(data?.length??0)===500});
  }
  const scope=await thread(ctx,requested);if(!scope)return reply({error:"Conversation unavailable."},403);
- const {data,error}=await ctx.db.from("study_session_direct_contact").select("id,author_id,body,created_at,read_at").eq("session_id",sessionId).eq("host_id",scope.hostId).eq("attendee_id",scope.attendeeId).order("created_at",{ascending:false}).order("id",{ascending:false}).limit(100);
+ const beforeCreatedAt=request.nextUrl.searchParams.get("beforeCreatedAt"),beforeId=request.nextUrl.searchParams.get("beforeId");
+ if((beforeCreatedAt===null)!==(beforeId===null)||beforeCreatedAt!==null&&(!Number.isFinite(Date.parse(beforeCreatedAt))||!uuid.test(beforeId??"")))return reply({error:"Invalid message cursor."},400);
+ let messagesQuery=ctx.db.from("study_session_direct_contact").select("id,author_id,body,created_at,read_at").eq("session_id",sessionId).eq("host_id",scope.hostId).eq("attendee_id",scope.attendeeId);
+ if(beforeCreatedAt&&beforeId)messagesQuery=messagesQuery.or(`created_at.lt.${new Date(beforeCreatedAt).toISOString()},and(created_at.eq.${new Date(beforeCreatedAt).toISOString()},id.lt.${beforeId})`);
+ const {data,error}=await messagesQuery.order("created_at",{ascending:false}).order("id",{ascending:false}).limit(101);
  if(error)return reply({error:"Could not load conversation."},503);
- return reply({host:ctx.host,attendeeId:scope.attendeeId,messages:(data??[]).reverse().map(row=>({id:row.id,body:row.body,createdAt:row.created_at,mine:row.author_id===ctx.userId,unread:row.author_id!==ctx.userId&&!row.read_at}))});
+ const page=(data??[]).slice(0,100),oldest=page.at(-1),hasMore=(data??[]).length>100;
+ return reply({host:ctx.host,attendeeId:scope.attendeeId,messages:page.reverse().map(row=>({id:row.id,body:row.body,createdAt:row.created_at,mine:row.author_id===ctx.userId,unread:row.author_id!==ctx.userId&&!row.read_at})),hasMore,nextCursor:hasMore&&oldest?{createdAt:oldest.created_at,id:oldest.id}:null});
 }
 export async function POST(request:NextRequest,{params}:{params:Promise<{sessionId:string}>}){
  const {sessionId}=await params;const ctx=await liveCommunicationContext(sessionId);
