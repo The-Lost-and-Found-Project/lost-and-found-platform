@@ -50,7 +50,10 @@ const liveStudio=[
 ["20261208203000_live_direct_contact_atomic.sql","9dc4fad3b5f717d14bdf0702c95a41a903706d9919e9f90ecce9179ef9b8886f"],
 ["20261209190000_live_communication_cursor_pagination.sql","8c33be4bf1a31c2a34dd6d155395ab32ba23ed10f8cd44099118032a75721c8f"],
 ["20261209200000_live_recap_notifications.sql","65ba5c3af45b1d3274ab1f7566b335075d50d6b00c63f4e51f7e83e11dded06e"],
-["20261209210000_live_communication_retention.sql","cfd6f31a459ea893ef0f46f62bf84d8d3885f261d58139a5cf25ed88be3731da"]
+["20261209210000_live_communication_retention.sql","cfd6f31a459ea893ef0f46f62bf84d8d3885f261d58139a5cf25ed88be3731da"],
+["20261210001000_live_host_room_chat_observation.sql","bf0d813975ad244c809988c17996102108b357c08ea0a236384e4e943d87abf8"],
+["20261210002000_live_slide_customization.sql","ce5bd8201ea5c0947fe508517217179f94cf1d10925376e8c2c4680e10b96587"],
+["20261214140000_fix_live_communication_retention_privileges.sql","3855c3b574150c54363000adadea6151fbabb026a092dd22e8d6b76515be7838"]
 ];
 const auditedFixes=[
  ["20261201193500_isolate_study_group_membership_helper.sql","3dc62b5569f616d1a1a717f7f1eb10a405d4f4681e48a4ed95444058444439df"],
@@ -92,7 +95,7 @@ for(const [name,hash] of [...expected,...currentBase,...liveStudio,...auditedFix
  assert.equal(actualHash,hash,`Migration changed without review: ${name}. Re-review the SQL and update the manifest deliberately.`);
 }
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
- console.log("RELEASE SCOPE VALID: 9 reviewed release migrations, 12 pinned current-base migrations, 10 pinned L&F Live migrations, 3 pinned audit remediations, 2 pinned historical study grants, 2 pinned historical prayer-care migrations, and 2 pinned historical communications migrations match.");
+ console.log("RELEASE SCOPE VALID: 9 reviewed release migrations, 12 pinned current-base migrations, 13 pinned L&F Live migrations, 3 pinned audit remediations, 2 pinned historical study grants, 2 pinned historical prayer-care migrations, and 2 pinned historical communications migrations match.");
  console.log("Only the 9 reviewed release migrations enter the offline bundle.");
  console.log("NO DATABASE ACTION TAKEN. Hosted history differs from repository (#181).");
  console.log("DO NOT run unrestricted 'supabase db push' against L&F Production.");
