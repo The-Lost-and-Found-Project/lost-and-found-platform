@@ -9,7 +9,8 @@ type Role = "member" | "facilitator" | "supervisor" | "admin";
 
 const memberItems: NavigationItem[] = [
   { href: "/dashboard", label: "Home", icon: "home" },
-  { href: "/discover", label: "Find", icon: "find" },
+  { href: "/auth/emmaus?next=/study/bible", label: "Bible", icon: "content" },
+  { href: "/discover", label: "Explore", icon: "find" },
   { href: "/prayer", label: "Prayer", icon: "prayer", featured: true },
   { href: "/community", label: "Community", icon: "community" },
   { href: "/more", label: "More", icon: "more" },
@@ -28,6 +29,7 @@ const studyLeaderItems: NavigationItem[] = [
 
 function isMemberSectionActive(pathname: string, href: string) {
   if (href === "/dashboard") return pathname === "/dashboard";
+  if (href.startsWith("/auth/emmaus")) return ["/emmaus", "/study", "/auth/emmaus"].some(path => pathname === path || pathname.startsWith(`${path}/`));
   if (href === "/discover") return ["/discover", "/library", "/studies", "/study-path", "/learn", "/memory", "/trivia", "/emmaus", "/auth/emmaus", "/ministries", "/events", "/mentoring", "/resources"].some(path => pathname === path || pathname.startsWith(`${path}/`));
   if (href === "/prayer") return pathname === "/prayer" || pathname.startsWith("/prayer/");
   if (href === "/community") return ["/community", "/praise", "/testimonies"].some(path => pathname === path || pathname.startsWith(`${path}/`));
@@ -59,7 +61,7 @@ export default function BottomNav() {
         : [{ href: "/dashboard", label: "App", icon: "home" }];
 
   return <nav aria-label={inAdmin ? "Administration" : "Primary"} className={`fixed inset-x-0 bottom-0 z-[90] px-2 sm:px-4 ${inAdmin ? "pt-2" : "border-t border-slate-200/90 bg-white/94 pt-1.5 shadow-[0_-8px_30px_rgba(15,23,42,0.08)] backdrop-blur-xl"}`} style={{ paddingBottom: "max(0.55rem, env(safe-area-inset-bottom))" }}>
-    <div className={`mx-auto grid ${inAdmin ? "rounded-[1.6rem] border border-white/80 bg-white/88 p-1.5 shadow-[0_18px_55px_rgba(15,23,42,0.2)] backdrop-blur-2xl" : ""} ${items.length === 2 ? "max-w-md grid-cols-2" : items.length === 1 ? "max-w-xs grid-cols-1" : inAdmin ? "max-w-3xl grid-cols-5" : "max-w-xl grid-cols-5"}`}>
+    <div className={`mx-auto grid ${inAdmin ? "rounded-[1.6rem] border border-white/80 bg-white/88 p-1.5 shadow-[0_18px_55px_rgba(15,23,42,0.2)] backdrop-blur-2xl" : ""} ${items.length === 2 ? "max-w-md grid-cols-2" : items.length === 1 ? "max-w-xs grid-cols-1" : inAdmin ? "max-w-3xl grid-cols-5" : "max-w-2xl grid-cols-6"}`}>
       {items.map(item => {
         const active = inAdmin
           ? pathname === item.href || (item.href!=="/dashboard"&&item.href!=="/admin" && pathname.startsWith(`${item.href}/`))
