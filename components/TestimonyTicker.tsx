@@ -143,7 +143,7 @@ export default function TestimonyTicker({
 
   const selectedTestimony = testimonies.find((testimony) => testimony.id === selectedId) ?? null;
   const uniquePageTestimonies = pageMode && !showAll
-    ? testimonies.filter((testimony, index, all) => all.findIndex((candidate) => candidate.faith_story.trim().replace(/\s+/g, " ").toLocaleLowerCase() === testimony.faith_story.trim().replace(/\s+/g, " ").toLocaleLowerCase()) === index)
+    ? testimonies.filter((testimony, index, all) => all.findIndex((candidate) => duplicateKey(candidate.faith_story) === duplicateKey(testimony.faith_story)) === index)
     : testimonies;
   const visibleTestimonies = showAll ? testimonies : pageMode ? uniquePageTestimonies : [...testimonies, ...testimonies];
   const cards = visibleTestimonies.map((testimony, index) => (
@@ -211,4 +211,8 @@ export default function TestimonyTicker({
       ) : null}
     </>
   );
+}
+
+function duplicateKey(value: string) {
+  return value.normalize("NFKC").toLocaleLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").trim().split(/\s+/).sort().join(" ");
 }

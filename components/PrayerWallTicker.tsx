@@ -146,7 +146,7 @@ export default function PrayerWallTicker({
   }
 
   const uniquePageRequests = pageMode && !showAll
-    ? requests.filter((request, index, all) => all.findIndex((candidate) => candidate.request_text.trim().replace(/\s+/g, " ").toLocaleLowerCase() === request.request_text.trim().replace(/\s+/g, " ").toLocaleLowerCase()) === index)
+    ? requests.filter((request, index, all) => all.findIndex((candidate) => duplicateKey(candidate.request_text) === duplicateKey(request.request_text)) === index)
     : requests;
   const visibleRequests = showAll ? requests : pageMode ? uniquePageRequests : [...requests, ...requests];
   const selectedRequest = requests.find((request) => request.id === selectedId) ?? null;
@@ -218,4 +218,8 @@ export default function PrayerWallTicker({
       ) : null}
     </>
   );
+}
+
+function duplicateKey(value: string) {
+  return value.normalize("NFKC").toLocaleLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").trim().split(/\s+/).sort().join(" ");
 }

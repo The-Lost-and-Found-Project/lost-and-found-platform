@@ -117,7 +117,7 @@ export default function PraiseTicker({
 
   const selectedReport = reports.find((report) => report.id === selectedId) ?? null;
   const uniquePageReports = pageMode && !showAll
-    ? reports.filter((report, index, all) => all.findIndex((candidate) => candidate.content_text.trim().replace(/\s+/g, " ").toLocaleLowerCase() === report.content_text.trim().replace(/\s+/g, " ").toLocaleLowerCase()) === index)
+    ? reports.filter((report, index, all) => all.findIndex((candidate) => duplicateKey(candidate.content_text) === duplicateKey(report.content_text)) === index)
     : reports;
   const visibleReports = showAll ? reports : pageMode ? uniquePageReports : [...reports, ...reports];
   const cards = visibleReports.map((report, index) => (
@@ -179,4 +179,8 @@ export default function PraiseTicker({
       ) : null}
     </>
   );
+}
+
+function duplicateKey(value: string) {
+  return value.normalize("NFKC").toLocaleLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").trim().split(/\s+/).sort().join(" ");
 }
