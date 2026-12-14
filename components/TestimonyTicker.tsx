@@ -142,7 +142,10 @@ export default function TestimonyTicker({
   }
 
   const selectedTestimony = testimonies.find((testimony) => testimony.id === selectedId) ?? null;
-  const visibleTestimonies = showAll || pageMode ? testimonies : [...testimonies, ...testimonies];
+  const uniquePageTestimonies = pageMode && !showAll
+    ? testimonies.filter((testimony, index, all) => all.findIndex((candidate) => candidate.faith_story.trim().replace(/\s+/g, " ").toLocaleLowerCase() === testimony.faith_story.trim().replace(/\s+/g, " ").toLocaleLowerCase()) === index)
+    : testimonies;
+  const visibleTestimonies = showAll ? testimonies : pageMode ? uniquePageTestimonies : [...testimonies, ...testimonies];
   const cards = visibleTestimonies.map((testimony, index) => (
     <CommunityTickerCard
       key={`${testimony.id}-${index}`}

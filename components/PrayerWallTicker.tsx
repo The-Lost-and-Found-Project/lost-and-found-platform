@@ -145,7 +145,10 @@ export default function PrayerWallTicker({
     return <div className="lfp-card p-8 text-center text-slate-600">{emptyMessage}</div>;
   }
 
-  const visibleRequests = showAll || pageMode ? requests : [...requests, ...requests];
+  const uniquePageRequests = pageMode && !showAll
+    ? requests.filter((request, index, all) => all.findIndex((candidate) => candidate.request_text.trim().replace(/\s+/g, " ").toLocaleLowerCase() === request.request_text.trim().replace(/\s+/g, " ").toLocaleLowerCase()) === index)
+    : requests;
+  const visibleRequests = showAll ? requests : pageMode ? uniquePageRequests : [...requests, ...requests];
   const selectedRequest = requests.find((request) => request.id === selectedId) ?? null;
   const selectedPrayerLabel = selectedRequest ? prayerSupportLabel(selectedRequest.prayer_count) : "";
 

@@ -116,7 +116,10 @@ export default function PraiseTicker({
   }
 
   const selectedReport = reports.find((report) => report.id === selectedId) ?? null;
-  const visibleReports = showAll || pageMode ? reports : [...reports, ...reports];
+  const uniquePageReports = pageMode && !showAll
+    ? reports.filter((report, index, all) => all.findIndex((candidate) => candidate.content_text.trim().replace(/\s+/g, " ").toLocaleLowerCase() === report.content_text.trim().replace(/\s+/g, " ").toLocaleLowerCase()) === index)
+    : reports;
+  const visibleReports = showAll ? reports : pageMode ? uniquePageReports : [...reports, ...reports];
   const cards = visibleReports.map((report, index) => (
     <CommunityTickerCard
       key={`${report.id}-${index}`}
