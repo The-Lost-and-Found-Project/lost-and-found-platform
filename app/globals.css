@@ -314,7 +314,7 @@ body:has(.lf-live-compact),
 .lfp-home-feature>* { position:relative;z-index:1; }
 .lfp-home-feature-icon { display:grid;width:2.2rem;height:2.2rem;place-items:center;border-radius:.85rem;background:#fff;color:#e86e60;font-size:1.1rem; }
 .lfp-home-card-kicker { margin-top:1rem;color:#4473a2;font-size:.67rem;font-weight:900;letter-spacing:.14em;text-transform:uppercase; }
-.lfp-home-feature h3 { max-width:34rem;margin:.45rem 0 0;color:#172a45;.lfp-home-feature h3 { max-width:34rem;margin:.35rem 0 0;color:#172a45;font-size:clamp(1.5rem,2.7vw,2.05rem);font-weight:850;letter-spacing:-.045em;line-height:1.12; }
+.lfp-home-feature h3 { max-width:34rem;margin:.35rem 0 0;color:#172a45;font-size:clamp(1.5rem,2.7vw,2.05rem);font-weight:850;letter-spacing:-.045em;line-height:1.12; }
 .lfp-home-feature p { max-width:34rem;margin:.6rem 0 0;color:#596b83;line-height:1.6; }
 .lfp-home-text-link { display:inline-flex;align-items:center;gap:.55rem;margin-top:1rem;color:#2365a9;font-size:.88rem;font-weight:850; }
 .lfp-home-side-stack { display:flex;flex-direction:column;gap:.6rem;padding:.35rem 0; }
