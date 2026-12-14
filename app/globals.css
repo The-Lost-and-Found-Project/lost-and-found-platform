@@ -292,7 +292,7 @@ body:has(.lf-live-compact),
 .lfp-home-shell { width:min(100% - 2rem, 76rem); margin-inline:auto; }
 .lfp-home-hero { position:relative; overflow:hidden; border-bottom:1px solid #e2eaf5; background:linear-gradient(115deg,#fff 0%,#f1f7ff 58%,#eaf3ff 100%); }
 .lfp-home-hero:after { content:""; position:absolute; width:34rem; height:34rem; right:-12rem; top:-20rem; border-radius:50%; background:radial-gradient(circle,#ffd8d0 0,rgba(255,216,208,0) 68%); pointer-events:none; }
-.lfp-home-hero .lfp-home-shell { position:relative; z-index:1; display:grid; min-height:19rem; grid-template-columns:minmax(0,1.3fr) minmax(15rem,.7fr); align-items:center; gap:2rem; padding-block:3.25rem; }
+.lfp-home-hero .lfp-home-shell { position:relative; z-index:1; display:grid; min-height:17rem; grid-template-columns:minmax(0,1.3fr) minmax(15rem,.7fr); align-items:center; gap:2rem; padding-block:2rem; }
 .lfp-home-welcome { max-width:48rem; }
 .lfp-home-kicker { margin:0; color:#2760a6; font-size:.7rem; font-weight:900; letter-spacing:.16em; text-transform:uppercase; }
 .lfp-home-welcome h1 { margin:.55rem 0 0; color:#142742; font-size:clamp(2.3rem,5vw,4.1rem); font-weight:850; letter-spacing:-.055em; line-height:1.02; }
