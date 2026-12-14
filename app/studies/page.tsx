@@ -21,10 +21,10 @@ export default async function StudiesPage() {
       <MemberPageHeader
         eyebrow="Study & Grow"
         title="Bible studies for the road ahead."
-        description="Explore L&F studies, open Emmaus for deeper Scripture discovery, and return to your group’s gathering when it’s time to walk together."
+        description="Explore L&F studies, open Bimah for deeper Scripture discovery, and return to your group’s gathering when it’s time to walk together."
         actions={
           <>
-            <Link href="/auth/emmaus?next=/study" className="lfp-button lfp-button-primary">Open Emmaus →</Link>
+            <Link href="/auth/emmaus?next=/study" className="lfp-button lfp-button-primary">Open Bimah →</Link>
             <Link href="/library" className="lfp-button lfp-button-secondary">Browse the Library</Link>
             <Link href="/dashboard" className="inline-flex min-h-11 items-center px-1 text-sm font-black text-blue-800 hover:text-blue-950">← My Home</Link>
           </>

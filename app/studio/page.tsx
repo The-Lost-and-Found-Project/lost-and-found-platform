@@ -8,7 +8,7 @@ const sections=[
  {href:"/admin/studies",eyebrow:"Scripture",title:"Studies",copy:"Bible studies and discipleship remain the first content priority."},
  {href:"/admin/ministries",eyebrow:"Ministry",title:"Ministries",copy:"Manage the ministry experiences people discover and join."},
  {href:"/studio/directory",eyebrow:"Connections",title:"Directory",copy:"Curate trusted ministries and resources as the directory grows."},
- {href:"/auth/emmaus?next=/study",eyebrow:"Scripture",title:"Emmaus",copy:"Open the deeper Scripture-study experience through the shared account."},
+ {href:"/auth/emmaus?next=/study",eyebrow:"Scripture",title:"Bimah",copy:"Open the deeper Scripture-study experience through the shared account."},
  {href:"/studio/giving",eyebrow:"Stewardship",title:"Giving",copy:"Keep support visible, transparent, and invitational without placing it ahead of Scripture or salvation."},
 ];
 

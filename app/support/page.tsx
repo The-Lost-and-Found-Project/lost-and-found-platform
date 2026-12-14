@@ -20,7 +20,7 @@ const helpGroups = [
       { label: "Open Find", href: "/discover" },
       { label: "Open Learning Lab", href: "/learn" },
       { label: "Read devotions", href: "/library?type=devotional" },
-      { label: "Go deeper with Emmaus", href: "/auth/emmaus?next=%2Fstudy" },
+      { label: "Go deeper with Bimah", href: "/auth/emmaus?next=%2Fstudy" },
     ],
   },
   {
@@ -60,11 +60,11 @@ const faqs = [
   },
   {
     question: "Where did Bible Trivia, Devotions, and Bible Study go?",
-    answer: "They are part of the signed-in L&F experience. Open Find for clear links to studies, devotionals, Bible learning, prayer, community, gatherings, and account tools. Learning Lab contains Bible Trivia, Language Insights, Memory Verses, and L&F Studies. Emmaus remains the deeper Bible-study experience and opens through the shared L&F account.",
+    answer: "They are part of the signed-in L&F experience. Open Find for clear links to studies, devotionals, Bible learning, prayer, community, gatherings, and account tools. Learning Lab contains Bible Trivia, Language Insights, Memory Verses, and L&F Studies. Bimah remains the deeper Bible-study experience and opens through the shared L&F account.",
   },
   {
-    question: "Do I need a separate Emmaus account?",
-    answer: "No. Your Lost & Found account is the identity used for Emmaus. Enter through Emmaus and the platform will preserve where you were headed while completing the shared sign-in handoff.",
+    question: "Do I need a separate Bimah account?",
+    answer: "No. Your Lost & Found account is the identity used for Bimah. Enter through Bimah and the platform will preserve where you were headed while completing the shared sign-in handoff.",
   },
   {
     question: "How do I report a bug or suggest a feature?",
