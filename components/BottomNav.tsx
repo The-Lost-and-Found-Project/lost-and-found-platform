@@ -9,7 +9,7 @@ type Role = "member" | "facilitator" | "supervisor" | "admin";
 
 const memberItems: NavigationItem[] = [
   { href: "/dashboard", label: "Home", icon: "home" },
-  { href: "/auth/emmaus?next=/study/bible", label: "Bible", icon: "content" },
+  { href: "/auth/emmaus?next=/study/bible", label: "Bimah", icon: "content" },
   { href: "/discover", label: "Explore", icon: "find" },
   { href: "/prayer", label: "Prayer", icon: "prayer", featured: true },
   { href: "/community", label: "Community", icon: "community" },
@@ -29,8 +29,7 @@ const studyLeaderItems: NavigationItem[] = [
 
 function isMemberSectionActive(pathname: string, href: string) {
   if (href === "/dashboard") return pathname === "/dashboard";
-  if (href.startsWith("/auth/emmaus")) return ["/emmaus", "/study", "/auth/emmaus"].some(path => pathname === path || pathname.startsWith(`${path}/`));
-  if (href === "/discover") return ["/discover", "/library", "/studies", "/study-path", "/learn", "/memory", "/trivia", "/emmaus", "/auth/emmaus", "/ministries", "/events", "/mentoring", "/resources"].some(path => pathname === path || pathname.startsWith(`${path}/`));
+  if (href === "/discover") return ["/discover", "/library", "/studies", "/study-path", "/learn", "/memory", "/trivia", "/emmaus", "/ministries", "/events", "/mentoring", "/resources"].some(path => pathname === path || pathname.startsWith(`${path}/`));
   if (href === "/prayer") return pathname === "/prayer" || pathname.startsWith("/prayer/");
   if (href === "/community") return ["/community", "/praise", "/testimonies"].some(path => pathname === path || pathname.startsWith(`${path}/`));
   if (href === "/more") return ["/more", "/profile", "/settings", "/account", "/notifications", "/feedback", "/help", "/support"].some(path => pathname === path || pathname.startsWith(`${path}/`));

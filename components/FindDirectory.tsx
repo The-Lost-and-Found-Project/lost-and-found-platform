@@ -9,7 +9,7 @@ type Section = { title: string; destinations: Destination[] };
 const sections: Section[] = [
   { title: "Scripture & studies", destinations: [
     { href: "/studies", label: "Bible studies", description: "Find a study to read, discuss, and apply.", keywords: "bible scripture group study lessons" },
-    { href: "/auth/emmaus?next=/study", label: "Bimah Bible reader", description: "Read Scripture and explore a passage in depth.", keywords: "read bible verses word study companion" },
+    { href: "/auth/emmaus?next=/study", label: "Bimah app", description: "Open Bimah to read Scripture and study a passage in depth.", keywords: "read bible verses word study companion" },
     { href: "/learn", label: "Learning Lab", description: "Practice Bible knowledge and study skills.", keywords: "trivia context geography language observation" },
     { href: "/memory", label: "Memory verses", description: "Practice and review Scripture you are learning.", keywords: "memorize recall review" },
     { href: "/resources", label: "Resources", description: "Browse Scripture-centered resources and ministry help.", keywords: "resource materials teaching help" },

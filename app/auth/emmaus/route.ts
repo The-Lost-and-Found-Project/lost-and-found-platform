@@ -26,11 +26,11 @@ export async function GET(request: NextRequest) {
 
   const secret = process.env.EMMAUS_SSO_SECRET;
   if (!secret) {
-    return NextResponse.json({ error: "Emmaus single sign-on is not configured." }, { status: 503 });
+    return NextResponse.json({ error: "Bimah single sign-on is not configured." }, { status: 503 });
   }
 
   if (!user.email) {
-    return NextResponse.json({ error: "Your L&F account needs a verified email before opening Emmaus." }, { status: 400 });
+    return NextResponse.json({ error: "Your L&F account needs a verified email before opening Bimah." }, { status: 400 });
   }
 
   const { data: profile } = await supabase

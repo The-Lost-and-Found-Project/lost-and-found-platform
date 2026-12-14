@@ -56,7 +56,7 @@ return <main className="lfp-page lfp-home-redesign">
      <p className="lfp-home-kicker">A place to grow and belong</p>
      <h1>Good to see you, {firstName}.</h1>
      <p>Grow in Scripture, make room for prayer, and find people to walk with. Start anywhere; we’ll help you pick up where you left off.</p>
-     <Link href="/auth/emmaus?next=/study/bible" className="lfp-home-primary"><span aria-hidden="true">▤</span> Open Scripture <span aria-hidden="true">→</span></Link>
+     <Link href="/auth/emmaus?next=/study/bible" className="lfp-home-primary"><span aria-hidden="true">▤</span> Open Bimah <span aria-hidden="true">→</span></Link>
     </div>
     <figure className="lfp-home-art"><div className="lfp-home-photo"><Image src="/images/lfp-faith-grows-community.webp" alt="Friends reading Scripture and sharing together in a living room" fill priority sizes="(max-width: 640px) 100vw, 40vw" className="object-cover"/></div><figcaption className="lfp-home-art-caption">Faith grows in community.</figcaption></figure>
    </div>
