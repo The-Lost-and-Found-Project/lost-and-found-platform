@@ -64,9 +64,12 @@ export default async function StudyPage({ params }: { params: Promise<{ id: stri
           {study.description && <p className="mt-4 max-w-4xl text-lg leading-8 text-slate-600">{study.description}</p>}
           {study.scripture_refs?.length > 0 && (
             <div className="mt-5 flex flex-wrap gap-2">
-              {study.scripture_refs.map((r: string) => (
-                {bimahScriptureHref(r) ? <Link key={r} href={bimahScriptureHref(r)!} aria-label={`Read ${r} in Bimah`} className="rounded-full bg-indigo-50 px-3 py-1 text-sm font-black text-indigo-700 transition hover:bg-indigo-100">{r} <span aria-hidden="true">↗</span></Link> : <span key={r} className="rounded-full bg-slate-100 px-3 py-1 text-sm font-black text-slate-600">{r}</span>}
-              ))}
+              {study.scripture_refs.map((r: string) => {
+                const href = bimahScriptureHref(r);
+                return href
+                  ? <Link key={r} href={href} aria-label={`Read ${r} in Bimah`} className="rounded-full bg-indigo-50 px-3 py-1 text-sm font-black text-indigo-700 transition hover:bg-indigo-100">{r} <span aria-hidden="true">↗</span></Link>
+                  : <span key={r} className="rounded-full bg-slate-100 px-3 py-1 text-sm font-black text-slate-600">{r}</span>;
+              })}
             </div>
           )}
           {liveSession && (
