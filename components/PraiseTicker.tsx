@@ -116,7 +116,7 @@ export default function PraiseTicker({
   }
 
   const selectedReport = reports.find((report) => report.id === selectedId) ?? null;
-  const visibleReports = showAll ? reports : [...reports, ...reports];
+  const visibleReports = showAll || pageMode ? reports : [...reports, ...reports];
   const cards = visibleReports.map((report, index) => (
     <CommunityTickerCard
       key={`${report.id}-${index}`}
@@ -125,7 +125,7 @@ export default function PraiseTicker({
       icon="🙌"
       onOpen={() => setSelectedId(report.id)}
       meta={<>Shared anonymously · {report.love_count} {report.love_count === 1 ? "Love" : "Loves"}</>}
-      isDuplicate={!showAll && index >= reports.length}
+      isDuplicate={!showAll && !pageMode && index >= reports.length}
     />
   ));
 
@@ -141,7 +141,7 @@ export default function PraiseTicker({
           </div>
           <p className="mt-2 text-sm text-slate-500">Celebrate what God is doing. Open a two-line preview to read the full praise.</p>
         <div className="mt-4 overflow-hidden border-y border-slate-200/80 bg-white/50">
-            <TickerScroll heightClass="h-64">{cards}</TickerScroll>
+            <TickerScroll heightClass="h-64" autoScroll={!pageMode}>{cards}</TickerScroll>
           </div>
         </section>
       )}

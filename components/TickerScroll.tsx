@@ -16,9 +16,11 @@ const RESUME_DELAY_MS = 1200;
 export default function TickerScroll({
   children,
   heightClass = "h-80",
+  autoScroll = true,
 }: {
   children: React.ReactNode;
   heightClass?: string;
+  autoScroll?: boolean;
 }) {
   const maskRef = useRef<HTMLDivElement>(null);
   const programmatic = useRef(false);
@@ -35,6 +37,7 @@ export default function TickerScroll({
   const position = useRef(0);
 
   useEffect(() => {
+    if (!autoScroll) return;
     const current = maskRef.current;
     if (!current) return;
     // Give the element a non-nullable local binding so TypeScript's control
@@ -119,7 +122,7 @@ export default function TickerScroll({
       el.removeEventListener("pointerenter", onPointerEnter);
       el.removeEventListener("pointerleave", onPointerLeave);
     };
-  }, []);
+  }, [autoScroll]);
 
   return (
     <div

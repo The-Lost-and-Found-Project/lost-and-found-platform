@@ -142,7 +142,7 @@ export default function TestimonyTicker({
   }
 
   const selectedTestimony = testimonies.find((testimony) => testimony.id === selectedId) ?? null;
-  const visibleTestimonies = showAll ? testimonies : [...testimonies, ...testimonies];
+  const visibleTestimonies = showAll || pageMode ? testimonies : [...testimonies, ...testimonies];
   const cards = visibleTestimonies.map((testimony, index) => (
     <CommunityTickerCard
       key={`${testimony.id}-${index}`}
@@ -151,7 +151,7 @@ export default function TestimonyTicker({
       icon="✝️"
       onOpen={() => setSelectedId(testimony.id)}
       meta={<>{testimony.display_name ?? "Anonymous"} · {testimony.encouragement_count} {testimony.encouragement_count === 1 ? "Encouragement" : "Encouragements"}</>}
-      isDuplicate={!showAll && index >= testimonies.length}
+      isDuplicate={!showAll && !pageMode && index >= testimonies.length}
     />
   ));
 
@@ -173,7 +173,7 @@ export default function TestimonyTicker({
         </div>
         <p className="mt-2 text-sm text-slate-500">Scan the two-line previews, then open a story to read it in full.</p>
         <div className="mt-4 overflow-hidden border-y border-slate-200/80 bg-white/50">
-          <TickerScroll heightClass="h-64">{cards}</TickerScroll>
+          <TickerScroll heightClass="h-64" autoScroll={!pageMode}>{cards}</TickerScroll>
         </div>
       </section>
       )}

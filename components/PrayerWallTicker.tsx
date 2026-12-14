@@ -145,12 +145,12 @@ export default function PrayerWallTicker({
     return <div className="lfp-card p-8 text-center text-slate-600">{emptyMessage}</div>;
   }
 
-  const visibleRequests = showAll ? requests : [...requests, ...requests];
+  const visibleRequests = showAll || pageMode ? requests : [...requests, ...requests];
   const selectedRequest = requests.find((request) => request.id === selectedId) ?? null;
   const selectedPrayerLabel = selectedRequest ? prayerSupportLabel(selectedRequest.prayer_count) : "";
 
   const cards = visibleRequests.map((request, index) => {
-    const duplicate = !showAll && index >= requests.length;
+    const duplicate = !showAll && !pageMode && index >= requests.length;
     return (
       <CommunityTickerCard
         key={`${request.id}-${index}`}
@@ -182,7 +182,7 @@ export default function PrayerWallTicker({
         </div>
         <p className="mt-2 text-sm text-slate-500">Newest requests appear first. Open a two-line preview to read it fully.</p>
         <div className="mt-4 overflow-hidden border-y border-slate-200/80 bg-white/50">
-          <TickerScroll heightClass="h-64">{cards}</TickerScroll>
+          <TickerScroll heightClass="h-64" autoScroll={!pageMode}>{cards}</TickerScroll>
         </div>
       </section>
       )}
