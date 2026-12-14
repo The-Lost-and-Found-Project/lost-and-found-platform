@@ -20,12 +20,12 @@ test("all L&F sign-out controls terminate on an intentional signed-out login sta
 
 test("account password recovery remains canonical for both L&F and Emmaus", () => {
   const account = read("components/AccountClient.tsx");
-  const recovery = read("app/auth/recovery/route.ts");
+  const recovery = read("app/recover-account/page.tsx");
   const reset = read("app/reset-password/page.tsx");
   assert.match(account, /resetPasswordForEmail/);
-  assert.match(account, /\/auth\/recovery/);
+  assert.match(account, /resetPasswordForEmail/);
   assert.match(account, /both L&amp;F and Emmaus/);
-  assert.match(recovery, /exchangeCodeForSession/);
+  assert.match(recovery, /verifyOtp\(\{ token_hash: tokenHash, type: "recovery" \}\)/);
   assert.match(reset, /supabase\.auth\.updateUser\(\{password\}\)/);
   assert.match(reset, /both L&F and Emmaus/);
 });

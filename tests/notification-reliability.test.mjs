@@ -116,7 +116,9 @@ test("active repository-controlled emails use current Community language and esc
   assert.match(config, /\[auth\.email\.template\.confirmation\]/);
   assert.match(config, /\[auth\.email\.template\.recovery\]/);
   assert.match(confirmation, /token_hash=\{\{ \.TokenHash \}\}&type=email/);
-  assert.match(recovery, /\{\{ \.ConfirmationURL \}\}/);
+  assert.match(recovery, /\/recover-account#token_hash=\{\{ \.TokenHash \}\}/);
+  assert.match(recovery, /\{\{ \.Token \}\}/);
+  assert.doesNotMatch(recovery, /ConfirmationURL/);
   assert.doesNotMatch(`${welcome}\n${denied}\n${confirmation}\n${recovery}`, /our care team|Prayer Care Member|Prayer Journey|assigned to you/i);
   assert.match(standard, /Updating repository files alone does not change the\s+hosted templates/);
 });

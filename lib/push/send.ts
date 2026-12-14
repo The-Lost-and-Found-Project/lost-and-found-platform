@@ -137,11 +137,20 @@ export async function sendPushToUser(
         return { id: sub.id, status: "sent" as const };
       } catch (err) {
         const statusCode = (err as { statusCode?: number })?.statusCode;
-        if (statusCode === 404 || statusCode === 410) {
-          await supabase.from("push_subscriptions").delete().eq("id", sub.id);
+        const body = (err as { body?: unknown })?.body;
+        const vapidMismatch = statusCode === 400 && (
+          typeof body === "string" ? body.includes("VapidPkHashMismatch") :
+          Boolean(body && typeof body === "object" && "reason" in body && body.reason === "VapidPkHashMismatch")
+        );
+        if (statusCode === 404 || statusCode === 410 || vapidMismatch) {
+          const { error: deleteError } = await supabase.from("push_subscriptions").delete().eq("id", sub.id);
+          if (deleteError) {
+            console.error("Could not remove unusable push subscription", { subscriptionId: sub.id, statusCode });
+            return { id: sub.id, status: "failed" as const };
+          }
           return { id: sub.id, status: "expired" as const };
         }
-        console.error("Push send failed:", err);
+        console.error("Push send failed", { subscriptionId: sub.id, statusCode });
         return { id: sub.id, status: "failed" as const };
       }
     })
