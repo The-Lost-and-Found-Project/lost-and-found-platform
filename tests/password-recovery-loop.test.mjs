@@ -14,16 +14,15 @@ test("both sign-in doors expose password recovery while preserving destination",
  assert.match(emmaus,/\/auth\/emmaus\?next=/);
 });
 
-test("password recovery uses a dedicated callback instead of the signup confirmation callback",()=>{
+test("password recovery uses the fragment-token verifier and separate signup callback",()=>{
  const forgot=read("app/forgot-password/page.tsx");
- const recovery=read("app/auth/recovery/route.ts");
+ const recovery=read("app/recover-account/page.tsx");
+ const confirmation=read("app/auth/confirm/route.ts");
  assert.match(forgot,/resetPasswordForEmail/);
- assert.match(forgot,/\/auth\/recovery\?next=/);
- assert.match(recovery,/exchangeCodeForSession/);
- assert.doesNotMatch(recovery,/send-welcome-email/);
- assert.match(recovery,/startsWith\("\/"\)/);
- assert.match(recovery,/startsWith\("\/\/"\)/);
- assert.match(recovery,/includes\("\\\\"\)/);
+ assert.match(forgot,/\/recover-account/);
+ assert.match(recovery,/verifyOtp\(\{ token_hash: tokenHash, type: "recovery" \}\)/);
+ assert.match(recovery,/verifyOtp\(\{ email: email\.trim\(\), token: code\.trim\(\), type: "recovery" \}\)/);
+ assert.doesNotMatch(confirmation,/send-welcome-email/);
 });
 
 test("reset completion updates the canonical password and returns to a safe destination",()=>{
