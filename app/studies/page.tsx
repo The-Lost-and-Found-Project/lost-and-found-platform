@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ministryPortals } from "@/lib/ministry-hub";
 import { getStudyFormatLabel } from "@/lib/studies/study-format";
 import MemberPageHeader from "@/components/MemberPageHeader";
+import { bimahHomeHref } from "@/lib/bimah-links";
 
 export default async function StudiesPage() {
   const supabase = await createClient();
@@ -24,7 +25,7 @@ export default async function StudiesPage() {
         description="Explore L&F studies, open Bimah for deeper Scripture discovery, and return to your group’s gathering when it’s time to walk together."
         actions={
           <>
-            <Link href="/auth/emmaus?next=/study" className="lfp-button lfp-button-primary">Open Bimah →</Link>
+            <Link href={bimahHomeHref()} className="lfp-button lfp-button-primary">Open Bimah →</Link>
             <Link href="/library" className="lfp-button lfp-button-secondary">Browse the Library</Link>
             <Link href="/dashboard" className="inline-flex min-h-11 items-center px-1 text-sm font-black text-blue-800 hover:text-blue-950">← My Home</Link>
           </>

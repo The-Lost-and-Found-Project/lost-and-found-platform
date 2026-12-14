@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import MemberPageHeader from "@/components/MemberPageHeader";
+import { bimahHomeHref } from "@/lib/bimah-links";
 
 const helpGroups = [
   {
@@ -20,7 +21,7 @@ const helpGroups = [
       { label: "Open Find", href: "/discover" },
       { label: "Open Learning Lab", href: "/learn" },
       { label: "Read devotions", href: "/library?type=devotional" },
-      { label: "Go deeper with Bimah", href: "/auth/emmaus?next=%2Fstudy" },
+      { label: "Go deeper with Bimah", href: bimahHomeHref() },
     ],
   },
   {

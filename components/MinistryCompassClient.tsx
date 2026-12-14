@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { bimahHomeHref } from "@/lib/bimah-links";
 
 type Need = "support" | "grow" | "connect" | "serve" | "unsure";
 type Style = "quiet" | "guided" | "group" | "hands-on" | "flexible";
@@ -48,7 +49,7 @@ function chooseRecommendation(need: Need, style: Style, pace: Pace): Recommendat
   }
 
   if (need === "grow") {
-    if (style === "quiet") return { eyebrow: "Scripture", title: "Start with Scripture and a focused study", copy: "Begin with a study, devotional, or memory rhythm you can work through privately. When you are ready to go deeper, Bimah is one step away.", href: "/discover", cta: "Find a study or resource", secondaryHref: "/auth/emmaus?next=/study", secondaryCta: "Go deeper in Bimah" };
+    if (style === "quiet") return { eyebrow: "Scripture", title: "Start with Scripture and a focused study", copy: "Begin with a study, devotional, or memory rhythm you can work through privately. When you are ready to go deeper, Bimah is one step away.", href: "/discover", cta: "Find a study or resource", secondaryHref: bimahHomeHref(), secondaryCta: "Go deeper in Bimah" };
     if (style === "guided") return { eyebrow: "My Path", title: "Use My Path as your guide", copy: "My Path brings studies, devotions, memory verses, Learning Lab activity, ministry involvement, and relevant next steps together so you do not have to figure out everything at once.", href: "/dashboard", cta: "Open My Path", secondaryHref: "/discover", secondaryCta: "Browse all places" };
     if (style === "group") return { eyebrow: "Ministry", title: "Grow in a ministry space", copy: "Choose a ministry environment where Scripture, conversation, and shared practice can reinforce each other over time.", href: "/ministries", cta: "Explore Ministries", secondaryHref: "/community", secondaryCta: "Visit Community" };
     return { eyebrow: "Learning Lab", title: "Learn by doing", copy: "Use Bible learning, memory practice, and short study experiences to move from play to understanding and application.", href: "/learn", cta: "Open Learning Lab", secondaryHref: "/discover", secondaryCta: "Browse all places" };

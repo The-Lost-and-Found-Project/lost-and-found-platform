@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { bimahHomeHref } from "@/lib/bimah-links";
 
 type NavigationItem = { href: string; label: string; icon: string; featured?: boolean };
 type Role = "member" | "facilitator" | "supervisor" | "admin";
 
 const memberItems: NavigationItem[] = [
   { href: "/dashboard", label: "Home", icon: "home" },
-  { href: "/auth/emmaus?next=/study/bible", label: "Bimah", icon: "content" },
+  { href: bimahHomeHref(), label: "Bimah", icon: "content" },
   { href: "/discover", label: "Explore", icon: "find" },
   { href: "/prayer", label: "Prayer", icon: "prayer", featured: true },
   { href: "/community", label: "Community", icon: "community" },

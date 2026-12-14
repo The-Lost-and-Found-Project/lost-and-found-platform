@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { bimahHomeHref } from "@/lib/bimah-links";
 
 type Destination = { href: string; label: string; description: string; keywords: string };
 type Section = { title: string; destinations: Destination[] };
@@ -9,7 +10,7 @@ type Section = { title: string; destinations: Destination[] };
 const sections: Section[] = [
   { title: "Scripture & studies", destinations: [
     { href: "/studies", label: "Bible studies", description: "Find a study to read, discuss, and apply.", keywords: "bible scripture group study lessons" },
-    { href: "/auth/emmaus?next=/study", label: "Bimah app", description: "Open Bimah to read Scripture and study a passage in depth.", keywords: "read bible verses word study companion" },
+    { href: bimahHomeHref(), label: "Bimah app", description: "Open the Bimah home screen for Scripture reading and deeper study.", keywords: "read bible verses word study companion" },
     { href: "/learn", label: "Learning Lab", description: "Practice Bible knowledge and study skills.", keywords: "trivia context geography language observation" },
     { href: "/memory", label: "Memory verses", description: "Practice and review Scripture you are learning.", keywords: "memorize recall review" },
     { href: "/resources", label: "Resources", description: "Browse Scripture-centered resources and ministry help.", keywords: "resource materials teaching help" },

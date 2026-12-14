@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { bimahHomeHref } from "@/lib/bimah-links";
 
 const sections=[
  {href:"/studio/impact",eyebrow:"Impact & Support",title:"Ministry Impact",copy:"Manage what support enables, keep operational needs private, and choose where contextual invitations appear."},
@@ -8,7 +9,7 @@ const sections=[
  {href:"/admin/studies",eyebrow:"Scripture",title:"Studies",copy:"Bible studies and discipleship remain the first content priority."},
  {href:"/admin/ministries",eyebrow:"Ministry",title:"Ministries",copy:"Manage the ministry experiences people discover and join."},
  {href:"/studio/directory",eyebrow:"Connections",title:"Directory",copy:"Curate trusted ministries and resources as the directory grows."},
- {href:"/auth/emmaus?next=/study",eyebrow:"Scripture",title:"Bimah",copy:"Open the deeper Scripture-study experience through the shared account."},
+ {href:bimahHomeHref(),eyebrow:"Scripture",title:"Bimah",copy:"Open the deeper Scripture-study experience through the shared account."},
  {href:"/studio/giving",eyebrow:"Stewardship",title:"Giving",copy:"Keep support visible, transparent, and invitational without placing it ahead of Scripture or salvation."},
 ];
 

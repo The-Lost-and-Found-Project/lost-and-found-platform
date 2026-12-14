@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import StudyViewer from "@/components/StudyViewer";
 import { ministryPortals } from "@/lib/ministry-hub";
 import { getStudyFormatLabel } from "@/lib/studies/study-format";
+import { bimahScriptureHref } from "@/lib/bimah-links";
 
 export default async function StudyPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -64,7 +65,7 @@ export default async function StudyPage({ params }: { params: Promise<{ id: stri
           {study.scripture_refs?.length > 0 && (
             <div className="mt-5 flex flex-wrap gap-2">
               {study.scripture_refs.map((r: string) => (
-                <span key={r} className="rounded-full bg-indigo-50 px-3 py-1 text-sm font-black text-indigo-700">{r}</span>
+                {bimahScriptureHref(r) ? <Link key={r} href={bimahScriptureHref(r)!} aria-label={`Read ${r} in Bimah`} className="rounded-full bg-indigo-50 px-3 py-1 text-sm font-black text-indigo-700 transition hover:bg-indigo-100">{r} <span aria-hidden="true">↗</span></Link> : <span key={r} className="rounded-full bg-slate-100 px-3 py-1 text-sm font-black text-slate-600">{r}</span>}
               ))}
             </div>
           )}
@@ -89,7 +90,7 @@ export default async function StudyPage({ params }: { params: Promise<{ id: stri
         </div>
 
         <div className="mt-8">
-          <StudyViewer slides={slides} downloadUrl={study.downloadable_url} />
+          <StudyViewer slides={slides} scriptureRefs={study.scripture_refs ?? []} downloadUrl={study.downloadable_url} />
         </div>
 
         {Array.isArray(publishedContent.devotional_cards) && publishedContent.devotional_cards.length > 0 && (

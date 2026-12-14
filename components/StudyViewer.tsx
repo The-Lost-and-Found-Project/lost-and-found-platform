@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { bimahScriptureHref } from "@/lib/bimah-links";
 
 type Slide = {
   title?: string;
@@ -13,10 +14,12 @@ type Slide = {
 
 export default function StudyViewer({
   slides,
+  scriptureRefs,
   meetingUrl,
   downloadUrl,
 }: {
   slides: Slide[];
+  scriptureRefs?: string[];
   meetingUrl?: string | null;
   downloadUrl?: string | null;
 }) {
@@ -26,6 +29,8 @@ export default function StudyViewer({
     title: "Study materials are being prepared.",
     body: "Check back soon.",
   };
+  const scriptureReference = slide.scripture || scriptureRefs?.[0];
+  const scriptureHref = bimahScriptureHref(scriptureReference);
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -62,7 +67,7 @@ export default function StudyViewer({
           <h3 className="text-lg font-black text-slate-950">Study tools</h3>
           <div className="mt-3 grid gap-1">
             {meetingUrl && <a href={meetingUrl} target="_blank" rel="noreferrer" className="border-b border-slate-200 py-3 font-bold text-blue-800 hover:text-blue-950">Join live study →</a>}
-            <Link href="/auth/emmaus?next=/study/bible" className="border-b border-slate-200 py-3 font-bold text-blue-800 hover:text-blue-950">Open Scripture in Bimah →</Link>
+            {scriptureHref && <Link href={scriptureHref} className="border-b border-slate-200 py-3 font-bold text-blue-800 hover:text-blue-950">Read {scriptureReference} in Bimah →</Link>}
             {downloadUrl && <a href={downloadUrl} target="_blank" rel="noreferrer" className="border-b border-slate-200 py-3 font-bold text-blue-800 hover:text-blue-950">Download resources ↓</a>}
           </div>
         </section>
