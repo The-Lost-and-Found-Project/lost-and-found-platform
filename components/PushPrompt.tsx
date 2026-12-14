@@ -45,8 +45,6 @@ export default function PushPrompt() {
         return;
       }
 
-      if (localStorage.getItem(DISMISSED_KEY)) return;
-
       const isSupported =
         typeof window !== "undefined" &&
         "serviceWorker" in navigator &&
@@ -63,6 +61,8 @@ export default function PushPrompt() {
       } catch {
         // If silent sync fails, leave the prompt available so the member can retry.
       }
+
+      if (localStorage.getItem(DISMISSED_KEY)) return;
 
       if (active) setVisible(true);
     }
