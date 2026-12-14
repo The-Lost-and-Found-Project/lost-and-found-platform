@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import {readAvailableRecaps} from "@/lib/lf-live/recap-availability";
 import { redirect } from "next/navigation";
@@ -57,7 +58,7 @@ return <main className="lfp-page lfp-home-redesign">
      <p>Grow in Scripture, make room for prayer, and find people to walk with. Start anywhere; we’ll help you pick up where you left off.</p>
      <Link href="/auth/emmaus?next=/study/bible" className="lfp-home-primary"><span aria-hidden="true">▤</span> Open Scripture <span aria-hidden="true">→</span></Link>
     </div>
-    <div className="lfp-home-art" aria-hidden="true"><div className="lfp-home-art-orbit orbit-one"/><div className="lfp-home-art-orbit orbit-two"/><div className="lfp-home-art-people"><span>●</span><span>●</span><span>●</span></div><div className="lfp-home-art-caption">Faith grows<br/>in community.</div></div>
+    <div className="lfp-home-art"><Image src="/images/lfp-faith-grows-community.webp" alt="Friends reading Scripture and sharing together in a living room" fill priority sizes="(max-width: 640px) 100vw, 40vw" className="object-cover"/><div className="lfp-home-art-caption">Faith grows<br/>in community.</div></div>
    </div>
   </section>
   <section className="lfp-home-shell lfp-home-content">
