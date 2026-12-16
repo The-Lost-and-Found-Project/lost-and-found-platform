@@ -3,10 +3,13 @@
 import { useMemo, useState } from "react";
 import { startGeneralMeeting } from "@/app/admin/meetings/actions";
 
+const MEETING_NAME_PRESETS = ["Bible Study", "Prayer Meeting", "The Hearth", "Men’s Forge", "Team Meeting", "One-on-One Check-In"] as const;
+
 type Person = { id: string; full_name: string | null; email: string | null };
 
 export default function GeneralMeetingLauncher({ people, error }: { people: Person[]; error?: string }) {
   const [query, setQuery] = useState("");
+  const [meetingTitle, setMeetingTitle] = useState("");
   const visiblePeople = useMemo(() => {
     const term = query.trim().toLowerCase();
     return (term ? people.filter((person) => `${person.full_name || ""} ${person.email || ""}`.toLowerCase().includes(term)) : people).slice(0, 100);
@@ -25,8 +28,25 @@ export default function GeneralMeetingLauncher({ people, error }: { people: Pers
         </div>
         <form action={startGeneralMeeting} className="grid gap-3 sm:grid-cols-[1fr_auto]">
           <label className="text-sm font-bold text-slate-700 sm:col-span-2">Meeting name
-            <input required name="meeting_title" maxLength={100} placeholder="For example, Wednesday group meeting" className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-3 font-medium outline-none focus:border-[#536449] focus:ring-2 focus:ring-[#536449]/20" />
+            <input required name="meeting_title" maxLength={100} value={meetingTitle} onChange={(event) => setMeetingTitle(event.target.value)} placeholder="For example, Wednesday group meeting" className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-3 font-medium outline-none focus:border-[#536449] focus:ring-2 focus:ring-[#536449]/20" />
           </label>
+          <fieldset className="sm:col-span-2">
+            <legend className="text-sm font-bold text-slate-700">Quick names</legend>
+            <p className="mt-1 text-xs text-slate-600">Pick a name to fill the field above, then edit it if you like.</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {MEETING_NAME_PRESETS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  aria-pressed={meetingTitle === preset}
+                  onClick={() => setMeetingTitle(preset)}
+                  className="min-h-11 rounded-full border border-[#cdd7c8] bg-[#f6f8f4] px-3 text-xs font-bold text-[#344333] transition hover:bg-[#e7eee3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#536449] aria-pressed:border-[#536449] aria-pressed:bg-[#536449] aria-pressed:text-white"
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+          </fieldset>
           <fieldset className="sm:col-span-2"><legend className="text-sm font-bold text-slate-700">Invite L&amp;F members <span className="font-normal text-slate-500">(optional)</span></legend>
             <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search members to invite" placeholder="Search by name or email" className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-medium outline-none focus:border-[#536449] focus:ring-2 focus:ring-[#536449]/20" />
             <div className="mt-2 grid max-h-52 gap-1 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-2 sm:grid-cols-2">
