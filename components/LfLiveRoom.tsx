@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { supportedBibleTranslations } from "@/lib/emmaus/bible/translations";
 import LiveFeedPanel from "./LiveFeedPanel";
 import MeetingCommunicationWorkspace from "./MeetingCommunicationWorkspace";
+import {checkPrejoinConnection,CONNECTION_COPY} from "@/lib/lf-live/prejoin-connection.mjs";
+import {openLocalCameraPreview,stopLocalCameraPreview} from "@/lib/lf-live/prejoin-camera.mjs";
+import lobby from "./LfLiveLobby.module.css";
 import LiveParticipantGallery,{type GalleryMode} from "./LiveParticipantGallery";
 import PrivateTeachingNotesPanel from "./PrivateTeachingNotesPanel";
 import LiveCommunicationsPanel from "./LiveCommunicationsPanel";
@@ -88,7 +91,7 @@ export default function LfLiveRoom({sessionId,timingControl,communicationEnabled
  if(loading)return <div className="flex min-h-screen items-center justify-center bg-[#07111f] text-white"><p className="font-black">Opening L&F Live...</p></div>;
  if(error)return <div className="flex min-h-screen items-center justify-center bg-[#07111f] p-6 text-white"><div className="max-w-lg rounded-3xl border border-rose-400/30 bg-white/10 p-7"><h1 className="text-2xl font-black">L&F Live could not open</h1><p className="mt-3 text-slate-300">{error}</p><button onClick={()=>router.push("/admin/meetings")} className="mt-6 rounded-xl bg-white px-4 py-3 text-sm font-black text-slate-950">Return to session controls</button></div></div>;
  if(data&&!data.configured)return <div className="flex min-h-screen items-center justify-center bg-[#07111f] p-6 text-white"><div className="max-w-2xl rounded-[2rem] border border-amber-300/30 bg-white/10 p-8"><p className="text-xs font-black uppercase tracking-[.2em] text-amber-300">L&F Live</p><h1 className="mt-3 text-3xl font-black">Video transport is not configured.</h1><p className="mt-4 text-slate-300">{data.message}</p><button onClick={()=>router.push("/dashboard")} className="mt-6 rounded-xl bg-white px-4 py-3 text-sm font-black text-slate-950">Return to dashboard</button></div></div>;
- if(data?.configured&&!joined)return <div className="flex min-h-screen flex-col bg-[#07111f] text-white"><header className="border-b border-[#c8a96b]/25 bg-[#091625] px-4 py-4 sm:px-6"><p className="text-[10px] font-black uppercase tracking-[.22em] text-[#d9bd7d]">L&amp;F Live · Meeting setup</p><h1 className="mt-1 font-serif text-xl font-bold">{data.title}</h1></header><main className="mx-auto flex w-full max-w-4xl flex-1 items-center p-4 sm:p-8"><PreJoinDeviceSetup call={callRef.current} onJoin={joinRoom}/></main></div>;
+ if(data?.configured&&!joined)return <div className="flex min-h-screen flex-col bg-[#07111f] text-white"><header className="border-b border-[#c8a96b]/25 bg-[#091625] px-4 py-4 sm:px-6"><p className="text-[10px] font-black uppercase tracking-[.22em] text-[#d9bd7d]">L&amp;F Live · Meeting setup</p><h1 className="mt-1 font-serif text-xl font-bold">{data.title}</h1></header><main className="mx-auto flex w-full max-w-6xl flex-1 items-start p-4 sm:p-8"><PreJoinDeviceSetup call={callRef.current} onJoin={joinRoom}/></main></div>;
  return <div className={compactWorkspace?"lf-live-compact h-full min-h-0 overflow-hidden bg-[#07111f] text-white":"min-h-screen bg-[#07111f] text-white"}><header className={compactWorkspace?"border-b border-[#c8a96b]/25 bg-[#091625] px-2 py-1 pt-[max(.25rem,env(safe-area-inset-top))]":"border-b border-[#c8a96b]/25 bg-[#091625] px-4 py-3 sm:px-6"}><div className={compactWorkspace?"mx-auto flex max-w-[1800px] min-w-0 flex-wrap items-center justify-between gap-1":"mx-auto flex max-w-[1800px] flex-wrap items-center justify-between gap-3"}><div className={compactWorkspace?"flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5":""}><p className={compactWorkspace?"sr-only":"text-[10px] font-black uppercase tracking-[.22em] text-[#d9bd7d]"}>L&F Live · Meeting studio</p><h1 className={compactWorkspace?"min-w-0 break-words font-serif text-base font-bold":"mt-1 font-serif text-lg font-bold"}>{data?.title}</h1><div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400"><span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2 py-1 font-black text-emerald-300">● LIVE</span><span>{currentRoomId?"Breakout room":"Main room"}</span><span>·</span><span>{participants.length} in room</span></div></div><div className={compactWorkspace?"flex min-w-0 justify-end [&>div]:w-auto [&>div>div]:rounded-lg [&>div>div]:p-1.5 [&>div>div>div>div>p:first-child]:sr-only [&>div>div>div>div>p:last-child]:mt-0":"flex w-full justify-end sm:w-auto"}>{timingControl}</div></div></header>{meetingActionError&&<div role="alert" aria-live="assertive" className="mx-auto mt-3 max-w-[1800px] px-3"><p className="rounded-xl border border-rose-400/25 bg-rose-500/10 p-3 text-sm text-rose-100">{meetingActionError}</p></div>}{activityNotice&&<div role="status" aria-live="polite" className="mx-auto mt-2 max-w-[1800px] px-3"><div className="flex items-center justify-between gap-3 rounded-xl border border-[#d9bd7d]/25 bg-[#d9bd7d]/10 p-2 text-sm text-[#f0d79e]"><span>{activityNotice}</span><button type="button" onClick={()=>setWorkspaceView(activityNotice.startsWith("New ")?"chat":"stage")} className="shrink-0 rounded-lg border border-[#d9bd7d]/30 px-2.5 py-1 text-xs font-black">Open update</button></div></div>}
  <main data-gallery-mode={compactWorkspace?galleryMode:undefined} data-gallery-size={compactWorkspace?gallerySize:undefined} className={compactWorkspace?"mx-auto grid w-full max-w-[1800px] min-h-0 min-w-0 grid-cols-1 grid-rows-[auto_auto_minmax(0,1fr)] gap-2 !overflow-hidden p-2 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]":"mx-auto max-w-[1800px] space-y-3 p-3 pb-28 lg:p-4 lg:pb-28"}>
   {compactWorkspace?<LiveParticipantGallery mode={galleryMode} count={participants.length}>{participants.length?<div className={compactWorkspace?`grid grid-cols-[repeat(auto-fill,minmax(min(100%,7rem),1fr))] gap-1 ${mode==="gather"?"[&>div>article]:h-[clamp(4rem,14dvh,8rem)]":"[&>div>article]:h-[clamp(2.75rem,11dvh,5.5rem)]"} [&>div>article]:aspect-auto`:"grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-8"}>{participants.map((p:any)=><div key={p.session_id} className="min-w-0"><VideoTile compact p={p} raised={Boolean(raisedHands[p.session_id])} speaking={p.session_id===activeSpeakerId}/></div>)}</div>:<div className={compactWorkspace?"flex h-8 items-center justify-center text-xs text-slate-400":"flex h-24 items-center justify-center rounded-xl border border-dashed border-white/10 text-sm text-slate-400"}>Waiting for participants to join.</div>}</LiveParticipantGallery>:<section data-live-gallery className={compactWorkspace?`col-span-full row-start-1 min-w-0 ${mode==="gather"?"max-h-[min(32dvh,13rem)]":"max-h-[min(19dvh,8rem)]"} overflow-y-auto overscroll-contain rounded-xl border border-white/10 bg-[#0a1d30] p-2`:"rounded-2xl border border-white/10 bg-[#0a1d30] p-3 shadow-xl"}><div className={compactWorkspace?"sr-only":"mb-2 flex items-center justify-between gap-3"}><div><p className="text-[10px] font-black uppercase tracking-[.2em] text-[#d9bd7d]">Participants</p><p className="text-xs text-slate-400">{participants.length} in this room · active speaker highlighted</p></div><div className={compactWorkspace?"hidden":"hidden w-44 items-center gap-2 xl:flex"}><label htmlFor="lf-live-stage-size" className="sr-only">Adjust shared stage width</label><input id="lf-live-stage-size" type="range" min={48} max={78} value={stageShare} onChange={e=>setStageShare(Number(e.target.value))} aria-label="Adjust shared stage width" className="h-2 w-full cursor-pointer accent-[#d9bd7d]"/><span className="w-9 text-right text-xs font-black tabular-nums text-[#d9bd7d]">{stageShare}%</span></div></div>{participants.length?<div className={compactWorkspace?`grid grid-cols-[repeat(auto-fill,minmax(min(100%,7rem),1fr))] gap-1 ${mode==="gather"?"[&>div>article]:h-[clamp(4rem,14dvh,8rem)]":"[&>div>article]:h-[clamp(2.75rem,11dvh,5.5rem)]"} [&>div>article]:aspect-auto`:"grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-8"}>{participants.map((p:any)=><div key={p.session_id} className="min-w-0"><VideoTile compact p={p} raised={Boolean(raisedHands[p.session_id])} speaking={p.session_id===activeSpeakerId}/></div>)}</div>:<div className={compactWorkspace?"flex h-8 items-center justify-center text-xs text-slate-400":"flex h-24 items-center justify-center rounded-xl border border-dashed border-white/10 text-sm text-slate-400"}>Waiting for participants to join.</div>}</section>}
@@ -120,13 +123,126 @@ function SavedSlideLibrary({sessionId,refreshKey,onUse}:{sessionId:string;refres
 
 function PreJoinDeviceSetup({call,onJoin}:{call:DailyCall;onJoin:(devices:{audioDeviceId?:string;videoDeviceId?:string})=>Promise<void>}){
  type DeviceInfo={deviceId:string;kind:string;label:string};
- const[devices,setDevices]=useState<DeviceInfo[]>([]);const[microphone,setMicrophone]=useState("");const[camera,setCamera]=useState("");const[loading,setLoading]=useState(true);const[joining,setJoining]=useState(false);const[error,setError]=useState("");
- const refresh=useCallback(async()=>{if(!call)return;setLoading(true);setError("");try{const inventory=await call.enumerateDevices();setDevices((inventory?.devices||[]) as DeviceInfo[])}catch(e){setError(e instanceof Error?e.message:"Device names are not available. You can still join with your browser's default devices.")}finally{setLoading(false)}},[call]);
+ const[devices,setDevices]=useState<DeviceInfo[]>([]);
+ const[microphone,setMicrophone]=useState("");
+ const[camera,setCamera]=useState("");
+ const[loading,setLoading]=useState(true);
+ const[joining,setJoining]=useState(false);
+ const[error,setError]=useState("");
+ const[connection,setConnection]=useState<keyof typeof CONNECTION_COPY>("idle");
+ const[retryJoin,setRetryJoin]=useState(false);
+ const[preview,setPreview]=useState<"off"|"starting"|"on">("off");
+ const[previewError,setPreviewError]=useState("");
+ const checkRef=useRef<AbortController|null>(null);
+ const mounted=useRef(false);
+ const videoRef=useRef<HTMLVideoElement|null>(null);
+ const previewRequest=useRef<AbortController|null>(null);
+ const previewStream=useRef<MediaStream|null>(null);
+ const releasePreview=useCallback(()=>{
+  previewRequest.current?.abort();
+  previewRequest.current=null;
+  stopLocalCameraPreview(previewStream.current);
+  previewStream.current=null;
+  if(videoRef.current)videoRef.current.srcObject=null;
+ },[]);
+ useEffect(()=>{
+  mounted.current=true;
+  return()=>{mounted.current=false;checkRef.current?.abort();releasePreview()};
+ },[releasePreview]);
+ const refresh=useCallback(async()=>{
+  if(!call)return;
+  setLoading(true);setError("");
+  try{
+   const inventory=await call.enumerateDevices();
+   if(mounted.current)setDevices((inventory?.devices||[]) as DeviceInfo[]);
+  }catch{
+   if(mounted.current)setError("Device names aren't available. You can still join with your browser defaults.");
+  }finally{if(mounted.current)setLoading(false)}
+ },[call]);
  useEffect(()=>{void refresh()},[refresh]);
+ async function runConnectionCheck(){
+  if(checkRef.current||joining)return;
+  const controller=new AbortController();
+  checkRef.current=controller;setConnection("checking");
+  const outcome=await checkPrejoinConnection(call,controller.signal);
+  if(checkRef.current===controller){
+   checkRef.current=null;
+   if(mounted.current)setConnection(outcome);
+  }
+ }
+ function stopPreview(){releasePreview();setPreview("off")}
+ async function togglePreview(){
+  if(joining)return;
+  if(previewRequest.current||previewStream.current){stopPreview();return}
+  const controller=new AbortController();
+  previewRequest.current=controller;setPreview("starting");setPreviewError("");
+  try{
+   const stream=await openLocalCameraPreview(navigator.mediaDevices,camera,controller.signal);
+   if(!stream||controller.signal.aborted||!mounted.current||previewRequest.current!==controller){
+    stopLocalCameraPreview(stream);
+    return;
+   }
+   if(!videoRef.current){stopLocalCameraPreview(stream);setPreview("off");return}
+   previewStream.current=stream;
+   videoRef.current.srcObject=stream;
+   setPreview("on");
+  }catch{
+   if(!controller.signal.aborted&&mounted.current&&previewRequest.current===controller){
+    setPreview("off");setPreviewError("Camera preview is unavailable. Check browser permission or choose a different camera. You can still join with it off.");
+   }
+  }finally{if(previewRequest.current===controller)previewRequest.current=null}
+ }
  function list(kind:string){return devices.filter(device=>device.kind===kind)}
- function label(device:DeviceInfo,index:number,name:string){return device.label||`${name} ${index+1}`}
- async function join(){setJoining(true);setError("");try{await onJoin({audioDeviceId:microphone||undefined,videoDeviceId:camera||undefined})}catch(e){setError(e instanceof Error?e.message:"Could not join the meeting. Try the system default devices.");setJoining(false)}}
- return <section className="w-full rounded-3xl border border-[#c8a96b]/25 bg-[#0c1b2c] p-5 shadow-2xl sm:p-8"><p className="text-xs font-black uppercase tracking-[.2em] text-[#d9bd7d]">Before you enter</p><h2 className="mt-2 font-serif text-2xl font-bold sm:text-3xl">Choose your devices</h2><p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">Your microphone and camera start off. Choose inputs now, then turn them on inside the room when you are ready. Your browser may ask for permission when you enable a device.</p>{loading&&<p role="status" className="mt-5 text-sm text-slate-400">Checking available devices…</p>}<div className="mt-5 grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-xs font-bold text-slate-300">Microphone<select value={microphone} onChange={e=>setMicrophone(e.target.value)} className="rounded-xl border border-white/10 bg-[#102239] px-3 py-3 text-sm text-white"><option value="">System default</option>{list("audioinput").map((device,index)=><option key={device.deviceId||index} value={device.deviceId}>{label(device,index,"Microphone")}</option>)}</select></label><label className="grid gap-1 text-xs font-bold text-slate-300">Camera<select value={camera} onChange={e=>setCamera(e.target.value)} className="rounded-xl border border-white/10 bg-[#102239] px-3 py-3 text-sm text-white"><option value="">System default</option>{list("videoinput").map((device,index)=><option key={device.deviceId||index} value={device.deviceId}>{label(device,index,"Camera")}</option>)}</select></label></div>{!loading&&!devices.length&&<p className="mt-3 text-xs text-slate-400">No device names are visible yet. You can still join with the system defaults and choose again from More → Audio &amp; video setup.</p>}{error&&<p role="alert" className="mt-4 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-200">{error}</p>}<div className="mt-6 flex flex-wrap items-center gap-3"><button disabled={joining} onClick={()=>void join()} className="rounded-xl bg-[#d9bd7d] px-5 py-3 text-sm font-black text-[#07111f] disabled:opacity-50">{joining?"Joining…":"Join with microphone and camera off"}</button><button disabled={loading||joining} onClick={()=>void refresh()} className="rounded-xl border border-white/10 px-4 py-3 text-sm font-bold text-slate-200 disabled:opacity-50">Refresh devices</button></div></section>
+ function label(device:DeviceInfo,index:number,name:string){return device.label||name+" "+(index+1)}
+ async function join(){
+  if(checkRef.current||joining)return;
+  stopPreview();setJoining(true);setError("");
+  try{await onJoin({audioDeviceId:microphone||undefined,videoDeviceId:camera||undefined})}
+  catch(e){setError(e instanceof Error?e.message:"Could not join the meeting. Try the system default devices.");setRetryJoin(true);setJoining(false)}
+ }
+ const connectionLabel={idle:"Not checked",checking:"Checking",passed:"Relay reachable",failed:"Check needed",aborted:"Check stopped",unavailable:"Unavailable"}[connection];
+ const previewLabel={off:"Show my preview",starting:"Cancel preview",on:"Stop preview"}[preview];
+ return <section className={lobby.shell} aria-labelledby="meeting-lobby-heading">
+  <header className={lobby.intro}>
+   <p className={lobby.kicker}>Before you enter</p>
+   <h2 id="meeting-lobby-heading">Get ready to join</h2>
+   <p>Choose your devices and check your connection. You’ll join with your microphone and camera off.</p>
+  </header>
+  <div className={lobby.grid}>
+   <div className={lobby.previewSection}>
+    <div className={lobby.previewFrame}>
+     <video ref={videoRef} muted autoPlay playsInline aria-label="Private camera preview" hidden={preview!=="on"}/>
+     {preview!=="on"&&<div className={lobby.placeholder}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M15 10l5-3v10l-5-3M4 6h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM3 3l18 18"/></svg>
+      <p>{preview==="starting"?"Waiting for camera permission…":"Camera preview is off"}</p>
+     </div>}
+    </div>
+    <div className={lobby.previewBar}>
+     <span>Only you can see this preview.</span>
+     <button className={lobby.secondary} type="button" disabled={joining} onClick={()=>void togglePreview()}>{previewLabel}</button>
+    </div>
+    {previewError&&<p role="alert" className={lobby.warning}>{previewError}</p>}
+   </div>
+   <div className={lobby.controls}>
+    <h3>Audio &amp; video</h3>
+    {loading&&<p role="status" className={lobby.help}>Checking available devices…</p>}
+    <div className={lobby.fields}>
+     <label>Microphone<select value={microphone} disabled={joining} onChange={e=>setMicrophone(e.target.value)}><option value="">System default</option>{list("audioinput").map((device,index)=><option key={device.deviceId||index} value={device.deviceId}>{label(device,index,"Microphone")}</option>)}</select></label>
+     <label>Camera<select value={camera} disabled={joining} onChange={e=>{stopPreview();setPreviewError("");setCamera(e.target.value)}}><option value="">System default</option>{list("videoinput").map((device,index)=><option key={device.deviceId||index} value={device.deviceId}>{label(device,index,"Camera")}</option>)}</select></label>
+    </div>
+    <button className={lobby.secondary} type="button" disabled={loading||joining} onClick={()=>void refresh()}>Refresh devices</button>
+    <div className={lobby.connection}>
+     <div className={lobby.connectionHeader}><h3>Connection</h3><span className={lobby.badge} data-state={connection}><span aria-hidden="true">{connection==="passed"?"✓":connection==="failed"?"!":"•"}</span> {connectionLabel}</span></div>
+     <p role="status" aria-live="polite" className={lobby.help}>{CONNECTION_COPY[connection]}</p>
+     <button className={lobby.secondary} type="button" disabled={joining||!call} onClick={()=>{if(connection==="checking")checkRef.current?.abort();else void runConnectionCheck()}}>{connection==="checking"?"Cancel check":connection==="idle"?"Check connection":"Check again"}</button>
+    </div>
+    {error&&<p role="alert" className={lobby.warning}>{error}</p>}
+   </div>
+  </div>
+  <footer className={lobby.actions}>
+   <button className={lobby.primary} type="button" disabled={joining||connection==="checking"} onClick={()=>void join()}>{joining?"Joining…":retryJoin?"Retry joining with microphone and camera off":"Join with microphone and camera off"}</button>
+  </footer>
+ </section>
 }
 
 function AudioVideoSetup({call}:{call:DailyCall}){

@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "release/lf-live-lobby-20261216": false
+    }
+  },
   "crons": [
     {
       "path": "/api/cron/archive-stale-requests",
