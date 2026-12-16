@@ -12,6 +12,7 @@ const sections: Section[] = [
     { href: "/studies", label: "Bible studies", description: "Find a study to read, discuss, and apply.", keywords: "bible scripture group study lessons" },
     { href: bimahHomeHref(), label: "Bimah app", description: "Open the Bimah home screen for Scripture reading and deeper study.", keywords: "read bible verses word study companion" },
     { href: "/learn", label: "Learning Lab", description: "Practice Bible knowledge and study skills.", keywords: "trivia context geography language observation" },
+    { href: "/learn/assessments", label: "Spiritual gifts & relationship quizzes", description: "Take a private spiritual gifts or relationship reflection.", keywords: "spiritual gifts love language assessment quiz test personal reflections" },
     { href: "/memory", label: "Memory verses", description: "Practice and review Scripture you are learning.", keywords: "memorize recall review" },
     { href: "/resources", label: "Resources", description: "Browse Scripture-centered resources and ministry help.", keywords: "resource materials teaching help" },
     { href: "/library?type=devotional", label: "Devotionals", description: "Choose a short Scripture-centered daily reflection.", keywords: "daily devotional quiet time reset" },
@@ -56,6 +57,10 @@ export default function FindDirectory() {
       <input id="destination-search" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search studies, prayer, gatherings…" className="w-full rounded-2xl border border-slate-300 bg-white py-4 pl-12 pr-4 text-base font-semibold text-slate-950 shadow-sm outline-none placeholder:font-medium placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100" />
       {normalized && <p aria-live="polite" className="mt-2 text-sm font-semibold text-slate-500">{resultCount ? `${resultCount} ${resultCount === 1 ? "place" : "places"} found` : "No matches. Try a broader word, such as “study” or “prayer.”"}</p>}
     </div>
+    {!normalized && <nav aria-label="Learning shortcuts" className="mt-5 flex flex-wrap gap-2">
+      <Link href="/learn" className="lfp-button border border-blue-200 bg-blue-50 text-blue-900">Learning Lab <span aria-hidden="true">→</span></Link>
+      <Link href="/learn/assessments" className="lfp-button border border-blue-200 bg-blue-50 text-blue-900">Spiritual gifts &amp; relationship quizzes <span aria-hidden="true">→</span></Link>
+    </nav>}
     {!normalized ? <div className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {categories.map(category => <Link key={category.label} href={category.href} className="group flex min-h-36 items-start gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-700"><CategoryIcon name={category.icon}/></span>

@@ -1,6 +1,6 @@
 "use client";
 
-import {useRef,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {reflections,scoreReflection} from "@/lib/member-reflections.mjs";
 
 type ReflectionKind=keyof typeof reflections;
@@ -22,6 +22,16 @@ export default function MemberReflections(){
  const current=kind?reflections[kind]:null;
  const question=current?.questions[index];
  const result=showResults&&current?scoreReflection(current,answers):null;
+
+ // A browser history restoration can resume the old page and its JS memory.
+ useEffect(()=>{
+  function clearRestoredReflection(event:PageTransitionEvent){
+   if(!event.persisted)return;
+   setKind(null);setIndex(0);setAnswers({});setShowResults(false);
+  }
+  window.addEventListener("pageshow",clearRestoredReflection);
+  return ()=>window.removeEventListener("pageshow",clearRestoredReflection);
+ },[]);
 
  function moveFocus(){requestAnimationFrame(()=>section.current?.focus())}
  function open(next:ReflectionKind|null){setKind(next);setIndex(0);setAnswers({});setShowResults(false);moveFocus()}
@@ -68,7 +78,7 @@ export default function MemberReflections(){
      <span>{kind==="gifts"?option.gifts:option.relationships}</span>
     </label>)}</div>
    </fieldset>
-   <div className="mt-6 flex flex-wrap gap-3"><button type="button" className={button} onClick={goBack}>{index===0?"Choose another":"Back"}</button><button type="button" className={primary} onClick={goNext} disabled={answers[question.id]===undefined}>{index+1===current.questions.length?"See my results":"Next question"}</button></div>
+   <div className="mt-6 flex flex-wrap gap-3"><button type="button" className={button} onClick={goBack}>{index===0?"Choose another":"Back"}</button><button type="button" className={button} onClick={()=>open(null)}>Clear answers</button><button type="button" className={primary} onClick={goNext} disabled={answers[question.id]===undefined}>{index+1===current.questions.length?"See my results":"Next question"}</button></div>
   </article>:null}
  </section>;
 }

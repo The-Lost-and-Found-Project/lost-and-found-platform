@@ -15,7 +15,7 @@ export default async function MemberAssessmentsPage(){
    <header className="mb-7 mt-6">
     <p className="lfp-eyebrow">Personal reflections</p>
     <h1 className="mt-2 text-4xl font-black tracking-tight text-slate-950 sm:text-5xl">How you serve. How you feel cared for.</h1>
-    <p className="mt-3 max-w-2xl leading-7 text-slate-700">Take a few minutes to notice a pattern and choose one next step. Your answers stay on this page and are cleared when you leave or refresh. They are never added to your profile or shared with leaders.</p>
+    <p className="mt-3 max-w-2xl leading-7 text-slate-700">Take a few minutes to notice a pattern and choose one next step. L&amp;F doesn’t save or send your answers. They aren’t added to your profile or shared with leaders. On a shared device, choose Clear answers before leaving.</p>
    </header>
    <MemberReflections/>
    <aside className="mt-6 rounded-2xl border border-slate-200 bg-white p-5" aria-label="Official Love Language quiz">

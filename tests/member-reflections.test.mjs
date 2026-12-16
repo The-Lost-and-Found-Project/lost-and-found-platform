@@ -35,3 +35,14 @@ test("Member quizzes are protected and do not store answers or embed the branded
  assert.doesNotMatch(page,/<iframe|dataLayer/);
  assert.doesNotMatch(client,/localStorage|sessionStorage|fetch\(|supabase|dataLayer|sendBeacon/);
 });
+
+test("Browser history restoration clears any retained reflection and shared-device copy points to Clear",async()=>{
+ const client=await readFile(new URL("../components/MemberReflections.tsx",import.meta.url),"utf8");
+ const page=await readFile(new URL("../app/learn/assessments/page.tsx",import.meta.url),"utf8");
+ assert.match(client,/if\(!event.persisted\)return;\s*setKind\(null\);setIndex\(0\);setAnswers\(\{\}\);setShowResults\(false\)/);
+ assert.match(client,/window.addEventListener\("pageshow",clearRestoredReflection\)/);
+ assert.match(client,/window.removeEventListener\("pageshow",clearRestoredReflection\)/);
+ assert.match(client,/onClick=\{\(\)=>open\(null\)\}>Clear answers<\/button>/);
+ assert.match(page,/On a shared device, choose Clear answers before leaving/);
+ assert.doesNotMatch(client,/visibilitychange/);
+});
