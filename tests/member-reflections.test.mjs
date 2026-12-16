@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {readFile} from "node:fs/promises";
+import {reflections,scoreReflection} from "../lib/member-reflections.mjs";
+for(const [key,reflection] of Object.entries(reflections)){
+ test(key+" reflection has equal coverage and unique questions",()=>{
+  assert.equal(reflection.questions.length,Object.keys(reflection.themes).length*3);
+  assert.equal(new Set(reflection.questions.map(q=>q.id)).size,reflection.questions.length);
+  for(const theme of Object.keys(reflection.themes))assert.equal(reflection.questions.filter(q=>q.theme===theme).length,3);
+ });
+ test(key+" results require all valid answers, preserve ties, and do not overstate low scores",()=>{
+  const answers=Object.fromEntries(reflection.questions.map(q=>[q.id,1]));
+  const q=reflection.questions[0];
+  assert.equal(scoreReflection(reflection,{...answers,[q.id]:5}),null);
+  assert.equal(scoreReflection(reflection,{}),null);
+  const low=scoreReflection(reflection,answers);
+  assert.equal(low.even,true);assert.equal(low.insufficientSignal,true);
+  for(const item of reflection.questions)if(item.theme===q.theme)answers[item.id]=4;
+  const scored=scoreReflection(reflection,answers);
+  assert.deepEqual(scored.leaders.map(x=>x.key),[q.theme]);
+  assert.equal(scored.leaders[0].score,4);
+  const other=Object.keys(reflection.themes)[1];
+  for(const item of reflection.questions)if(item.theme===other)answers[item.id]=4;
+  assert.deepEqual(scoreReflection(reflection,answers).leaders.map(x=>x.key),[q.theme,other]);
+ });
+}
+test("Member quizzes are protected and do not store answers or embed the branded quiz",async()=>{
+ const page=await readFile(new URL("../app/learn/assessments/page.tsx",import.meta.url),"utf8");
+ const client=await readFile(new URL("../components/MemberReflections.tsx",import.meta.url),"utf8");
+ const learn=await readFile(new URL("../app/learn/page.tsx",import.meta.url),"utf8");
+ assert.match(page,/auth\.getUser\(\)/);
+ assert.match(page,/if\(!user\)redirect\("\/login\?next=%2Flearn%2Fassessments"\)/);
+ assert.match(page,/href="https:\/\/5lovelanguages\.com\/quizzes\/love-language\/"/);
+ assert.match(learn,/href="\/learn\/assessments"/);
+ assert.doesNotMatch(page,/<iframe|dataLayer/);
+ assert.doesNotMatch(client,/localStorage|sessionStorage|fetch\(|supabase|dataLayer|sendBeacon/);
+});
