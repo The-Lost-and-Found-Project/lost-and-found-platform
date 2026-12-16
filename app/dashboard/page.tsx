@@ -63,6 +63,10 @@ return <main className="lfp-page lfp-home-redesign">
    </div>
   </section>
   <section className="lfp-home-shell lfp-home-content">
+   <section aria-label="Learning Lab and assessments" className="mb-6 grid gap-3 sm:grid-cols-2">
+    <HomePathway href="/learn" label="Learning Lab" detail="Practice Scripture, build study skills, and explore faith tools." icon="study" tone="blue"/>
+    <HomePathway href="/learn/assessments" label="Spiritual gifts &amp; relationship quizzes" detail="Start a private reflection. Answers aren’t saved." icon="community" tone="mint"/>
+   </section>
    <PushPrompt/>
    {availableRecaps.some(row=>Date.parse(row.published_at)>=nowMs-14*86400000)&&<Link href="/account/meeting-history" className="lfp-home-recap"><span>Recent meeting recaps are available. Revisit Scripture and next steps.</span><span aria-hidden="true">→</span></Link>}
    <div className="lfp-home-section-head"><div><p className="lfp-home-kicker">Your next step</p><h2>Keep walking forward</h2></div></div>
