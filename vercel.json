@@ -1,7 +1,8 @@
 {
   "git": {
     "deploymentEnabled": {
-      "release/lf-live-lobby-20261216": false
+      "release/lf-live-lobby-20261216": false,
+      "release/lf-live-meeting-names-20261216": false
     }
   },
   "crons": [
