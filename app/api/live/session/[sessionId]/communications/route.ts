@@ -40,16 +40,32 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (channel === "recap") {
     if (!ctx.facilitator && !ctx.attended) return NextResponse.json({error:"Recaps are for meeting attendees."},{status:403});
     if (!ctx.session.live_ended_at || ctx.session.status !== "completed") return NextResponse.json({ error: "The recap will be available after the meeting ends." }, { status: 409 });
+    if(request.nextUrl.searchParams.get("sources")==="shared"){
+      if(!ctx.facilitator)return NextResponse.json({error:"Only the facilitator can prepare a draft."},{status:403});
+      const {data,error}=await ctx.db.from("study_session_live_posts").select("post_type,title,body,scripture_reference").eq("session_id",sessionId).eq("author_user_id",ctx.user.id).eq("is_published",true).in("post_type",["scripture","resource","question","announcement"]).order("created_at",{ascending:true}).limit(50);
+      if(error)return NextResponse.json({error:"Could not load shared materials."},{status:503});
+      return NextResponse.json({sources:data??[]},{headers:{"Cache-Control":"no-store"}});
+    }
     const { data, error } = await ctx.db.from("study_session_live_recaps").select("body,updated_at,author_user_id").eq("session_id", sessionId).maybeSingle();
     if (error) return NextResponse.json({ error: "Could not load the meeting recap." }, { status: 500 });
     return NextResponse.json({ recap: data || null }, { headers: { "Cache-Control": "no-store" } });
   }
-  if (!["room", "facilitator"].includes(channel)) return NextResponse.json({ error: "Unknown communication channel." }, { status: 400 });
+  if (!["room", "facilitator", "alerts"].includes(channel)) return NextResponse.json({ error: "Unknown communication channel." }, { status: 400 });
   if (!ctx.present || ctx.session.status!=="live" || ctx.session.live_ended_at) return NextResponse.json({error:"Join the active meeting to use chat."},{status:403});
-  // Legacy chat is meeting-wide and cannot safely represent a breakout conversation.
-  if(channel==="room"){
+  // A legacy room feed never crosses a breakout boundary. Alerts return IDs only.
+  if (channel === "room" || channel === "alerts") {
     const {data:assignment,error}=await ctx.db.from("study_session_breakout_assignments").select("room_id").eq("session_id",sessionId).eq("user_id",ctx.user.id).maybeSingle();
-    if(error||assignment?.room_id)return NextResponse.json({error:"Main-room chat is unavailable in a breakout room."},{status:403});
+    if (channel === "room" && (error || assignment?.room_id)) return NextResponse.json({error:"Main-room chat is unavailable in a breakout room."},{status:403});
+    if (channel === "alerts") {
+      const latest = () => ctx.db.from("study_session_live_messages").select("id").eq("session_id",sessionId).order("created_at",{ascending:false}).order("id",{ascending:false}).limit(100);
+      const facilitatorId=ctx.session.facilitator_user_id||ctx.session.created_by;
+      const incoming=latest().eq("recipient_user_id",ctx.user.id).neq("sender_user_id",ctx.user.id);
+      const [room,privateChat] = await Promise.all([
+        error||assignment?.room_id?Promise.resolve({data:null,error:null}):latest().is("recipient_user_id",null).neq("sender_user_id",ctx.user.id),
+        ctx.facilitator?incoming:facilitatorId?incoming.eq("sender_user_id",facilitatorId):Promise.resolve({data:[],error:null}),
+      ]);
+      return NextResponse.json({room:room.error?null:room.data?.map(row=>row.id)??null,privateChat:privateChat.error?null:privateChat.data?.map(row=>row.id)??null},{headers:{"Cache-Control":"no-store"}});
+    }
   }
   const directQuery = request.nextUrl.searchParams.get("participantId");
   if(directQuery && !UUID.test(directQuery))return NextResponse.json({error:"Invalid participant."},{status:400});
@@ -59,10 +75,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       if (!assigned) return NextResponse.json({ error: "Participant not assigned to this meeting." }, { status: 403 });
     }
   }
-  const base = ctx.db.from("study_session_live_messages").select("id,sender_user_id,recipient_user_id,body,created_at").eq("session_id", sessionId).order("created_at", { ascending: true }).limit(100);
+  const base = ctx.db.from("study_session_live_messages").select("id,sender_user_id,recipient_user_id,body,created_at").eq("session_id", sessionId).order("created_at", { ascending: false }).order("id",{ascending:false}).limit(100);
+  const facilitatorId=ctx.session.facilitator_user_id||ctx.session.created_by;
   const { data, error } = channel === "room"
     ? await base.is("recipient_user_id", null)
-    : ctx.facilitator ? directQuery ? await base.or(`and(sender_user_id.eq.${directQuery},recipient_user_id.eq.${ctx.user.id}),and(sender_user_id.eq.${ctx.user.id},recipient_user_id.eq.${directQuery})`) : { data: [], error: null } : await base.not("recipient_user_id", "is", null).or(`sender_user_id.eq.${ctx.user.id},recipient_user_id.eq.${ctx.user.id}`);
+    : ctx.facilitator ? directQuery ? await base.or(`and(sender_user_id.eq.${directQuery},recipient_user_id.eq.${ctx.user.id}),and(sender_user_id.eq.${ctx.user.id},recipient_user_id.eq.${directQuery})`) : { data: [], error: null } : facilitatorId ? await base.or(`and(sender_user_id.eq.${facilitatorId},recipient_user_id.eq.${ctx.user.id}),and(sender_user_id.eq.${ctx.user.id},recipient_user_id.eq.${facilitatorId})`) : {data:[],error:null};
   if (error) return NextResponse.json({ error: "Could not load messages." }, { status: 500 });
   let participants: { id: string; name: string }[] = [];
   if (channel === "facilitator" && ctx.facilitator) {
@@ -70,7 +87,15 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const ids = (assigned || []).map((row) => row.user_id);
     if (ids.length) { const { data: people } = await ctx.db.from("profiles").select("id,full_name").in("id", ids).eq("is_active", true).order("full_name"); participants = (people || []).map((person) => ({ id: person.id, name: person.full_name || "Participant" })); }
   }
-  return NextResponse.json({ messages: data || [], participants }, { headers: { "Cache-Control": "no-store" } });
+  // Names are resolved only for authorized rows already returned by the channel query.
+  const profileIds=[...new Set([...(data||[]).map(message=>message.sender_user_id),...(channel==="facilitator"&&!ctx.facilitator&&facilitatorId?[facilitatorId]:[])])];
+  const names=new Map<string,string>();
+  if(profileIds.length){
+    const {data:profiles}=await ctx.db.from("profiles").select("id,full_name").in("id",profileIds);
+    for(const person of profiles??[])if(person.full_name?.trim())names.set(person.id,person.full_name.trim());
+  }
+  const messages=(data||[]).slice().reverse().map(message=>({...message,mine:message.sender_user_id===ctx.user.id,senderName:names.get(message.sender_user_id)||"Meeting participant"}));
+  return NextResponse.json({ messages, participants, facilitatorName:channel==="facilitator"&&!ctx.facilitator&&facilitatorId?names.get(facilitatorId)||"Facilitator":null }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) {
@@ -122,3 +147,4 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (error) return NextResponse.json({ error: "Could not send your message." }, { status: 500 });
   return NextResponse.json({ message: data }, { status: 201 });
 }
+
