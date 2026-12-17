@@ -6,7 +6,8 @@ type Geometry={x:number;y:number;width:number;height:number};
 type Drag={kind:"move"|"resize";pointer:number;startX:number;startY:number;box:Geometry;area:{width:number;height:number;floor:number}};
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(Math.max(min,max),value));
 
-export default function LiveParticipantGallery({mode,count,children,focus=false}:{mode:GalleryMode;count:number;children:ReactNode;focus?:boolean}){
+export default function LiveParticipantGallery({mode:preferredMode,count,children,focus=false}:{mode:GalleryMode;count:number;children:ReactNode;focus?:boolean}){
+ const mode=focus?"top":preferredMode;
  const root=useRef<HTMLElement>(null);
  const drag=useRef<Drag|null>(null);
  const [floor,setFloor]=useState(0);
