@@ -6,7 +6,8 @@ type Geometry={x:number;y:number;width:number;height:number};
 type Drag={kind:"move"|"resize";pointer:number;startX:number;startY:number;box:Geometry;area:{width:number;height:number;floor:number}};
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(Math.max(min,max),value));
 
-export default function LiveParticipantGallery({mode,count,children}:{mode:GalleryMode;count:number;children:ReactNode}){
+export default function LiveParticipantGallery({mode:preferredMode,count,children,focus=false}:{mode:GalleryMode;count:number;children:ReactNode;focus?:boolean}){
+ const mode=focus?"top":preferredMode;
  const root=useRef<HTMLElement>(null);
  const drag=useRef<Drag|null>(null);
  const [floor,setFloor]=useState(0);
@@ -45,11 +46,12 @@ export default function LiveParticipantGallery({mode,count,children}:{mode:Galle
   const d=dimensions();if(!d)return;
   e.preventDefault();e.stopPropagation();adjust(kind,d.box,d.area,...delta);
  }
- const style={"--gallery-floor":floor+"px","--gallery-x":geometry.x+"px","--gallery-y":geometry.y+"px","--gallery-width":geometry.width+"px","--gallery-height":geometry.height+"px"} as CSSProperties;
+ const style={"--gallery-floor":floor+"px","--gallery-x":geometry.x+"px","--gallery-y":geometry.y+"px","--gallery-width":geometry.width+"px","--gallery-height":geometry.height+"px",...(focus?{gridRow:3,gridColumn:"1 / -1",height:"100%",maxHeight:"none",display:"flex",flexDirection:"column"}:{})} as CSSProperties;
  return <section ref={root} data-live-gallery data-gallery-panel={mode} aria-label="Participant gallery" style={style} className="lf-live-participant-gallery col-span-full row-start-1 min-h-0 min-w-0 overflow-hidden rounded-xl border border-white/10 bg-[#0a1d30]">
   {mode==="float"&&<div className="flex shrink-0 items-center justify-between gap-1 border-b border-white/10 bg-[#091625] px-1.5 py-1"><button type="button" onPointerDown={e=>start("move",e)} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop} onKeyDown={e=>keyboard("move",e)} aria-label="Move participant gallery with drag or arrow keys" title="Drag to move; arrow keys also work" className="min-w-0 flex-1 cursor-grab touch-none text-left text-xs font-bold active:cursor-grabbing">⠿ Participants · {count}</button><button type="button" onClick={()=>setGeometry({x:12,y:48,width:300,height:180})} className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold" title="Reset floating gallery position and size">Reset</button></div>}
   <div className="lf-live-gallery-content min-h-0 flex-1 overflow-y-auto overscroll-contain p-1">{children}</div>
   {mode==="float"&&<button type="button" aria-label="Resize participant gallery with drag or arrow keys" title="Drag corner to resize" className="absolute bottom-0 right-0 z-10 h-6 w-6 cursor-nwse-resize touch-none rounded-tl bg-[#091625]/95 text-xs text-[#d9bd7d]" onPointerDown={e=>start("resize",e)} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop} onKeyDown={e=>keyboard("resize",e)}>◢</button>}
  </section>;
 }
+
 
