@@ -56,7 +56,7 @@ test("the existing picker owns the opt-in action and retry, with camera/mic off 
   assert.match(picker,/Check connection/);
   assert.match(picker,/Cancel check/);
   assert.match(picker,/Retry joining with microphone and camera off/);
-  assert.match(picker,/disabled=\{joining\|\|connection==="checking"\}/);
+  assert.match(picker,/disabled=\{loading\|\|joining\|\|connection==="checking"\}/);
   assert.doesNotMatch(picker,/getUserMedia|startCamera/);
   assert.match(src,/startAudioOff:true,startVideoOff:true/);
 });
