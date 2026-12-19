@@ -29,3 +29,14 @@ test("manual review has no publisher and cannot schedule or accept a client medi
   assert.match(ui, /const ready=await getHandoff\(\);/);
   assert.match(route, /buildManualHandoff\(data\?fromRow\(data\):null,revision\)/);
 });
+
+test("an empty queue explains why handoff is unavailable and preserves a manual Business Suite link", () => {
+  const ui=read("components/OutreachDraftQueue.tsx");
+  assert.match(ui,/records.length===0[\s\S]*No drafts yet/);
+  assert.match(ui,/Submit the saved draft for review. An owner approves it/);
+  assert.match(ui,/<strong>Verify approved handoff<\/strong>/);
+  assert.match(ui,/href="https:\/\/www\.canva\.com\/planner" target="_blank" rel="noopener noreferrer"[^>]*>Open Canva queue/);
+  assert.match(ui,/href="https:\/\/business\.facebook\.com\/"/);
+  assert.match(ui,/does not read or sync Canva/);
+  assert.match(ui,/disabled=\{!canPrepare\}/);
+});

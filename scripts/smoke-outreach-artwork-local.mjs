@@ -379,6 +379,37 @@ try{
  const draft="/api/admin/outreach/drafts";
  const data={category:"Scripture & encouragement",facebook:true,instagram:true,facebookCaption:"Fixture caption",instagramCaption:"Fixture caption",scheduledAt:null};
  const write=(payload)=>({method:"POST",headers:{origin:app,"content-type":"application/json"},body:JSON.stringify(payload)});
+ if(process.env.LFP_FIXTURE_EMPTY_QUEUE==="1"){
+  assert.ok(browserBinary&&productionMode);
+  const {chromium,expect}=await import("@playwright/test");
+  const browser=await chromium.launch({executablePath:browserBinary,args:["--no-proxy-server","--disable-background-networking","--host-resolver-rules=MAP * ~NOTFOUND"]});
+  try {
+   const context=await browser.newContext({baseURL:app,serviceWorkers:"block"});
+   await context.route("**/*",async route=>{
+    const request=route.request(),url=new URL(request.url());
+    if(url.origin!==app||request.method()!=="GET"){await route.abort();return;}
+    const headers=await request.allHeaders();delete headers["accept-encoding"];
+    const response=await fetch(url,{headers,redirect:"manual"});
+    const mirrored=Object.fromEntries([...response.headers].filter(([name])=>!["transfer-encoding","content-encoding","content-length","connection"].includes(name)));
+    await route.fulfill({status:response.status,headers:mirrored,body:Buffer.from(await response.arrayBuffer())});
+   });
+   const session=[...localSessions.values()].find(x=>x.name==="owner");
+   const [name,...value]=session.cookie.split("=");
+   await context.addCookies([{name,value:value.join("="),url:app}]);
+   const page=await context.newPage();
+   await page.goto("/admin/outreach",{waitUntil:"domcontentloaded"});
+   await expect(page.getByRole("link",{name:"Open Meta Business Suite",exact:true})).toHaveAttribute("href","https://business.facebook.com/");
+   await expect(page.getByRole("link",{name:"Open Canva queue",exact:true})).toHaveAttribute("href","https://www.canva.com/planner");
+   await page.getByRole("button",{name:"Load draft queue"}).click();
+   await expect(page.getByRole("heading",{name:"No drafts yet"})).toBeVisible();
+   await expect(page.getByText("Submit the saved draft for review. An owner approves it.",{exact:true})).toBeVisible();
+   await page.getByText("Caption previews and manual handoff",{exact:true}).click();
+   await expect(page.getByRole("button",{name:"Verify approved handoff"})).toBeDisabled();
+   assert.equal(rows.outreach_drafts.length,0);
+   await context.close();
+   console.log("Empty outreach queue guidance and safe manual handoff entry verified in Chromium.");
+  }finally{await browser.close();}
+ }
  const d=(await (await check(draft,"staff",201,write({action:"create",artworkId:id,content:data}))).json()).record;
  assert.equal(d.content.artwork.sha256,item.sha256);
  const submitted=(await (await check(draft,"staff",200,write({action:"submit",id:d.id,expectedRevision:d.revision}))).json()).record;

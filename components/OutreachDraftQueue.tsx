@@ -11,6 +11,13 @@ const categories = OUTREACH_CATEGORIES;
 const empty = ():Content => ({category:categories[0],facebook:true,instagram:true,facebookCaption:"",instagramCaption:"",scheduledAt:null});
 const field="w-full min-w-0 rounded-lg border border-[#d9d5cb] bg-white px-3 py-2 text-sm";
 const button="rounded-lg border border-[#d9d5cb] bg-white px-3 py-2 text-sm font-bold disabled:opacity-50";
+const nextStep:Record<string,string> = {
+ create:"Draft saved. Submit it for review when it’s ready.",
+ edit:"Draft updated. Submit this version for review before handoff.",
+ submit:"Draft submitted. An owner must approve it before handoff.",
+ approve:"Draft approved. Open the handoff below to verify and copy it.",
+ request_changes:"Changes requested. Edit the draft and submit it again.",
+};
 const statuses:Record<string,string>={draft:"Draft",in_review:"Awaiting review",approved:"Approved",changes_requested:"Changes requested"};
 
 export default function OutreachDraftQueue({showArtwork=false}:{showArtwork?:boolean}){
@@ -87,7 +94,7 @@ export default function OutreachDraftQueue({showArtwork=false}:{showArtwork?:boo
      const data=await res.json();
      if(!res.ok)throw Error(data.error==="stale_revision"?"This draft changed elsewhere. Reload the queue before editing.":`Unable to complete action: ${data.error??"unknown error"}`);
      const record:Draft=data.record;
-     setRecords(old=>[record,...old.filter(r=>r.id!==record.id)].slice(0,100));select(record);setNotice("Saved. Nothing has been published.");
+     setRecords(old=>[record,...old.filter(r=>r.id!==record.id)].slice(0,100));select(record);setNotice(nextStep[action]??"Saved. Nothing has been published.");
    }catch(e){setNotice(e instanceof Error?e.message:"Unable to save.");}
    finally{setBusy(false);}
  }
@@ -96,6 +103,14 @@ export default function OutreachDraftQueue({showArtwork=false}:{showArtwork?:boo
      <div><h1 className="text-2xl font-black">Social Media &amp; Outreach</h1><p className="text-sm text-[#55594f]">Save drafts, review captions, and hand off approved copy to Meta. This app never posts or schedules anything.</p></div>
      <button type="button" className={button} disabled={busy} onClick={()=>void refresh()}>{loaded?"Refresh queue":"Load draft queue"}</button>
    </header>
+   <div className="rounded-lg border border-[#d9d5cb] bg-white p-3 text-sm">
+     <div className="flex flex-wrap gap-2">
+       <a href="https://www.canva.com/planner" target="_blank" rel="noopener noreferrer" className={button}>Open Canva queue</a>
+       <a href="https://business.facebook.com/" target="_blank" rel="noopener noreferrer" className={button}>Open Meta Business Suite</a>
+     </div>
+     <p className="mt-2 text-xs text-[#55594f]">Canva opens its live Content Planner in a new tab. L&amp;F does not read or sync Canva’s queue.</p>
+   </div>
+   {!loaded&&<p className="text-sm">Load the queue to create a draft or open one you already saved. L&amp;F won’t publish anything to Meta.</p>}
    {showArtwork&&<button type="button" className={button} aria-expanded={showLibrary} onClick={()=>setShowLibrary(!showLibrary)}>{showLibrary?"Hide artwork library":"Open artwork library"}</button>}
    {showArtwork&&showLibrary&&<OutreachArtworkLibrary staff onUse={loaded?item=>{setArtworkChoice(item.id);setShowLibrary(false);setNotice("Artwork selected. Save the draft to attach it.");}:undefined}/>}
    {loaded&&<>
@@ -109,7 +124,14 @@ export default function OutreachDraftQueue({showArtwork=false}:{showArtwork?:boo
        {records.filter(r=>filter==="all"||r.status===filter).map(r=><button type="button" key={r.id} disabled={busy} onClick={()=>pick(r)} className={`block w-full rounded-lg border p-3 text-left text-sm [overflow-wrap:anywhere] ${selected?.id===r.id?"border-[#536449] bg-[#e9ece5]":"border-[#d9d5cb] bg-white"}`}>
          <strong>{r.content.category}</strong><span className="block text-xs">{statuses[r.status]??r.status} · revision {r.revision}</span><span className="block truncate">{r.content.facebookCaption||r.content.instagramCaption||"Untitled draft"}</span>
        </button>)}
-       {!records.some(r=>filter==="all"||r.status===filter)&&<p className="text-sm">No matching drafts.</p>}
+       {records.length===0?<div className="space-y-2 rounded-lg border border-[#d9d5cb] bg-white p-3 text-sm">
+         <h3 className="font-bold">No drafts yet</h3>
+         <ol className="list-decimal space-y-1 pl-5">
+           <li>Choose Facebook, Instagram, or both. Add a caption for each selected destination and save the draft.</li>
+           <li>Submit the saved draft for review. An owner approves it.</li>
+           <li>Open the approved draft and choose <strong>Verify approved handoff</strong>. Copy the caption and download artwork if it’s attached, then post from Business Suite.</li>
+         </ol>
+       </div>:!records.some(r=>filter==="all"||r.status===filter)&&<p className="text-sm">No drafts match this filter. Choose <strong>All drafts</strong> to see the rest of the queue.</p>}
      </div>
      <fieldset disabled={busy} className="min-w-0 space-y-3">
        <h3 className="font-bold">{selected?statuses[selected.status]:"New draft"}</h3>
@@ -128,6 +150,7 @@ export default function OutreachDraftQueue({showArtwork=false}:{showArtwork?:boo
            {!handoff||!canPrepare ? <>
              {content.facebook&&<div><strong className="text-xs">Facebook · The Lost and Found Project</strong><p className="whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">{content.facebookCaption||"No caption"}</p></div>}
              {content.instagram&&<div><strong className="text-xs">Instagram · @lostandfoundproject26</strong><p className="whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">{content.instagramCaption||"No caption"}</p></div>}
+             {!canPrepare&&<p className="text-xs">{dirty?"Save your changes and get this version approved to unlock handoff.":"Handoff unlocks after a draft is saved, submitted, and approved."}</p>}
              <button type="button" className={button} disabled={!canPrepare} onClick={()=>void prepareHandoff()}>Verify approved handoff</button>
            </> : <>
              <p className="text-xs">Verified approved revision {handoff.revision}. Check the destination in Business Suite before you paste.</p>
