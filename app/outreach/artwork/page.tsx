@@ -1,6 +1,6 @@
 import { notFound,redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { artworkActor } from "@/lib/social-outreach/artwork-server";
+import { artworkAccess } from "@/lib/social-outreach/artwork-server";
 import { ARTWORK_LIBRARY_NAME } from "@/lib/social-outreach/artwork-library.mjs";
 import OutreachArtworkLibrary from "@/components/OutreachArtworkLibrary";
 
@@ -10,8 +10,9 @@ export const metadata={title:ARTWORK_LIBRARY_NAME};
 
 export default async function MemberArtworkLibrary(){
   if(!outreachAvailable(process.env.LFP_OUTREACH_ARTWORK_ENABLED))notFound();
-  const actor=await artworkActor();
-  if(!actor){
+  const access=await artworkAccess();
+  if(access.state==="confirmation_required") redirect("/account/lfp-age-confirmation?from=artwork");
+  if(access.state!=="allowed"){
     const client=await createClient();
     const {data:{user}}=await client.auth.getUser();
     if(!user)redirect("/login?next=%2Foutreach%2Fartwork");

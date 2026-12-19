@@ -1,3 +1,4 @@
+import { checkArtworkAgePilot } from "@/lib/account/lfp-artwork-age-pilot";
 import { createClient } from "@/lib/supabase/server";
 import { getEffectiveRole } from "@/lib/effective-role";
 import { isConfiguredOwner } from "@/lib/owner-access";
@@ -8,7 +9,7 @@ import { outreachAllowed, outreachAvailable } from "./access.mjs";
 export const artworkColumns = "id,sha256,mime,bytes,width,height,title,alt_text,category,status,rights_confirmed,created_by,approved_by,approved_at";
 export const artworkId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-export async function artworkActor() {
+async function artworkIdentity() {
   if (!outreachAvailable(process.env.LFP_OUTREACH_ARTWORK_ENABLED)) return null;
   const client = await createClient();
   const { data: { user }, error: authError } = await client.auth.getUser();
@@ -19,7 +20,23 @@ export async function artworkActor() {
     effectiveRole: getEffectiveRole(profile.role, profile.preview_role), configuredOwner: isConfiguredOwner(user) };
 }
 
-export type ArtworkActor = NonNullable<Awaited<ReturnType<typeof artworkActor>>>;
+export type ArtworkActor = NonNullable<Awaited<ReturnType<typeof artworkIdentity>>>;
+
+export async function artworkAccess(): Promise<
+  { state: "allowed"; actor: ArtworkActor } |
+  { state: "unavailable" | "confirmation_required"; actor?: never }
+> {
+  const actor = await artworkIdentity();
+  if (!actor) return { state: "unavailable" };
+  const state = await checkArtworkAgePilot(actor.id);
+  return state === "allowed" ? { state, actor } : { state };
+}
+
+export async function artworkActor() {
+  const access = await artworkAccess();
+  return access.state === "allowed" ? access.actor : null;
+}
+
 export function canInspectArtworkDraft(actor: ArtworkActor, createdBy: unknown) {
   return mayReviewArtwork(actor) || (actor.effectiveRole === "admin" && actor.id === createdBy);
 }
