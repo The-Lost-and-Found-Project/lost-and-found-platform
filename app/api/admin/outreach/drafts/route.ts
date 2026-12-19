@@ -8,7 +8,7 @@ import { mayReadLibraryArtwork } from "@/lib/social-outreach/artwork-library.mjs
 import { artworkColumns, artworkId, readArtworkRow, sameOriginArtworkWrite } from "@/lib/social-outreach/artwork-server";
 import { createOutreachDraft, transitionOutreachDraft } from "@/lib/social-outreach/workflow.mjs";
 
-import { outreachAllowed, outreachAvailable } from "@/lib/social-outreach/access.mjs";
+import { artworkOutreachAllowed, outreachAllowed, outreachAvailable } from "@/lib/social-outreach/access.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
   // A client can choose an ID, but only authoritative approved storage metadata
   // can enter the immutable draft approval snapshot.
   async function getArtwork(id: unknown) {
-    if (!outreachAllowed(process.env.LFP_OUTREACH_ARTWORK_ENABLED, {id: actor?.id}) || typeof id !== "string" || !artworkId.test(id)) return null;
+    if (!artworkOutreachAllowed({id: actor?.id}) || typeof id !== "string" || !artworkId.test(id)) return null;
     const { data, error } = await db.from("outreach_artwork").select(artworkColumns).eq("id",id).maybeSingle();
     if (error || !data || !mayReadLibraryArtwork({
       actor:{authenticated:true,active:actor?.active===true},asset:readArtworkRow(data),

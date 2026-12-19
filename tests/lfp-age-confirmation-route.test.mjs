@@ -1,3 +1,4 @@
+import * as scope from "../lib/account/lfp-age-pilot-scope.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -8,16 +9,20 @@ import { LFP_ADULT_ATTESTATION_VERSION as version } from "../lib/account/lfp-mem
 const endpoint = new URL("../app/api/account/lfp-age-confirmation/route.ts", import.meta.url);
 const compiled = ts.transpileModule(readFileSync(endpoint, "utf8"), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const origin = "https://app.lostandfoundproject.org";
-const active = {id:"signed-in-fixture",email_confirmed_at:"confirmed"};
+const active = {id:"00000000-0000-4000-8000-000000000011",email_confirmed_at:"confirmed"};
 const good = {version,confirmedAdult:true};
 
 function setup({
   enabled="true", user=active, isActive=true, hasProfile=true, authError=null, profileError=null,
-  storageError=null, throwError=false,
+  storageError=null, throwError=false, settings={},
 }={}) {
   const calls = {auth:0,profile:0,writes:[]};
   const exports = {};
+  const env={LFP_AGE_CONFIRMATION_INTAKE_ENABLED:enabled,LFP_ARTWORK_AGE_PILOT_ENABLED:"true",
+    LFP_ARTWORK_AGE_PILOT_USER_IDS:active.id,LFP_OUTREACH_ARTWORK_ENABLED:"pilot",LFP_OUTREACH_PILOT_USER_IDS:active.id,...settings};
   const deps = {
+    "@/lib/account/lfp-age-pilot-scope.mjs":{isAgePilotIntakeOpen:()=>scope.isAgePilotIntakeOpen(env),
+      mayUseAgePilotIntake:u=>scope.mayUseAgePilotIntake(u,env)},
     "@/lib/account/lfp-member-eligibility.mjs": {LFP_ADULT_ATTESTATION_VERSION:version},
     "@/lib/supabase/server": {createClient:async()=>({
       auth:{getUser:async()=>{calls.auth++; return {data:{user},error:authError};}},
@@ -54,6 +59,11 @@ for(const [name,config,input,status,auth,profiles] of [
   ["expired policy",{},{data:{...good,version:"old"}},400,0,0],
   ["unexpected DOB field",{},{data:{...good,dob:"2000-01-01"}},400,0,0],
   ["unexpected identity field",{},{data:{...good,user_id:"someone-else"}},400,0,0],
+  ["no pilot account",{settings:{LFP_ARTWORK_AGE_PILOT_USER_IDS:""}},{},404,0,0],
+  ["intake on but enforcement off",{settings:{LFP_ARTWORK_AGE_PILOT_ENABLED:"false"}},{},404,0,0],
+  ["other signed-in account",{user:{...active,id:"00000000-0000-4000-8000-000000000022"}},{},404,1,0],
+  ["pilot no longer allowed artwork",{settings:{LFP_OUTREACH_PILOT_USER_IDS:"00000000-0000-4000-8000-000000000022"}},{},404,1,0],
+  ["anonymous session",{user:{...active,is_anonymous:true}},{},404,1,0],
   ["signed out",{user:null},{},401,1,0],
   ["unconfirmed email",{user:{id:active.id}},{},401,1,0],
   ["auth lookup error",{authError:{}},{},401,1,0],

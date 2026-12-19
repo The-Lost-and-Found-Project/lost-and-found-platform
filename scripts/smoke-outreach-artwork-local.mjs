@@ -88,7 +88,7 @@ const server=createServer(async(req,res)=>{
  }catch(e){console.error(e);send(res,{message:"Fixture unexpected error"},500);}
 });
 server.listen(3786,"127.0.0.1");await once(server,"listening");
-const fixtureEnv={PATH:process.env.PATH,HOME:fixtureDir,NODE_ENV:productionMode?"production":"development",NEXT_FONT_GOOGLE_MOCKED_RESPONSES:fontFixture,NEXT_TELEMETRY_DISABLED:"1",NEXT_PUBLIC_SUPABASE_URL:backend,NEXT_PUBLIC_SUPABASE_ANON_KEY:"fixture-public",SUPABASE_SERVICE_ROLE_KEY:"fixture-storage-service",LFP_OWNER_USER_IDS:users.owner.id,...(ageSmoke?{LFP_AGE_CONFIRMATION_INTAKE_ENABLED:"true",LFP_ARTWORK_AGE_PILOT_ENABLED:"true",LFP_ARTWORK_AGE_PILOT_USER_ID:users.member.id}:{}),LFP_OUTREACH_ARTWORK_ENABLED:"pilot",LFP_OUTREACH_DRAFTS_ENABLED:"pilot",LFP_OUTREACH_PILOT_USER_IDS:["owner","staff","member","inactive","previewAdmin"].map(n=>users[n].id).join(",")};
+const fixtureEnv={PATH:process.env.PATH,HOME:fixtureDir,NODE_ENV:productionMode?"production":"development",NEXT_FONT_GOOGLE_MOCKED_RESPONSES:fontFixture,NEXT_TELEMETRY_DISABLED:"1",NEXT_PUBLIC_SUPABASE_URL:backend,NEXT_PUBLIC_SUPABASE_ANON_KEY:"fixture-public",SUPABASE_SERVICE_ROLE_KEY:"fixture-storage-service",LFP_OWNER_USER_IDS:users.owner.id,...(ageSmoke?{LFP_AGE_CONFIRMATION_INTAKE_ENABLED:"true",LFP_ARTWORK_AGE_PILOT_ENABLED:"true",LFP_ARTWORK_AGE_PILOT_USER_IDS:`${users.member.id},${users.previewAdmin.id}`}:{}),LFP_OUTREACH_ARTWORK_ENABLED:"pilot",LFP_OUTREACH_DRAFTS_ENABLED:"pilot",LFP_OUTREACH_PILOT_USER_IDS:(ageSmoke?["owner","staff"]:["owner","staff","member","inactive","previewAdmin"]).map(n=>users[n].id).join(","),...(ageSmoke?{LFP_OUTREACH_ARTWORK_PILOT_USER_IDS:["owner","staff","member","inactive","previewAdmin"].map(n=>users[n].id).join(",")}: {})};
 const entry="node_modules/next/dist/bin/next";
 if(productionMode&&process.env.LFP_FIXTURE_SKIP_BUILD!=="1"){
 const build=spawn(process.execPath,[entry,"build","--webpack"],{env:fixtureEnv,stdio:["ignore","inherit","inherit"]});
@@ -178,8 +178,8 @@ try{
   gateway.listen(0,"127.0.0.1");await once(gateway,"listening");
   try{
    const confirmationPath="/api/account/lfp-age-confirmation";
-   const postConfirmation=(confirmedAdult,origin=canonical)=>new Promise((resolve,reject)=>{
-    const cookie=[...localSessions.values()].find(x=>x.name==="member").cookie;
+   const postConfirmation=(confirmedAdult,origin=canonical,who="member")=>new Promise((resolve,reject)=>{
+    const cookie=[...localSessions.values()].find(x=>x.name===who).cookie;
     const payload=JSON.stringify({version:"lfp-member-18-v1",confirmedAdult});
     const req=tlsRequest({hostname:"127.0.0.1",port:gateway.address().port,servername:"app.lostandfoundproject.org",
      rejectUnauthorized:false,path:confirmationPath,method:"POST",
@@ -189,6 +189,8 @@ try{
    });
    assert.equal((await postConfirmation(true,"https://other.fixture.invalid")).status,403);
    assert.equal((await postConfirmation(false)).status,400);
+   assert.equal((await postConfirmation(true,canonical,"staff")).status,404);
+   assert.equal((await postConfirmation(true,canonical,"outsideMember")).status,404);
    assert.equal(ageReceipts.size,0);
    failReceipt=true;
    assert.equal((await postConfirmation(true)).status,503);
@@ -196,14 +198,17 @@ try{
    const saved=await postConfirmation(true);
    assert.equal(saved.status,200,saved.body);
    assert.equal(ageReceipts.size,1);
-   passes+=4;
+   passes+=6;
    console.log("Age confirmation HTTPS: same-origin, decline, retry and receipt passed.");
    if(browserBinary&&productionMode){
    const {chromium}=await import("@playwright/test");
    const browser=await chromium.launch({executablePath:browserBinary,args:["--no-proxy-server","--disable-background-networking","--host-resolver-rules=MAP * ~NOTFOUND"]});
    try {
-    for(const viewport of [{width:390,height:844},{width:1360,height:900}]){
-     ageReceipts.clear();
+    ageReceipts.clear();
+    const personas=[{who:"member",viewport:{width:390,height:844}},
+      {who:"previewAdmin",viewport:{width:1360,height:900}}];
+    for(const [index,{who,viewport}] of personas.entries()){
+
      const context=await browser.newContext({baseURL:canonical,viewport,acceptDownloads:true,serviceWorkers:"block"});
      // Fulfill every app request from the local TLS gateway. Chromium never
      // visits the production site, and anything outside this origin is blocked.
@@ -222,7 +227,7 @@ try{
       });
       await route.fulfill(result);
      });
-     const session=[...localSessions.values()].find(x=>x.name==="member");
+     const session=[...localSessions.values()].find(x=>x.name===who);
      const [name,...value]=session.cookie.split("=");
      await context.addCookies([{name,value:value.join("="),url:canonical}]);
      const page=await context.newPage();
@@ -234,14 +239,14 @@ try{
      await page.getByRole("heading",{name:"Confirm your age for L&F"}).waitFor();
      const save=page.getByRole("button",{name:"Save confirmation"});
      assert.equal(await save.isEnabled(),false);
-     assert.equal(ageReceipts.size,0);
+     assert.equal(ageReceipts.size,index);
      await page.getByRole("checkbox").check();
      const {expect}=await import("@playwright/test");
      await expect(save).toBeEnabled();
      failReceipt=true;
      await save.click();
      await page.getByText("Your confirmation wasn’t saved. Please try again.").waitFor();
-     assert.equal(ageReceipts.size,0);
+     assert.equal(ageReceipts.size,index);
      failReceipt=false;
      const [response]=await Promise.all([page.waitForResponse(r=>r.url().endsWith("/api/account/lfp-age-confirmation")),save.click()]);
      assert.equal(response.status(),200,await response.text());
@@ -252,7 +257,7 @@ try{
      const [dl]=await Promise.all([page.waitForEvent("download"),page.getByRole("link",{name:"Download",exact:true}).click()]);
      assert.equal(createHash("sha256").update(readFileSync(await dl.path())).digest("hex"),item.sha256);
      assert.ok(await page.locator("body").evaluate(body=>body.scrollWidth<=innerWidth));
-     assert.equal(ageReceipts.size,1);
+     assert.equal(ageReceipts.size,index+1);
      await context.close();
     }
     console.log("Age confirmation: signed-in desktop and mobile-width browser passed, including retry and private download.");

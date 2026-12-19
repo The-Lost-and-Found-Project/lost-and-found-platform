@@ -1,3 +1,4 @@
+import { isAgePilotIntakeOpen, mayUseAgePilotIntake } from "@/lib/account/lfp-age-pilot-scope.mjs";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { LFP_ADULT_ATTESTATION_VERSION } from "@/lib/account/lfp-member-eligibility.mjs";
@@ -40,7 +41,7 @@ async function readConfirmation(request: Request): Promise<unknown> {
 }
 
 export async function POST(request: Request) {
-  if (process.env.LFP_AGE_CONFIRMATION_INTAKE_ENABLED !== "true") return reply(404, "unavailable");
+  if (!isAgePilotIntakeOpen()) return reply(404, "unavailable");
   // Next may expose the loopback address in request.url behind the host proxy.
   // Require the canonical browser Origin and never use X-Forwarded-Host.
   const requestUrl = new URL(request.url);
@@ -67,6 +68,7 @@ export async function POST(request: Request) {
     const supabase = await createClient();
     const { data: { user }, error } = await supabase.auth.getUser();
     if (error || !user || !user.email_confirmed_at) return reply(401, "sign_in_required");
+    if (!mayUseAgePilotIntake(user)) return reply(404, "unavailable");
     const { data: profile, error: profileError } = await supabase.from("profiles")
       .select("is_active").eq("id", user.id).maybeSingle();
     if (profileError) return reply(503, "unavailable");

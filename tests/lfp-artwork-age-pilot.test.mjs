@@ -1,3 +1,4 @@
+import * as scope from "../lib/account/lfp-age-pilot-scope.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -7,7 +8,7 @@ import { LFP_ADULT_ATTESTATION_VERSION as version } from "../lib/account/lfp-mem
 
 const pilot = "00000000-0000-4000-8000-000000000011";
 const other = "00000000-0000-4000-8000-000000000022";
-const defaultEnv = {LFP_ARTWORK_AGE_PILOT_ENABLED:"true",LFP_ARTWORK_AGE_PILOT_USER_ID:pilot,LFP_AGE_CONFIRMATION_INTAKE_ENABLED:"true",LFP_OUTREACH_ARTWORK_ENABLED:"pilot"};
+const defaultEnv = {LFP_ARTWORK_AGE_PILOT_ENABLED:"true",LFP_ARTWORK_AGE_PILOT_USER_IDS:pilot,LFP_AGE_CONFIRMATION_INTAKE_ENABLED:"true",LFP_OUTREACH_ARTWORK_ENABLED:"pilot"};
 
 function load(path,deps,env=defaultEnv) {
   const source=readFileSync(new URL(path,import.meta.url),"utf8");
@@ -20,8 +21,11 @@ function load(path,deps,env=defaultEnv) {
 
 function receipt({env={},error,throws=false,basis="adult-self-attested"}={}) {
   let calls=0;
+  const settings={...defaultEnv,...env};
   const {checkArtworkAgePilot}=load("../lib/account/lfp-artwork-age-pilot.ts",{
     "server-only":{},
+    "@/lib/account/lfp-age-pilot-scope.mjs":{selectedArtworkAgePilotIds:()=>scope.selectedArtworkAgePilotIds(settings),
+      isAgePilotIntakeOpen:()=>scope.isAgePilotIntakeOpen(settings)},
     "@/lib/account/lfp-member-eligibility.mjs":{LFP_ADULT_ATTESTATION_VERSION:version},
     "@/lib/supabase/admin":{createAdminClient:()=>{calls++;if(throws)throw Error("provider detail");
       return {from(table){assert.equal(table,"lfp_adult_admission_receipts");return {
@@ -34,7 +38,7 @@ function receipt({env={},error,throws=false,basis="adult-self-attested"}={}) {
 }
 for (const [name,options,id,expected,calls] of [
   ["flag off",{env:{LFP_ARTWORK_AGE_PILOT_ENABLED:"false"}},pilot,"allowed",0],
-  ["no configured cohort",{env:{LFP_ARTWORK_AGE_PILOT_USER_ID:""}},pilot,"allowed",0],
+  ["no configured cohort",{env:{LFP_ARTWORK_AGE_PILOT_USER_IDS:""}},pilot,"allowed",0],
   ["another approved artwork member is not affected",{},other,"allowed",0],
   ["pilot without intake stays unavailable",{env:{LFP_AGE_CONFIRMATION_INTAKE_ENABLED:"false"}},pilot,"unavailable",0],
   ["no receipt",{basis:null},pilot,"confirmation_required",1],
@@ -59,7 +63,7 @@ function artwork({userId=pilot,active=true,enabled=true,permitted=true,...option
     })},
     "@/lib/effective-role":{getEffectiveRole:r=>r},"@/lib/owner-access":{isConfiguredOwner:()=>true},
     "./artwork-library.mjs":{mayReviewArtwork:()=>true},
-    "./access.mjs":{outreachAvailable:()=>enabled,outreachAllowed:()=>permitted},
+    "./access.mjs":{outreachAvailable:()=>enabled,artworkOutreachAllowed:()=>permitted},
   });
   return {actors,count:f.count};
 }

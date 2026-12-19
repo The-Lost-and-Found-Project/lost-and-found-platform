@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getEffectiveRole } from "@/lib/effective-role";
 import OutreachDraftQueue from "@/components/OutreachDraftQueue";
 
-import { outreachAllowed, outreachAvailable } from "@/lib/social-outreach/access.mjs";
+import { artworkOutreachAllowed, outreachAllowed, outreachAvailable } from "@/lib/social-outreach/access.mjs";
 
 export default async function SocialOutreachPage() {
   if (!outreachAvailable(process.env.LFP_OUTREACH_DRAFTS_ENABLED)) notFound();
@@ -16,5 +16,5 @@ export default async function SocialOutreachPage() {
   if (error || profile?.is_active !== true || getEffectiveRole(profile.role, profile.preview_role) !== "admin") {
     redirect("/dashboard");
   }
-  return <OutreachDraftQueue showArtwork={outreachAllowed(process.env.LFP_OUTREACH_ARTWORK_ENABLED, user)} />;
+  return <OutreachDraftQueue showArtwork={artworkOutreachAllowed(user)} />;
 }

@@ -93,9 +93,11 @@ for(const [name,flag,user,active,plan,authCalls] of [
   ["unconfirmed","true",{id:"a"},true,"/login?next=%2Faccount%2Flfp-age-confirmation",1],
   ["inactive","true",{id:"a",email_confirmed_at:"yes"},false,"not found",1],
   ["active","true",{id:"a",email_confirmed_at:"yes"},true,"form",1],
+  ["outside pilot","true",{id:"b",email_confirmed_at:"yes"},true,"not found",1],
 ]) test("page "+name+" respects intake boundaries",async()=>{
   let calls=0;
   const {default:Page}=load("../app/account/lfp-age-confirmation/page.tsx",{
+    "@/lib/account/lfp-age-pilot-scope.mjs":{isAgePilotIntakeOpen:()=>flag==="true",mayUseAgePilotIntake:u=>u.id==="a"},
     "next/link":{__esModule:true,default:"link-fixture"},
     "next/navigation":{notFound:()=>{throw Error("not found");},redirect:url=>{throw Error(url);}},
     "@/lib/supabase/server":{createClient:async()=>({auth:{getUser:async()=>{calls++;return {data:{user}};}},

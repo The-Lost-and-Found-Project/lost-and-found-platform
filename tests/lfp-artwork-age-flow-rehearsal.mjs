@@ -1,3 +1,4 @@
+import * as scope from "../lib/account/lfp-age-pilot-scope.mjs";
 import assert from "node:assert/strict";
 import * as crypto from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -22,8 +23,9 @@ const table = "public.lfp_adult_admission_receipts";
 const env = {
   LFP_AGE_CONFIRMATION_INTAKE_ENABLED: "true",
   LFP_ARTWORK_AGE_PILOT_ENABLED: "true",
-  LFP_ARTWORK_AGE_PILOT_USER_ID: pilot,
+  LFP_ARTWORK_AGE_PILOT_USER_IDS: pilot,
   LFP_OUTREACH_ARTWORK_ENABLED: "pilot",
+  LFP_OUTREACH_PILOT_USER_IDS: `${pilot},${other}`,
 };
 const image = await sharp({ create: { width: 320, height: 320, channels: 3, background: "#155e75" } }).png().toBuffer();
 const row = {id:assetId,sha256:crypto.createHash("sha256").update(image).digest("hex"),mime:"image/png",
@@ -82,12 +84,13 @@ try {
   for(const id of [pilot,other,outsider]) await db.query("insert into auth.users values ($1)",[id]);
   await db.exec(readFileSync(new URL("../docs/lfp-admission-storage-candidate.sql",import.meta.url),"utf8"));
   await db.exec("set role service_role");
-  const base={"@/lib/supabase/server":supabase,"@/lib/supabase/admin":admin,"@/lib/account/lfp-member-eligibility.mjs":eligibility};
+  const base={"@/lib/account/lfp-age-pilot-scope.mjs":{selectedArtworkAgePilotIds:()=>scope.selectedArtworkAgePilotIds(env),
+    isAgePilotIntakeOpen:()=>scope.isAgePilotIntakeOpen(env),mayUseAgePilotIntake:u=>scope.mayUseAgePilotIntake(u,env)},"@/lib/supabase/server":supabase,"@/lib/supabase/admin":admin,"@/lib/account/lfp-member-eligibility.mjs":eligibility};
   const check=load("../lib/account/lfp-artwork-age-pilot.ts",{...base,"server-only":{}});
   const actors=load("../lib/social-outreach/artwork-server.ts",{
     ...base,"@/lib/account/lfp-artwork-age-pilot":check,
     "@/lib/effective-role":{getEffectiveRole:r=>r},"@/lib/owner-access":{isConfiguredOwner:()=>false},
-    "./artwork-library.mjs":library,"./access.mjs":{...access,outreachAllowed:(mode,u)=>access.outreachAllowed(mode,u,`${pilot},${other}`)},
+    "./artwork-library.mjs":library,"./access.mjs":{...access,artworkOutreachAllowed:u=>access.artworkOutreachAllowed(u,env)},
   });
   const routeDeps={...base,"node:crypto":crypto,"next/server":{NextResponse:{json:Response.json}},
     "@/lib/social-outreach/artwork-server":actors,"@/lib/social-outreach/artwork-library.mjs":library,
@@ -141,8 +144,11 @@ try {
   assert.equal((await download()).status,403);
   user=other;
   assert.equal((await list()).status,200,"other existing permitted member is unaffected");
+  assert.equal((await submit()).status,404,"other allowed artwork members cannot submit");
+  await assert.rejects(confirmPage({searchParams:Promise.resolve({})}),{message:"not found"});
   user=outsider;
-  assert.equal((await submit()).status,200,"confirmation doesn't enroll or grant art access");
+  assert.equal((await submit()).status,404,"a person outside the artwork pilot cannot submit");
+  assert.equal(await receiptCount(),1);
   assert.equal((await list()).status,403);
   user=null;
   assert.equal((await submit()).status,401);
@@ -153,7 +159,7 @@ try {
   assert.equal(objects,1);
   storageAvailable=true;
   active=true;
-  env.LFP_ARTWORK_AGE_PILOT_USER_ID=other;
+  env.LFP_ARTWORK_AGE_PILOT_USER_IDS=other;
   user=other;
   assert.equal((await list()).status,403,"a newly selected account doesn't inherit any other receipt");
   console.log("PASS: redirect, intake, idempotent real receipt, return, authorized list and file, separate identity, outage and rollback isolation");

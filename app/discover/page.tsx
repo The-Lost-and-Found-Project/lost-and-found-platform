@@ -4,14 +4,14 @@ import { createClient } from "@/lib/supabase/server";
 import { ARTWORK_LIBRARY_NAME } from "@/lib/social-outreach/artwork-library.mjs";
 import FindDirectory from "@/components/FindDirectory";
 
-import { outreachAllowed } from "@/lib/social-outreach/access.mjs";
+import { artworkOutreachAllowed } from "@/lib/social-outreach/access.mjs";
 
 export default async function DiscoverPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=%2Fdiscover");
 
-  const showArtwork = outreachAllowed(process.env.LFP_OUTREACH_ARTWORK_ENABLED, user) &&
+  const showArtwork = artworkOutreachAllowed(user) &&
     (await supabase.from("profiles").select("is_active").eq("id",user.id).maybeSingle()).data?.is_active === true;
 
   return <main className="lfp-page min-h-screen">
