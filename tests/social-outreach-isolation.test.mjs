@@ -8,11 +8,11 @@ test("outreach page, navigation and draft endpoint use the same default-off flag
   const layout = read("app/admin/layout.tsx");
   const page = read("app/admin/outreach/page.tsx");
   const route = read("app/api/admin/outreach/drafts/route.ts");
-  assert.match(layout, /isAdmin && process.env.LFP_OUTREACH_DRAFTS_ENABLED === "true"/);
+  assert.match(layout, /isAdmin && outreachAllowed\(process.env.LFP_OUTREACH_DRAFTS_ENABLED, user\)/);
   assert.equal(layout.match(/showOutreach=\{showOutreach\}/g)?.length, 2);
-  assert.match(page, /LFP_OUTREACH_DRAFTS_ENABLED !== "true"\) notFound\(\)/);
+  assert.match(page, /!outreachAvailable\(process.env.LFP_OUTREACH_DRAFTS_ENABLED\)\) notFound\(\)/);
   assert.match(page, /getEffectiveRole\(profile.role, profile.preview_role\) !== "admin"/);
-  assert.match(route, /LFP_OUTREACH_DRAFTS_ENABLED !== "true"\) return null/);
+  assert.match(route, /!outreachAllowed\(process.env.LFP_OUTREACH_DRAFTS_ENABLED, user\)\) return null/);
   assert.equal(route.match(/if \(!actor\) return reply\(\{ error: "unavailable" \}, 403\)/g)?.length, 2);
 });
 

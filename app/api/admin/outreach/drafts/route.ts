@@ -8,6 +8,8 @@ import { mayReadLibraryArtwork } from "@/lib/social-outreach/artwork-library.mjs
 import { artworkColumns, artworkId, readArtworkRow, sameOriginArtworkWrite } from "@/lib/social-outreach/artwork-server";
 import { createOutreachDraft, transitionOutreachDraft } from "@/lib/social-outreach/workflow.mjs";
 
+import { outreachAllowed, outreachAvailable } from "@/lib/social-outreach/access.mjs";
+
 export const dynamic = "force-dynamic";
 
 const columns = "id,revision,status,content,created_by,updated_by,updated_at,approval";
@@ -18,10 +20,10 @@ const reply = (body: unknown, status = 200) => NextResponse.json(body, {
 
 async function authorize() {
   // Feature is intentionally disabled until the reviewed schema is deployed.
-  if (process.env.LFP_OUTREACH_DRAFTS_ENABLED !== "true") return null;
+  if (!outreachAvailable(process.env.LFP_OUTREACH_DRAFTS_ENABLED)) return null;
   const client = await createClient();
   const { data: { user }, error: authError } = await client.auth.getUser();
-  if (authError || !user) return null;
+  if (authError || !user || !outreachAllowed(process.env.LFP_OUTREACH_DRAFTS_ENABLED, user)) return null;
   const { data: profile, error } = await client.from("profiles")
     .select("role,preview_role,is_active").eq("id", user.id).maybeSingle();
   if (error || profile?.is_active !== true ||
@@ -78,7 +80,7 @@ export async function POST(request: Request) {
   // A client can choose an ID, but only authoritative approved storage metadata
   // can enter the immutable draft approval snapshot.
   async function getArtwork(id: unknown) {
-    if (process.env.LFP_OUTREACH_ARTWORK_ENABLED !== "true" || typeof id !== "string" || !artworkId.test(id)) return null;
+    if (!outreachAllowed(process.env.LFP_OUTREACH_ARTWORK_ENABLED, {id: actor?.id}) || typeof id !== "string" || !artworkId.test(id)) return null;
     const { data, error } = await db.from("outreach_artwork").select(artworkColumns).eq("id",id).maybeSingle();
     if (error || !data || !mayReadLibraryArtwork({
       actor:{authenticated:true,active:actor?.active===true},asset:readArtworkRow(data),

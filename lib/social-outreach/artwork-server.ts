@@ -3,14 +3,16 @@ import { getEffectiveRole } from "@/lib/effective-role";
 import { isConfiguredOwner } from "@/lib/owner-access";
 import { mayReviewArtwork } from "./artwork-library.mjs";
 
+import { outreachAllowed, outreachAvailable } from "./access.mjs";
+
 export const artworkColumns = "id,sha256,mime,bytes,width,height,title,alt_text,category,status,rights_confirmed,created_by,approved_by,approved_at";
 export const artworkId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export async function artworkActor() {
-  if (process.env.LFP_OUTREACH_ARTWORK_ENABLED !== "true") return null;
+  if (!outreachAvailable(process.env.LFP_OUTREACH_ARTWORK_ENABLED)) return null;
   const client = await createClient();
   const { data: { user }, error: authError } = await client.auth.getUser();
-  if (authError || !user || user.is_anonymous) return null;
+  if (authError || !user || !outreachAllowed(process.env.LFP_OUTREACH_ARTWORK_ENABLED, user)) return null;
   const { data: profile, error } = await client.from("profiles").select("role,preview_role,is_active").eq("id",user.id).maybeSingle();
   if (error || profile?.is_active !== true) return null;
   return { id: user.id, active: true, authenticated: true,

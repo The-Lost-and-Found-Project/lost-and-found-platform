@@ -5,6 +5,8 @@ import AdminBackButton from "@/components/AdminBackButton";
 import { createClient } from "@/lib/supabase/server";
 import { canManageStudies, getEffectiveRole } from "@/lib/effective-role";
 
+import { outreachAllowed } from "@/lib/social-outreach/access.mjs";
+
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -15,7 +17,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ? getEffectiveRole(profile.role, profile.preview_role)
     : "member";
   const isAdmin = activeRole === "admin";
-  const showOutreach = isAdmin && process.env.LFP_OUTREACH_DRAFTS_ENABLED === "true";
+  const showOutreach = isAdmin && outreachAllowed(process.env.LFP_OUTREACH_DRAFTS_ENABLED, user);
   const isSupervisor = activeRole === "supervisor";
   const hasStudyAccess = canManageStudies(activeRole);
   const { data: ministryLeadership } = user && profile?.is_active === true && !isAdmin
