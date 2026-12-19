@@ -24,5 +24,8 @@ test("manual review has no publisher and cannot schedule or accept a client medi
   assert.doesNotMatch(route, /graph\.facebook|business\.facebook|fetch\(/);
   assert.doesNotMatch(ui, /datetime-local|Schedule post|Publish now/);
   assert.match(ui, /Open Meta Business Suite/);
-  assert.match(ui, /disabled=\{dirty\|\|selected\?\.status!=="approved"\}/);
+  assert.match(ui, /const canPrepare=selected\?\.status==="approved"&&!dirty/);
+  assert.match(ui, /disabled=\{!canPrepare\}/);
+  assert.match(ui, /const ready=await getHandoff\(\);/);
+  assert.match(route, /buildManualHandoff\(data\?fromRow\(data\):null,revision\)/);
 });

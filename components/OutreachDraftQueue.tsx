@@ -5,6 +5,7 @@ import { useState } from "react";
 import { OUTREACH_CATEGORIES, validDesignReference } from "@/lib/social-outreach/workflow.mjs";
 
 type Content = {category:string;facebook:boolean;instagram:boolean;facebookCaption:string;instagramCaption:string;scheduledAt:string|null;designReference?:string;artwork?:{id:string;sha256:string}};
+type Handoff = {revision:number;approvedAt:string;destinations:{key:"facebook"|"instagram";caption:string}[];artworkPath:string|null;visualNeedsReview:boolean};
 type Draft = {id:string;revision:number;status:string;content:Content;updatedAt:string};
 const categories = OUTREACH_CATEGORIES;
 const empty = ():Content => ({category:categories[0],facebook:true,instagram:true,facebookCaption:"",instagramCaption:"",scheduledAt:null});
@@ -23,8 +24,9 @@ export default function OutreachDraftQueue({showArtwork=false}:{showArtwork?:boo
  const [artworkChoice,setArtworkChoice]=useState<string|null>(null);
  const [showLibrary,setShowLibrary]=useState(false);
  const [filter,setFilter]=useState("all");
+ const [handoff,setHandoff]=useState<Handoff|null>(null);
  function select(record:Draft|null){
-   setSelected(record);setContent(record?{...record.content}:empty());setArtworkChoice(record?.content.artwork?.id??null);
+   setHandoff(null);setSelected(record);setContent(record?{...record.content}:empty());setArtworkChoice(record?.content.artwork?.id??null);
  }
  async function refresh(){
    if(hasUnsaved&&!window.confirm("Discard unsaved changes and refresh?"))return;
@@ -47,7 +49,35 @@ export default function OutreachDraftQueue({showArtwork=false}:{showArtwork?:boo
  const dirty=selected!==null&&(artworkChoice!==(selected.content.artwork?.id??null)||(["category","facebook","instagram","facebookCaption","instagramCaption","designReference"] as const).some(key=>content[key]!==selected.content[key]));
  const hasUnsaved=selected?dirty:!!(artworkChoice||content.facebookCaption||content.instagramCaption||content.designReference||content.category!==categories[0]||!content.facebook||!content.instagram);
  function pick(record:Draft|null){if(!hasUnsaved||window.confirm("Discard unsaved changes?"))select(record);}
- async function copyCaption(value:string){try{await navigator.clipboard.writeText(value);setNotice("Caption copied; nothing has been published.");}catch{setNotice("Clipboard unavailable; copy the caption manually.");}}
+ const canPrepare=selected?.status==="approved"&&!dirty;
+ async function getHandoff(){
+   if(!selected||!canPrepare)throw Error("Save and approve the exact draft before preparing a handoff.");
+   const query=new URLSearchParams({handoff:selected.id,revision:String(selected.revision)});
+   const res=await fetch(`/api/admin/outreach/drafts?${query}`,{cache:"no-store"});
+   const item=await res.json();
+   if(!res.ok)throw Error(item.error==="artwork_not_available"?
+     "The approved artwork is unavailable to this account. Check artwork access or send the draft back for review.":
+     "The handoff is unavailable. Refresh the queue to verify this draft is still approved.");
+   return item as Handoff;
+ }
+ async function prepareHandoff(){
+   setBusy(true);setHandoff(null);setNotice("");
+   try{setHandoff(await getHandoff());}
+   catch(e){setNotice(e instanceof Error?e.message:"Unable to prepare the handoff.");}
+   finally{setBusy(false);}
+ }
+ async function copyCaption(destination:"facebook"|"instagram"){
+   setBusy(true);setNotice("");
+   try{
+     // Revalidate the approval immediately before placing any text on the clipboard.
+     const ready=await getHandoff();setHandoff(ready);
+     const item=ready.destinations.find(x=>x.key===destination);
+     if(!item)throw Error("This destination is not in the approved draft.");
+     try{await navigator.clipboard.writeText(item.caption);setNotice("Approved caption copied. Nothing was posted.");}
+     catch{setNotice("Clipboard unavailable; copy the verified caption displayed here.");}
+   }catch(e){setHandoff(null);setNotice(e instanceof Error?e.message:"Unable to verify approval.");}
+   finally{setBusy(false);}
+ }
  async function mutate(action:string){
    setBusy(true);setNotice("");
    try{
@@ -92,7 +122,26 @@ export default function OutreachDraftQueue({showArtwork=false}:{showArtwork?:boo
        <p id="outreach-artwork-help" className="text-xs">{invalidDesignReference?"Use a Canva share link or a Canva design link without tracking parameters.":"Optional. The draft saves the link, not the image. Check the exported artwork separately before posting."}</p>
        {designReference&&!invalidDesignReference&&<a href={designReference} target="_blank" rel="noopener noreferrer" className="inline-block text-sm underline">Open artwork in Canva (new tab)</a>}
        {showArtwork&&artworkChoice&&<p className="text-sm"><a className="underline" href={`/api/outreach/artwork/${artworkChoice}`} target="_blank" rel="noopener noreferrer">Preview selected library artwork</a> <button type="button" className={button} onClick={()=>setArtworkChoice(null)}>Remove from draft</button></p>}
-       <details className="rounded border border-[#d9d5cb] bg-white p-3"><summary className="cursor-pointer text-sm font-bold">Caption previews and manual handoff</summary><div className="mt-3 space-y-3">{content.facebook&&<div><strong className="text-xs">Facebook · The Lost and Found Project</strong><p className="whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">{content.facebookCaption||"No caption"}</p></div>}{content.instagram&&<div><strong className="text-xs">Instagram · @lostandfoundproject26</strong><p className="whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">{content.instagramCaption||"No caption"}</p></div>}<p className="text-xs">For manual publishing, verify both destinations and attach approved visual media in Meta Business Suite. Only copy a saved approved version.</p><div className="flex flex-wrap gap-2">{content.facebook&&<button type="button" className={button} disabled={dirty||selected?.status!=="approved"} onClick={()=>void copyCaption(content.facebookCaption)}>Copy Facebook</button>}{content.instagram&&<button type="button" className={button} disabled={dirty||selected?.status!=="approved"} onClick={()=>void copyCaption(content.instagramCaption)}>Copy Instagram</button>}<a href="https://business.facebook.com/" target="_blank" rel="noopener noreferrer" className={button}>Open Meta Business Suite</a></div></div></details>
+       <details className="rounded border border-[#d9d5cb] bg-white p-3">
+         <summary className="cursor-pointer text-sm font-bold">Caption previews and manual handoff</summary>
+         <div className="mt-3 space-y-3">
+           {!handoff||!canPrepare ? <>
+             {content.facebook&&<div><strong className="text-xs">Facebook · The Lost and Found Project</strong><p className="whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">{content.facebookCaption||"No caption"}</p></div>}
+             {content.instagram&&<div><strong className="text-xs">Instagram · @lostandfoundproject26</strong><p className="whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">{content.instagramCaption||"No caption"}</p></div>}
+             <button type="button" className={button} disabled={!canPrepare} onClick={()=>void prepareHandoff()}>Verify approved handoff</button>
+           </> : <>
+             <p className="text-xs">Verified approved revision {handoff.revision}. Check the destination in Business Suite before you paste.</p>
+             {handoff.destinations.map(item=><div key={item.key} className="space-y-1">
+               <strong className="text-xs">{item.key==="facebook"?"Facebook · The Lost and Found Project":"Instagram · @lostandfoundproject26"}</strong>
+               <p className="whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">{item.caption}</p>
+               <button type="button" className={button} onClick={()=>void copyCaption(item.key)}>Copy approved {item.key==="facebook"?"Facebook":"Instagram"} caption</button>
+             </div>)}
+             {handoff.artworkPath&&<a className={button} href={handoff.artworkPath}>Download approved artwork</a>}
+             {handoff.visualNeedsReview&&<p className="text-xs font-semibold">Caption only. Review and approve the exported visual separately before attaching it.</p>}
+             <div><a href="https://business.facebook.com/" target="_blank" rel="noopener noreferrer" className={button}>Open Meta Business Suite</a></div>
+           </>}
+         </div>
+       </details>
        <p className="text-xs">Editing an approved draft removes its approval. Use only public, licensed content. Verify the final exported artwork in Meta before posting.</p>
        <div className="flex flex-wrap gap-2">
          <button type="button" className={button} disabled={busy||invalidDesignReference||!!selected&&!dirty} onClick={()=>void mutate(selected?"edit":"create")}>Save draft</button>

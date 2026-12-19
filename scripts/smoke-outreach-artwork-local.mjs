@@ -384,8 +384,66 @@ try{
  const submitted=(await (await check(draft,"staff",200,write({action:"submit",id:d.id,expectedRevision:d.revision}))).json()).record;
  const approved=(await (await check(draft,"owner",200,write({action:"approve",id:d.id,expectedRevision:submitted.revision}))).json()).record;
  assert.equal(approved.approval.content.artwork.sha256,item.sha256);
+ if(process.env.LFP_FIXTURE_MANUAL_HANDOFF==="1"){
+   const handoff=draft+`?handoff=${d.id}&revision=${approved.revision}`;
+   const stale=draft+`?handoff=${d.id}&revision=${submitted.revision}`;
+   await check(stale,"owner",409);
+   await check(handoff,"outsideAdmin",403);
+   const exported=await check(handoff,"owner",200);
+   assert.equal(exported.headers.get("cache-control"),"private, no-store");
+   const packet=await exported.json();
+   assert.deepEqual(packet.destinations,[{key:"facebook",caption:"Fixture caption"},{key:"instagram",caption:"Fixture caption"}]);
+   assert.equal(packet.artworkPath,route+`/${id}?download=1`);
+   assert.equal(Object.hasOwn(packet,"approval"),false);
+   assert.equal(Object.hasOwn(packet,"selection"),false);
+   if(browserBinary&&productionMode){
+    const {chromium,expect}=await import("@playwright/test");
+    const browser=await chromium.launch({executablePath:browserBinary,args:["--no-proxy-server","--disable-background-networking","--host-resolver-rules=MAP * ~NOTFOUND"]});
+    try {
+     for(const viewport of [{width:390,height:844},{width:1360,height:900}]){
+      const context=await browser.newContext({baseURL:app,viewport,serviceWorkers:"block",
+        permissions:["clipboard-read","clipboard-write"]});
+      await context.route("**/*",async route=>{
+       const request=route.request(),url=new URL(request.url());
+       if(url.origin!==app||request.method()!=="GET"){await route.abort();return;}
+       const headers=await request.allHeaders();
+       delete headers["accept-encoding"];
+       const upstream=await fetch(url,{method:"GET",headers,redirect:"manual"});
+       const mirrored=Object.fromEntries([...upstream.headers].filter(([name])=>
+         !["transfer-encoding","content-encoding","content-length","connection"].includes(name)));
+       await route.fulfill({status:upstream.status,headers:mirrored,body:Buffer.from(await upstream.arrayBuffer())});
+      });
+      const session=[...localSessions.values()].find(x=>x.name==="owner");
+      const [name,...value]=session.cookie.split("=");
+      await context.addCookies([{name,value:value.join("="),url:app}]);
+      const page=await context.newPage();
+      await page.goto("/admin/outreach",{waitUntil:"domcontentloaded"});
+      await page.getByRole("button",{name:"Load draft queue"}).click();
+      await page.getByRole("button",{name:/Approved · revision .*Fixture caption/}).click();
+      await page.getByText("Caption previews and manual handoff",{exact:true}).click();
+      await page.getByRole("button",{name:"Verify approved handoff"}).click();
+      await expect(page.getByText(/Verified approved revision/)).toBeVisible();
+      await expect(page.getByRole("link",{name:"Download approved artwork"})).toHaveAttribute("href",packet.artworkPath);
+      await page.getByRole("button",{name:"Copy approved Facebook caption"}).click();
+      await expect(page.getByText("Approved caption copied. Nothing was posted.",{exact:true})).toBeVisible();
+      assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),packet.destinations[0].caption);
+      const fit=await page.getByText("Caption previews and manual handoff",{exact:true}).evaluate(e=>{const box=e.closest("details");return box.scrollWidth<=box.clientWidth+2;});
+      assert.equal(fit,true,"handoff panel fits within its admin column");
+      await context.close();
+     }
+     console.log("Approved Business Suite handoff passed in desktop and phone-width Chromium, without visiting Meta.");
+    }finally{await browser.close();}
+   }
+
+ }
+
  await check(route+"/"+id,"owner",200,{...action,headers:{...action.headers,"x-artwork-action":"archive"}});
  await check(route+"/"+id+"?download=1","member",404);
+ if(process.env.LFP_FIXTURE_MANUAL_HANDOFF==="1"){
+   const withdrawn=await check(draft+`?handoff=${d.id}&revision=${approved.revision}`,"owner",409);
+   assert.deepEqual(await withdrawn.json(),{error:"artwork_not_available"});
+ }
+
  const empty=(await (await check(route,"member",200)).json()).artwork;
  assert.deepEqual(empty,[]);
  await check(draft,"staff",409,write({action:"create",artworkId:id,content:data}));

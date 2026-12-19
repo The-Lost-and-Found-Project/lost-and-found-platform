@@ -5,7 +5,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getEffectiveRole } from "@/lib/effective-role";
 import { isConfiguredOwner } from "@/lib/owner-access";
 import { mayReadLibraryArtwork } from "@/lib/social-outreach/artwork-library.mjs";
-import { artworkColumns, artworkId, readArtworkRow, sameOriginArtworkWrite } from "@/lib/social-outreach/artwork-server";
+import { artworkActor, artworkColumns, artworkId, readArtworkRow, sameOriginArtworkWrite } from "@/lib/social-outreach/artwork-server";
+import { buildManualHandoff } from "@/lib/social-outreach/manual-handoff.mjs";
 import { createOutreachDraft, transitionOutreachDraft } from "@/lib/social-outreach/workflow.mjs";
 
 import { artworkOutreachAllowed, outreachAllowed, outreachAvailable } from "@/lib/social-outreach/access.mjs";
@@ -15,7 +16,7 @@ export const dynamic = "force-dynamic";
 const columns = "id,revision,status,content,created_by,updated_by,updated_at,approval";
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const reply = (body: unknown, status = 200) => NextResponse.json(body, {
-  status, headers: { "Cache-Control": "no-store" },
+  status, headers: { "Cache-Control": "private, no-store" },
 });
 
 async function authorize() {
@@ -43,10 +44,35 @@ function toRow(record: Record<string, unknown>) {
     updated_at: record.updatedAt, approval: record.approval };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const actor = await authorize();
   if (!actor) return reply({ error: "unavailable" }, 403);
   const db = createAdminClient();
+  const params=new URL(request.url).searchParams;
+  if (params.has("handoff")) {
+    const id=params.get("handoff")??"";
+    const rawRevision=params.get("revision")??"";
+    const revision=Number(rawRevision);
+    if (!uuid.test(id)||!/^\d{1,16}$/.test(rawRevision)||!Number.isSafeInteger(revision)||revision<1||
+        params.getAll("handoff").length!==1||params.getAll("revision").length!==1) return reply({error:"invalid_request"},400);
+    const {data,error}=await db.from("outreach_drafts").select(columns).eq("id",id).maybeSingle();
+    if(error)return reply({error:"storage_unavailable"},503);
+    const handoff=buildManualHandoff(data?fromRow(data):null,revision);
+    if("reason" in handoff)return reply({error:handoff.reason},409);
+    const {selection,visualNeedsReview,destinations,approvedAt}=handoff;
+    let artworkPath:null|string=null;
+    if(selection){
+      const artworkUser=await artworkActor();
+      if(!artworkUser||artworkUser.id!==actor.id)return reply({error:"artwork_not_available"},409);
+      const {data:artwork,error:assetError}=await db.from("outreach_artwork").select(artworkColumns)
+        .eq("id",selection.id).maybeSingle();
+      if(assetError)return reply({error:"storage_unavailable"},503);
+      if(!artwork||artwork.sha256!==selection.sha256||
+        !mayReadLibraryArtwork({actor:artworkUser,asset:readArtworkRow(artwork)}))return reply({error:"artwork_not_available"},409);
+      artworkPath=`/api/outreach/artwork/${selection.id}?download=1`;
+    }
+    return reply({revision,approvedAt,destinations,artworkPath,visualNeedsReview});
+  }
   const { data, error } = await db.from("outreach_drafts").select(columns)
     .order("updated_at", { ascending: false }).order("id").limit(100);
   if (error) return reply({ error: "storage_unavailable" }, 503);
