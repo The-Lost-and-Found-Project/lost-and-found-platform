@@ -37,11 +37,11 @@ test("Gather prioritizes video and host study and direct slide navigation are re
  assert.match(stage,/LiveIcon name="mic" off=\{!mic\}/);
 });
 test("recap drafts use only published facilitator-selected source types and require approval",()=>{
- const query=api.slice(api.indexOf('get("sources")==="shared"'),api.indexOf('const { data, error } = await ctx.db.from("study_session_live_recaps")'));
+ const query=api.slice(api.indexOf('const sharedSources='),api.indexOf('const { data, error } = await ctx.db.from("study_session_live_recaps")'));
  assert.match(query,/!ctx.facilitator/);
  assert.match(query,/eq\("author_user_id",ctx.user.id\)\.eq\("is_published",true\)/);
  assert.doesNotMatch(query,/live_messages|member_notes|transcript|recording/);
  const recap=file("components/LiveMeetingRecap.tsx");
- assert.match(recap,/Build draft from shared material/);
+ assert.match(recap,/Add shared materials/);
  assert.match(recap,/window.confirm\("Share this recap with attendees/);
 });

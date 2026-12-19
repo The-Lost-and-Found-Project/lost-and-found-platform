@@ -1,26 +1,97 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { buildSharedRecap, formatLegacySharedRecap } from "@/lib/lf-live/recap-draft.mjs";
 
 export default function LiveMeetingRecap({ sessionId, facilitator }: { sessionId: string; facilitator: boolean }) {
-  const [body, setBody] = useState(""); const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [saved, setSaved] = useState(false);
-  useEffect(() => { let active = true; fetch(`/api/live/session/${sessionId}/communications?channel=recap`, { cache: "no-store" }).then(async (response) => { const result = await response.json(); if (!response.ok) throw new Error(result.error || "The recap could not be loaded."); if (active) setBody(result.recap?.body || ""); }).catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : "The recap could not be loaded."); }).finally(() => { if (active) setLoading(false); }); return () => { active = false; }; }, [sessionId]);
-  async function buildDraft() {
-    if(!facilitator||busy)return;
-    if(body.trim()&&!window.confirm("Append the shared material to your current recap draft?"))return;
-    setBusy(true);setError("");setSaved(false);
-    try {
-      const response=await fetch(`/api/live/session/${sessionId}/communications?channel=recap&sources=shared`,{cache:"no-store"});
-      const result=await response.json();
-      if(!response.ok)throw Error(result.error||"Could not load shared materials.");
-      const sources=(result.sources??[]) as Array<{post_type:string;title:string|null;body:string|null;scripture_reference:string|null}>;
-      const clean=[...new Set(sources.map(source=>[source.scripture_reference,source.title,source.body].filter(Boolean).join("\n").trim()).filter(Boolean))];
-      if(!clean.length){setError("No eligible shared materials. You can still write a recap.");return}
-      const additions=clean.filter(block=>!body.includes(block)).join("\n\n");
-      if(additions)setBody(current=>[current,"Shared during the meeting",additions].filter(Boolean).join("\n\n").slice(0,12000));
-    }catch(reason){setError(reason instanceof Error?reason.message:"Could not prepare a draft.");}finally{setBusy(false)}
-  }
-  async function save() { if(!facilitator||!window.confirm("Share this recap with attendees? Check that it contains nothing private or sensitive."))return;setBusy(true); setError(""); setSaved(false); try { const response = await fetch(`/api/live/session/${sessionId}/communications`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ channel: "recap", body }) }); const result = await response.json(); if (!response.ok) throw new Error(result.error || "The recap could not be saved."); setSaved(true); } catch (reason) { setError(reason instanceof Error ? reason.message : "The recap could not be saved."); } finally { setBusy(false); } }
-  return <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-widest text-blue-700">Meeting recap</p><h2 className="mt-2 text-2xl font-black text-slate-950">What we shared</h2><p className="mt-2 text-sm leading-6 text-slate-600">The facilitator can start from material already shared with the room. This never uses audio, chat, or private notes.</p></div><span aria-hidden="true">✦</span></div>{loading ? <p className="mt-5 text-sm text-slate-500">Loading recap…</p> : <><textarea value={body} onChange={(event) => setBody(event.target.value)} readOnly={!facilitator} maxLength={12000} rows={10} aria-label="Meeting recap" placeholder={facilitator ? "Share the main Scripture, themes, and next steps…" : "The facilitator has not shared a recap yet."} className="mt-5 w-full rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-7 text-slate-800 read-only:resize-none"/>{facilitator && <div className="mt-3 flex flex-wrap items-center gap-2"><button type="button" disabled={busy} onClick={()=>void buildDraft()} className="rounded-xl border border-blue-800 px-4 py-3 text-sm font-bold text-blue-800 disabled:opacity-50">Build draft from shared material</button><span role="status" className="text-xs text-emerald-700">{saved ? "Recap saved for participants." : "Edits stay here until you share with attendees."}</span><button disabled={busy} onClick={() => void save()} className="rounded-xl bg-blue-800 px-4 py-3 text-sm font-black text-white disabled:opacity-50">{busy ? "Saving…" : "Review & share recap"}</button></div>}</>}{error && <p role="alert" className="mt-3 text-sm text-rose-700">{error}</p>}</section>;
-}
+  const [body, setBody] = useState("");
+  const [initialBody, setInitialBody] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [published, setPublished] = useState(false);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`/api/live/session/${sessionId}/communications?channel=recap`, { cache: "no-store", signal: controller.signal })
+      .then(async response => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "The recap could not be loaded.");
+        if (controller.signal.aborted) return;
+        const existing = result.recap?.body || "";
+        const suggestion = facilitator && !result.recap ? result.suggestedDraft || "" : "";
+        setBody(existing || suggestion);
+        setInitialBody(existing);
+        setPublished(Boolean(result.recap)); setLoaded(true);
+        if (facilitator && !result.recap) {
+          setNotice(result.autoDraft?.status === "prepared" ? "Automatic draft ready from shared meeting materials. Spoken discussion was not transcribed." + (result.autoDraft.omitted ? " Some material exceeded the length limit; use the shared materials option to review it." : "")
+            : result.autoDraft?.status === "unavailable" ? "Shared materials could not be loaded. Try again or write a recap."
+            : "No eligible shared materials were found. Add your own recap below.");
+        }
+      }).catch(reason => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "The recap could not be loaded."); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [sessionId, facilitator, attempt]);
+
+  const dirty = facilitator && body !== initialBody;
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  async function buildDraft() {
+    if (!facilitator || busy) return;
+    if (body.trim() && !window.confirm("Append shared material that is not already in your recap? Your edits will be kept.")) return;
+    setBusy(true); setError("");
+    try {
+      const response = await fetch(`/api/live/session/${sessionId}/communications?channel=recap&sources=shared`, {cache:"no-store"});
+      const result = await response.json();
+      if (!response.ok) throw Error(result.error || "Could not load shared materials.");
+      const sources = (result.sources ?? []) as Parameters<typeof buildSharedRecap>[0];
+      const missing = sources.filter(source => !Object.values(buildSharedRecap([source]).content).some(value => value && body.includes(value)));
+      const draft = buildSharedRecap(missing);
+      const additions = formatLegacySharedRecap(draft).body;
+      if (!additions) { setNotice("No missing eligible shared material. You can still edit your recap."); return; }
+      if (body.includes(additions)) { setNotice("The shared-material draft is already in your recap."); return; }
+      const next = [body, additions].filter(Boolean).join("\n\n");
+      if (next.length > 12000) { setNotice("The material exceeds the recap limit. Shorten your draft before appending."); return; }
+      setBody(next);
+      setNotice("Shared materials added. Review for sensitive information before sharing.");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not prepare a draft."); }
+    finally { setBusy(false); }
+  }
+
+  async function save() {
+    if (!facilitator || busy || !body.trim() || !window.confirm("Share this recap with attendees? Check that it contains nothing private or sensitive.")) return;
+    setBusy(true); setError("");
+    try {
+      const response = await fetch(`/api/live/session/${sessionId}/communications`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ channel: "recap", body })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "The recap could not be saved.");
+      setInitialBody(body); setPublished(true); setNotice("Recap shared with participants.");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "The recap could not be saved."); }
+    finally { setBusy(false); }
+  }
+
+  return <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+    <h2 className="text-2xl font-black text-slate-950">Meeting recap</h2>
+    <p className="mt-2 text-sm leading-6 text-slate-600">{facilitator ? "Review the automatic draft, edit the discussion, takeaways and next steps, then approve it for attendees. Only host-published meeting materials are included automatically; private messages, notes and audio are excluded." : "Your facilitator shares the approved recap here."}</p>
+    {loading ? <p className="mt-5 text-sm text-slate-500">Loading recap…</p> : !loaded ? <button type="button" onClick={()=>{setLoading(true);setError("");setAttempt(value=>value+1)}} className="mt-4 rounded-xl border px-4 py-3 text-sm font-bold">Retry loading recap</button> : <>
+      {facilitator && notice && <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700" role="status">{notice}</p>}
+      <textarea value={body} onChange={event => setBody(event.target.value)} readOnly={!facilitator} disabled={busy} maxLength={12000} rows={12} aria-label="Meeting recap" placeholder={facilitator ? "Add the main Scripture, discussion, prayer requests approved for sharing, and next steps…" : "The facilitator has not shared a recap yet."} className="mt-4 w-full rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-7 text-slate-800 read-only:resize-none"/>
+      {facilitator && <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button type="button" disabled={busy} onClick={() => void buildDraft()} className="rounded-xl border border-blue-800 px-4 py-3 text-sm font-bold text-blue-800 disabled:opacity-50">Add shared materials</button>
+        <button type="button" disabled={busy || !body.trim() || (published && !dirty)} onClick={() => void save()} className="rounded-xl bg-blue-800 px-4 py-3 text-sm font-black text-white disabled:opacity-50">{busy ? "Working…" : published ? "Approve & update shared recap" : "Approve & share recap"}</button>
+        <span role="status" className="text-xs text-slate-600">{dirty ? "Unpublished edits. Share only when ready." : published ? "Shared with attendees." : "Only you can see this draft until you share."}</span>
+      </div>}
+    </>}
+    {error && <p role="alert" className="mt-3 text-sm text-rose-700">{error}</p>}
+  </section>;
+}
