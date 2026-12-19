@@ -38,3 +38,13 @@ test("self-delete authenticates the member and only deletes that authenticated u
   assert.match(source, /admin\.auth\.admin\.deleteUser\(user\.id\)/);
   assert.match(source, /only remaining admin/);
 });
+
+test("irreversible confirmation names the shared sign-in impact and offers a non-destructive alternative", () => {
+  const source=read("components/AccountClient.tsx");
+  const panel=source.slice(source.indexOf('id="delete-account-impact"'));
+  assert.match(panel,/lose access to both L&amp;F and Bimah/);
+  assert.match(panel,/href="\/data-deletion"/);
+  assert.match(panel,/aria-describedby="delete-account-impact"/);
+  assert.match(panel,/disabled=\{deleteConfirmText !== "DELETE" \|\| deleting\}/);
+  assert.match(panel,/Cancel/);
+});

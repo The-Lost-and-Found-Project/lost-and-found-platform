@@ -9,7 +9,7 @@ import ts from "typescript";
 
 const nodeRequire = createRequire(import.meta.url);
 const fixtures = ["/social-privacy", "/data-deletion"];
-function renderRoute(path) {
+function renderRoute(path,effectiveDate=null) {
   let component;
   function load(relativePath) {
     const original = readFileSync(new URL(relativePath, import.meta.url), "utf8");
@@ -21,6 +21,7 @@ function renderRoute(path) {
       fetch: () => { throw new Error("Privacy page cannot make a provider request"); },
       require(name) {
         if (name === "../../components/SocialPrivacyPage") return component;
+        if (name === "@/lib/lfp-privacy-publication.mjs") return {approvedLfpPrivacyDate:()=>effectiveDate};
         assert.equal(name,"react/jsx-runtime");
         return nodeRequire(name);
       },
@@ -53,4 +54,19 @@ test("public disclosures keep direct posting and deletion actions out of the pag
   assert.match(notice,/does not cover every part of our ministry app/);
   assert.match(instructions,/href="\/account"/);
   assert.doesNotMatch(instructions,/\/api\/account\/delete-self/);
+});
+
+test("existing disclosure pages link to the full notice only once published",()=>{
+  for (const path of fixtures){
+    assert.doesNotMatch(renderRoute(path).html(),/href="\/privacy"/);
+    assert.match(renderRoute(path,"2026-12-19").html(),/href="\/privacy"/);
+  }
+});
+
+test("deletion instructions separate a Meta-only request from deleting the shared sign-in",()=>{
+  const page=renderRoute("/data-deletion").html();
+  assert.match(page,/you could lose access there/);
+  assert.match(page,/Facebook- or Instagram-only request/);
+  assert.match(page,/keeping your sign-in, email us instead/);
+  assert.doesNotMatch(page,/\/api\/account\/delete-self/);
 });

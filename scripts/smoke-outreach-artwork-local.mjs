@@ -88,7 +88,7 @@ const server=createServer(async(req,res)=>{
  }catch(e){console.error(e);send(res,{message:"Fixture unexpected error"},500);}
 });
 server.listen(3786,"127.0.0.1");await once(server,"listening");
-const fixtureEnv={PATH:process.env.PATH,HOME:fixtureDir,NODE_ENV:productionMode?"production":"development",NEXT_FONT_GOOGLE_MOCKED_RESPONSES:fontFixture,NEXT_TELEMETRY_DISABLED:"1",NEXT_PUBLIC_SUPABASE_URL:backend,NEXT_PUBLIC_SUPABASE_ANON_KEY:"fixture-public",SUPABASE_SERVICE_ROLE_KEY:"fixture-storage-service",LFP_OWNER_USER_IDS:users.owner.id,...(ageSmoke?{LFP_AGE_CONFIRMATION_INTAKE_ENABLED:"true",LFP_ARTWORK_AGE_PILOT_ENABLED:"true",LFP_ARTWORK_AGE_PILOT_USER_IDS:`${users.member.id},${users.previewAdmin.id}`}:{}),LFP_OUTREACH_ARTWORK_ENABLED:"pilot",LFP_OUTREACH_DRAFTS_ENABLED:"pilot",LFP_OUTREACH_PILOT_USER_IDS:(ageSmoke?["owner","staff"]:["owner","staff","member","inactive","previewAdmin"]).map(n=>users[n].id).join(","),...(ageSmoke?{LFP_OUTREACH_ARTWORK_PILOT_USER_IDS:["owner","staff","member","inactive","previewAdmin"].map(n=>users[n].id).join(",")}: {})};
+const fixtureEnv={PATH:process.env.PATH,HOME:fixtureDir,NODE_ENV:productionMode?"production":"development",NEXT_FONT_GOOGLE_MOCKED_RESPONSES:fontFixture,NEXT_TELEMETRY_DISABLED:"1",NEXT_PUBLIC_SUPABASE_URL:backend,NEXT_PUBLIC_SUPABASE_ANON_KEY:"fixture-public",SUPABASE_SERVICE_ROLE_KEY:"fixture-storage-service",LFP_OWNER_USER_IDS:users.owner.id,...(process.env.LFP_FIXTURE_POLICY==="1"?{LFP_APP_PRIVACY_PUBLISHED:"true",LFP_APP_PRIVACY_EFFECTIVE_DATE:"2026-12-19"}:{}),...(ageSmoke?{LFP_AGE_CONFIRMATION_INTAKE_ENABLED:"true",LFP_ARTWORK_AGE_PILOT_ENABLED:"true",LFP_ARTWORK_AGE_PILOT_USER_IDS:`${users.member.id},${users.previewAdmin.id}`}:{}),LFP_OUTREACH_ARTWORK_ENABLED:"pilot",LFP_OUTREACH_DRAFTS_ENABLED:"pilot",LFP_OUTREACH_PILOT_USER_IDS:(ageSmoke?["owner","staff"]:["owner","staff","member","inactive","previewAdmin"]).map(n=>users[n].id).join(","),...(ageSmoke?{LFP_OUTREACH_ARTWORK_PILOT_USER_IDS:["owner","staff","member","inactive","previewAdmin"].map(n=>users[n].id).join(",")}: {})};
 const entry="node_modules/next/dist/bin/next";
 if(productionMode&&process.env.LFP_FIXTURE_SKIP_BUILD!=="1"){
 const build=spawn(process.execPath,[entry,"build","--webpack"],{env:fixtureEnv,stdio:["ignore","inherit","inherit"]});
@@ -112,6 +112,25 @@ const check=async(p,who,want,o={})=>{
 const route="/api/outreach/artwork";
 try{
  for(let i=0;i<45;i++){try{await fetch(app+"/api/outreach/artwork", { signal:AbortSignal.timeout(2500) });break;}catch{await new Promise(r=>setTimeout(r,750));}}
+ if(process.env.LFP_FIXTURE_POLICY!==undefined){
+ const active=process.env.LFP_FIXTURE_POLICY==="1";
+ const privacy=await request("/privacy",null);
+ const page=await privacy.text();
+ const signup=await (await check("/signup",null,200)).text();
+ const social=await (await check("/social-privacy",null,200)).text();
+ const deletion=await (await check("/data-deletion",null,200)).text();
+ if(active){
+  assert.equal(privacy.status,200);
+  assert.match(page,/limited Faith to Share pilot/);
+  assert.doesNotMatch(page,/Internal release checklist|Evidence reviewed/);
+  for(const html of [signup,social,deletion])assert.match(html,/href="\/privacy"/);
+ }else{
+  assert.ok([200,404].includes(privacy.status));
+  assert.doesNotMatch(page,/limited Faith to Share pilot/);
+  for(const html of [signup,social,deletion])assert.doesNotMatch(html,/href="\/privacy"/);
+ }
+ console.log("Privacy route and link checks passed:",active?"enabled":"disabled");
+ }
  await check("/outreach/artwork",null,307);
  await check(route,null,403);
  await check(route,"inactive",403);
@@ -125,6 +144,61 @@ try{
  assert.match(deniedHtml,/<meta name="robots" content="noindex"/);
  assert.doesNotMatch(deniedHtml,/<h1[^>]*>Faith to Share<\/h1>/);
  passes++;
+ if(process.env.LFP_FIXTURE_DELETE_UI==="1"){
+  assert.ok(browserBinary && productionMode,"Deletion UI rehearsal requires a local production-mode Chromium fixture");
+  const {chromium,expect}=await import("@playwright/test");
+  const browser=await chromium.launch({executablePath:browserBinary,args:["--no-proxy-server","--disable-background-networking","--host-resolver-rules=MAP * ~NOTFOUND"]});
+  try {
+   for(const viewport of [{width:390,height:844},{width:1360,height:900}]){
+    let unexpectedDeletion=0;
+    const context=await browser.newContext({baseURL:app,viewport,serviceWorkers:"block"});
+    await context.route("**/*",async route=>{
+      const u=new URL(route.request().url());
+      if(u.pathname==="/api/account/delete-self"){unexpectedDeletion++;await route.abort();return;}
+      if(u.origin!==app){await route.abort();return;}
+      const request=route.request();
+      const headers=await request.allHeaders();
+      delete headers["accept-encoding"];
+      const upstream=await fetch(u,{method:request.method(),headers,
+        body:request.postDataBuffer()??undefined,redirect:"manual"});
+      const mirrored=Object.fromEntries([...upstream.headers].filter(([name])=>
+        !["transfer-encoding","content-encoding","content-length","connection"].includes(name)));
+      await route.fulfill({status:upstream.status,headers:mirrored,body:Buffer.from(await upstream.arrayBuffer())});
+    });
+    const session=[...localSessions.values()].find(x=>x.name==="member");
+    const [name,...value]=session.cookie.split("=");
+    await context.addCookies([{name,value:value.join("="),url:app}]);
+    const page=await context.newPage();
+    await page.goto("/account",{waitUntil:"domcontentloaded"});
+    await expect(page.getByRole("heading",{name:"Account",exact:true})).toBeVisible();
+    if(process.env.LFP_FIXTURE_POLICY==="1"){
+     await page.getByRole("link",{name:"L&F App Privacy Policy",exact:true}).click();
+     await expect(page.getByRole("heading",{name:"L&F App Privacy Policy"})).toBeVisible();
+     await expect(page.locator("time")).toHaveAttribute("datetime","2026-12-19");
+     await page.goBack({waitUntil:"domcontentloaded"});
+    }
+    await page.getByRole("button",{name:"Delete My Account",exact:true}).click();
+    const token=page.getByRole("textbox",{name:"Type DELETE to confirm."});
+    const irreversible=page.getByRole("button",{name:"Permanently Delete My Account",exact:true});
+    await expect(token).toHaveAccessibleDescription(/lose access to both L&F and Bimah/);
+    await expect(page.getByRole("link",{name:"data deletion instructions"})).toHaveAttribute("href","/data-deletion");
+    await expect(irreversible).toBeDisabled();
+    await token.fill("delete");
+    await expect(irreversible).toBeDisabled();
+    await token.fill("DELETE");
+    await expect(irreversible).toBeEnabled();
+    await page.getByRole("button",{name:"Cancel",exact:true}).click();
+    await expect(irreversible).toHaveCount(0);
+    await page.getByRole("button",{name:"Delete My Account",exact:true}).click();
+    await expect(token).toHaveValue("");
+    await expect(irreversible).toBeDisabled();
+    assert.equal(unexpectedDeletion,0);
+    assert.ok(await page.locator("body").evaluate(b=>b.scrollWidth<=innerWidth));
+    await context.close();
+   }
+   console.log("Deletion warning, confirmation and cancel passed on desktop and phone width; no deletion request was sent.");
+  } finally { await browser.close(); }
+ }
  const outsiderFind=await check("/discover","outsideMember",200);
  assert.doesNotMatch(await outsiderFind.text(),/href="\/outreach\/artwork"/);
  await check(route+"?scope=review","member",403);
@@ -276,7 +350,7 @@ try{
  assert.equal(memes[0].id,id);
  const scripture=(await (await check(route+"?category=scripture","member",200)).json()).artwork;
  assert.deepEqual(scripture,[]);
- if(browserBinary&&!ageSmoke) {
+ if(browserBinary&&!ageSmoke&&process.env.LFP_FIXTURE_DELETE_UI!=="1") {
   const {chromium}=await import("@playwright/test");
   const browser=await chromium.launch({executablePath:browserBinary,args:["--no-sandbox","--disable-dev-shm-usage","--no-zygote"]});
   try {

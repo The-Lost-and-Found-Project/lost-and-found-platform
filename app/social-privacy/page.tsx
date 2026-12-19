@@ -1,3 +1,4 @@
+import { approvedLfpPrivacyDate } from "@/lib/lfp-privacy-publication.mjs";
 import type { Metadata } from "next";
 import { PrivacyContact, SocialPrivacyPage } from "../../components/SocialPrivacyPage";
 
@@ -22,6 +23,7 @@ export default function SocialPrivacy() {
         <h2>Privacy and deletion requests</h2>
         <p>Contact <PrivacyContact /> or read the <a className="underline underline-offset-4" href="/data-deletion">data deletion instructions</a>.</p>
       </section>
+      {approvedLfpPrivacyDate()&&<p>Read the full <a href="/privacy" className="underline underline-offset-4">L&amp;F App Privacy Policy</a>.</p>}
     </SocialPrivacyPage>
   );
 }
