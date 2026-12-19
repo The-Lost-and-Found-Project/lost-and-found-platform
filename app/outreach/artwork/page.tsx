@@ -4,10 +4,12 @@ import { artworkActor } from "@/lib/social-outreach/artwork-server";
 import { ARTWORK_LIBRARY_NAME } from "@/lib/social-outreach/artwork-library.mjs";
 import OutreachArtworkLibrary from "@/components/OutreachArtworkLibrary";
 
+import { outreachAvailable } from "@/lib/social-outreach/access.mjs";
+
 export const metadata={title:ARTWORK_LIBRARY_NAME};
 
 export default async function MemberArtworkLibrary(){
-  if(process.env.LFP_OUTREACH_ARTWORK_ENABLED!=="true")notFound();
+  if(!outreachAvailable(process.env.LFP_OUTREACH_ARTWORK_ENABLED))notFound();
   const actor=await artworkActor();
   if(!actor){
     const client=await createClient();

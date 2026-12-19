@@ -13,7 +13,7 @@ const backend="http://127.0.0.1:3786", app="http://127.0.0.1:3787";
 const fixtureDir=mkdtempSync(join(tmpdir(),"lf-outreach-smoke-"));
 const fontFixture=join(fixtureDir,"fonts.cjs");
 writeFileSync(fontFixture,`module.exports=new Proxy({},{get:()=>"@font-face{font-family:'Inter';font-style:normal;font-weight:100 900;src:local('Arial');}"});`);
-const users=Object.fromEntries(["owner","staff","member","inactive","previewAdmin"].map((name,i)=>[name,{id:`10000000-0000-4000-8000-00000000000${i+1}`,aud:"authenticated",role:"authenticated",email:name+"@fixture.invalid",app_metadata:{provider:"email"},user_metadata:{},created_at:"2026-01-01T00:00:00Z"}]));
+const users=Object.fromEntries(["owner","staff","member","inactive","previewAdmin","outsideMember","outsideAdmin"].map((name,i)=>[name,{id:`10000000-0000-4000-8000-00000000000${i+1}`,aud:"authenticated",role:"authenticated",email:name+"@fixture.invalid",app_metadata:{provider:"email"},user_metadata:{},created_at:"2026-01-01T00:00:00Z"}]));
 const json64 = x=>Buffer.from(JSON.stringify(x)).toString("base64url");
 const localSessions=new Map();
 for(const [name,user] of Object.entries(users)){
@@ -48,7 +48,7 @@ const server=createServer(async(req,res)=>{
  if(path==="/rest/v1/profiles"){
   if(!session)return send(res,null,401);
   const n=session.name;
-  const p={is_active:n!=="inactive",role:["owner","staff","previewAdmin"].includes(n)?"admin":"member",preview_role:n==="previewAdmin"?"member":null,display_name:n};
+  const p={is_active:n!=="inactive",role:["owner","staff","previewAdmin","outsideAdmin"].includes(n)?"admin":"member",preview_role:n==="previewAdmin"?"member":null,display_name:n};
   return send(res,req.headers.accept?.includes("object+")?p:[p]);
  }
  const table=path.replace(/^\/rest\/v1\//,"");
@@ -69,7 +69,7 @@ const server=createServer(async(req,res)=>{
  }catch(e){console.error(e);send(res,{message:"Fixture unexpected error"},500);}
 });
 server.listen(3786,"127.0.0.1");await once(server,"listening");
-const child=spawn(process.execPath,["node_modules/next/dist/bin/next","dev","--webpack","--hostname","127.0.0.1","--port","3787"],{env:{PATH:process.env.PATH,HOME:fixtureDir,NODE_ENV:"development",NEXT_FONT_GOOGLE_MOCKED_RESPONSES:fontFixture,NEXT_TELEMETRY_DISABLED:"1",NEXT_PUBLIC_SUPABASE_URL:backend,NEXT_PUBLIC_SUPABASE_ANON_KEY:"fixture-public",SUPABASE_SERVICE_ROLE_KEY:"fixture-storage-service",LFP_OWNER_USER_IDS:users.owner.id,LFP_OUTREACH_ARTWORK_ENABLED:"true",LFP_OUTREACH_DRAFTS_ENABLED:"true"},stdio:["ignore","pipe","pipe"]});
+const child=spawn(process.execPath,["node_modules/next/dist/bin/next","dev","--webpack","--hostname","127.0.0.1","--port","3787"],{env:{PATH:process.env.PATH,HOME:fixtureDir,NODE_ENV:"development",NEXT_FONT_GOOGLE_MOCKED_RESPONSES:fontFixture,NEXT_TELEMETRY_DISABLED:"1",NEXT_PUBLIC_SUPABASE_URL:backend,NEXT_PUBLIC_SUPABASE_ANON_KEY:"fixture-public",SUPABASE_SERVICE_ROLE_KEY:"fixture-storage-service",LFP_OWNER_USER_IDS:users.owner.id,LFP_OUTREACH_ARTWORK_ENABLED:"pilot",LFP_OUTREACH_DRAFTS_ENABLED:"pilot",LFP_OUTREACH_PILOT_USER_IDS:["owner","staff","member","inactive","previewAdmin"].map(n=>users[n].id).join(",")},stdio:["ignore","pipe","pipe"]});
 const log=createWriteStream(join(fixtureDir,"next.log"));
 child.stdout.pipe(log);child.stderr.pipe(log);
 const request=async (p,who,o={})=>{
@@ -88,6 +88,18 @@ try{
  await check("/outreach/artwork",null,307);
  await check(route,null,403);
  await check(route,"inactive",403);
+ await check(route,"outsideMember",403);
+ await check(route+"?scope=review","outsideAdmin",403);
+ await check("/api/admin/outreach/drafts","outsideAdmin",403);
+ // Next may stream a not-found page with HTTP 200 after headers are sent.
+ const deniedPage=await request("/outreach/artwork","outsideMember");
+ assert.ok([200,404].includes(deniedPage.status));
+ const deniedHtml=await deniedPage.text();
+ assert.match(deniedHtml,/<meta name="robots" content="noindex"/);
+ assert.doesNotMatch(deniedHtml,/<h1[^>]*>Faith to Share<\/h1>/);
+ passes++;
+ const outsiderFind=await check("/discover","outsideMember",200);
+ assert.doesNotMatch(await outsiderFind.text(),/href="\/outreach\/artwork"/);
  await check(route+"?scope=review","member",403);
  const png=await sharp({create:{width:1080,height:1350,channels:3,background:"#eaaf5d"}}).png().toBuffer();
  const headers={origin:app,"content-type":"image/png","x-artwork-title":"Fixture graphic","x-artwork-alt":"An orange rectangle","x-artwork-rights":"confirmed","x-artwork-category":"memes"};
@@ -106,6 +118,8 @@ try{
  await check(route+"/"+id,"owner",200,action);
  const visible=(await (await check(route,"member",200)).json()).artwork;
  assert.equal(visible[0].id,id);assert.equal(visible[0].sha256,undefined);
+ await check(route+"/"+id+"?download=1","outsideMember",403);
+ await check(route+"/"+id+"?scope=review","outsideAdmin",403);
  const file=await check(route+"/"+id+"?download=1","member",200);
  assert.match(file.headers.get("content-disposition"),/^attachment;/);
  assert.equal(createHash("sha256").update(new Uint8Array(await file.arrayBuffer())).digest("hex"),item.sha256);
