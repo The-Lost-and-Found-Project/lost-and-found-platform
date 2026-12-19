@@ -15,6 +15,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ? getEffectiveRole(profile.role, profile.preview_role)
     : "member";
   const isAdmin = activeRole === "admin";
+  const showOutreach = isAdmin && process.env.LFP_OUTREACH_DRAFTS_ENABLED === "true";
   const isSupervisor = activeRole === "supervisor";
   const hasStudyAccess = canManageStudies(activeRole);
   const { data: ministryLeadership } = user && profile?.is_active === true && !isAdmin
@@ -41,6 +42,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               isSupervisor={isSupervisor}
               canManageStudies={hasStudyAccess}
               canManageMinistries={hasMinistryAccess}
+            showOutreach={showOutreach}
             />
           </div>
         </div>
@@ -52,6 +54,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             isSupervisor={isSupervisor}
             canManageStudies={hasStudyAccess}
             canManageMinistries={hasMinistryAccess}
+            showOutreach={showOutreach}
           />
         </aside>
         <main className="min-w-0">{children}</main>

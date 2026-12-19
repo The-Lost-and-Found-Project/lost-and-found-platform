@@ -64,15 +64,19 @@ export default function AdminHeaderActions({
   isSupervisor,
   canManageStudies,
   canManageMinistries,
+  showOutreach = false,
 }: {
   isAdmin: boolean;
   isSupervisor: boolean;
   canManageStudies: boolean;
   canManageMinistries: boolean;
+  showOutreach?: boolean;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const groups: NavGroup[] = isAdmin
-    ? adminGroups
+    ? adminGroups.map(group => group.label === "Communication & Reports" && showOutreach
+        ? { ...group, items: [...group.items, { href: "/admin/outreach", label: "Social Media & Outreach" }] }
+        : group)
     : [
         ...(canManageStudies ? [{ label: "Studies", items: [{ href: "/admin/studies", label: "Study publishing", exact: true }] }] : []),
         ...(isSupervisor ? [{ label: "Schedule", items: [{ href: "/admin/live", label: "Live session oversight" }] }] : []),

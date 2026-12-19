@@ -28,9 +28,10 @@ test("Ministry Compass connects into the existing L&F ecosystem instead of creat
     source("app", "ministries", "page.tsx"),
   ]);
 
-  for (const route of ["/dashboard", "/discover", "/prayer", "/community", "/ministries", "/learn", "/auth/emmaus?next=/study"]) {
+  for (const route of ["/dashboard", "/discover", "/prayer", "/community", "/ministries", "/learn"]) {
     assert.match(client, new RegExp(route.replace(/[?]/g, "\\?")));
   }
+  assert.match(client, /secondaryHref: bimahHomeHref\(\), secondaryCta: "Go deeper in Bimah"/);
   assert.match(ministries, /href="\/compass"/);
   assert.doesNotMatch(client, /fetch\(|supabase|openai|anthropic/i);
 });

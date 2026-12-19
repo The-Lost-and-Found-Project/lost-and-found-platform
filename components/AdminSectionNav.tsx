@@ -84,11 +84,13 @@ export default function AdminSectionNav({
   isSupervisor,
   canManageStudies,
   canManageMinistries,
+  showOutreach = false,
 }: {
   isAdmin: boolean;
   isSupervisor: boolean;
   canManageStudies: boolean;
   canManageMinistries: boolean;
+  showOutreach?: boolean;
 }) {
   const pathname = usePathname();
   const mobileMenuRef = useRef<HTMLDetailsElement>(null);
@@ -97,7 +99,9 @@ export default function AdminSectionNav({
   }, [pathname]);
 
   const groups: NavGroup[] = isAdmin
-    ? adminGroups
+    ? adminGroups.map(group => group.label === "Communication & Reports" && showOutreach
+        ? { ...group, items: [...group.items, { href: "/admin/outreach", label: "Social Media & Outreach" }] }
+        : group)
     : [
         ...(canManageStudies
           ? [{ label: "Studies", items: [{ href: "/admin/studies", label: "Study publishing", exact: true }] }]

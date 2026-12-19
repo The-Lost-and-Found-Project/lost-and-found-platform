@@ -16,12 +16,12 @@ test("Platform 2.0 preserves the former standalone product source while integrat
   ]);
 
   assert.match(boundary, /emmaus|trivia|devotions/i);
-  assert.match(dashboard, /A next step for today/);
-  assert.match(directory, /Emmaus Bible reader/);
+  assert.match(dashboard, /Keep walking forward/);
+  assert.match(directory, /href: bimahHomeHref\(\), label: "Bimah app"/);
   assert.match(directory, /Learning Lab/);
+  assert.match(discover, /<FindDirectory/);
   assert.match(directory, /Devotionals/);
   assert.match(directory, /Bible studies/);
-  assert.match(directory, /Devotionals/);
   assert.match(directory, /trivia/i);
   assert.match(staging, /preserves the route and API source/);
   assert.match(staging, /Do not delete this staging source or its Supabase data/);

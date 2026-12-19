@@ -1,3 +1,5 @@
+import { bimahHomeHref } from "@/lib/bimah-links";
+
 export type MinistryAction = { label: string; description: string; href: string; icon: string; external?: boolean };
 export type MinistryPortal = {
   slug: string; title: string; eyebrow: string; description: string; purpose: string; scripture: string; icon: string;
@@ -56,9 +58,9 @@ export const ministryPortals: MinistryPortal[] = [
     description: "Scripture-centered study where men can learn, discuss, apply, and walk out God's Word together.",
     purpose: "Creating a clear path from reading Scripture to understanding it, discussing it honestly, and living it faithfully.", scripture: "Proverbs 27:17",
     welcome: "Men's Study is designed around Scripture, honest conversation, and application. The goal is not to collect answers but to become men who understand God's Word and increasingly live what it says.",
-    experienceTitle: "Read carefully. Speak honestly. Walk it out.", experienceDescription: "Men's Study is intentionally study-first. Emmaus provides the deeper Scripture tools; this portal supplies the group context, gatherings, resources, prayer, and accountability around that study.",
+    experienceTitle: "Read carefully. Speak honestly. Walk it out.", experienceDescription: "Men's Study is intentionally study-first. Bimah provides the deeper Scripture tools; this portal supplies the group context, gatherings, resources, prayer, and accountability around that study.",
     actions: [
-      { label: "Open Emmaus", description: "Launch Emmaus using your L&F account and dig deeper into Scripture.", href: "/auth/emmaus?next=/study", icon: "▤" },
+      { label: "Open Bimah", description: "Open Bimah using your L&F account and dig deeper into Scripture.", href: bimahHomeHref(), icon: "▤" },
       { label: "Study Resources", description: "Use available teaching and discipleship resources.", href: "/resources", icon: "▦" },
       { label: "Gatherings", description: "See the shared schedule for upcoming study gatherings.", href: "/events", icon: "◫" },
       { label: "Prayer", description: "Carry one another beyond the study table.", href: "/prayer", icon: "♡" },
