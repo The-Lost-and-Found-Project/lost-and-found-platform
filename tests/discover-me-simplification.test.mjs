@@ -10,7 +10,7 @@ test("Find starts with four clear destinations and keeps specialist routes searc
  const directory=read("components/FindDirectory.tsx");
  for(const category of ["Scripture & studies","Prayer & care","People & gatherings","My account"])assert.ok(directory.includes(category),`missing category ${category}`);
  assert.match(directory,/Search studies, prayer, gatherings/);
- assert.match(directory,/Emmaus Bible reader/);
+ assert.match(directory,/href: bimahHomeHref\(\), label: "Bimah app"/);
  assert.match(directory,/Learning Lab/);
  assert.doesNotMatch(page,/Fresh around L&F/);
  assert.doesNotMatch(page,/Ministry updates and gatherings/);

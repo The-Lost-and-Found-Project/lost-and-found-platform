@@ -60,7 +60,7 @@ const auditedFixes=[
  ["20261203190000_ministry_content_audiences_and_assignments.sql","c8d6fc6d7d893de252d64db4c81f0a76552dacf7665eb9962b551949a3531662"],
  ["20261203220000_isolate_ministry_content_policy_helpers.sql","512fd9f50513d67f594618318604fbf6dc81606b6bc80a516f2bb14d18a2b869"],
  ["20261214150000_restore_member_learning_progress_privileges.sql","c520648539ac37fdff3d776d6b939aad6d2087aac652ec02268b600daea54818"],
- ["20261214160000_harden_public_read_and_prayer_trigger_functions.sql","da7072784eab6617420b3984e3559e7b4a0a11c129188472c0b1e03cd55d14be"],
+ ["20261214160000_harden_public_read_and_prayer_trigger_functions.sql","db2d1b2bd5da35db10933d48ba0bbdd4f5d3a7f480d8d0c6c15d893def9cb2d1"],
  ["20261214170000_harden_study_session_rsvp_search_path.sql","1574780bc8a15796eaafd8224039c04e1b3e1b037fef2d6bd38a8c0ef8d5923c"]
 ];
 // #400: exact, already-hosted historical grants; NOT approved for reapplication.

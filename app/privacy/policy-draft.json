@@ -1,0 +1,117 @@
+[
+  {
+    "title": null,
+    "paragraphs": [
+      {
+        "bullet": false,
+        "text": "The Lost and Found Project operates the L&F App at app.lostandfoundproject.org. This policy explains how we handle information when you visit the app, create an account, use its ministry features, or contact us. Questions and privacy requests can go to **info@lostandfoundproject.org**."
+      }
+    ]
+  },
+  {
+    "title": "What we collect and why",
+    "paragraphs": [
+      {
+        "bullet": true,
+        "text": "**Account and profile information.** When you create an account, we ask for your name, email address, password, and gender. A phone number is optional at signup. We use account information to sign you in, confirm your email, help you recover your account, and manage access to ministry features. We use gender information for privacy and safety choices in ministry care workflows. Profile details and preferences you choose to provide help you use the app."
+      },
+      {
+        "bullet": true,
+        "text": "**Ministry and community activity.** Depending on the features you use, we keep information such as event registrations, group participation, study progress, saved resources, and submissions you make. We use this information to run ministries, help you pick up where you left off, and respond to you. We also receive the information you include when you send feedback, apply to volunteer, or ask for support."
+      },
+      {
+        "bullet": true,
+        "text": "**Prayer, care, and personal content.** Prayer requests may include your contact details, the text you provide, and your choices about visibility and displaying your name. We use those details to manage requests and provide ministry care. Shared prayer requests, testimonies, praise reports, or stories may be visible to the audience shown for that feature after any required moderation. Hiding your name from other readers does not make a submission anonymous to the staff responsible for handling it. Private content is not intended for public display; authorized personnel may access information where their role calls for it, such as providing care, enforcing safeguards, or resolving a support issue. Please avoid including unnecessary sensitive details about yourself or anyone else, particularly in content you choose to share."
+      },
+      {
+        "bullet": true,
+        "text": "**L&F Live.** If you join a meeting, your display name and participation information help run the room. If you turn on your microphone, camera, or screen sharing, the meeting provider processes that stream to deliver it to the relevant participants. Chat, facilitator messages, notes, and recaps are separate features. Room chat is shared with the room; a private facilitator message is shared with its intended recipient; personal notes are not displayed to the room. A published recap is available to the eligible audience shown in the app. Use the device permissions and controls in your browser or meeting room to choose what you share."
+      },
+      {
+        "bullet": true,
+        "text": "**Giving.** If you choose to donate, Zeffy processes the payment. We may receive donor contact details and transaction information, such as the amount, date, campaign, and transaction status, for acknowledgments, receipts, and nonprofit records. The L&F App does not store your payment-card information."
+      },
+      {
+        "bullet": true,
+        "text": "**Device and service information.** Sign-in cookies and browser storage support account sessions and preferences. Hosting and security services may process request information such as IP address, browser type, time, and page or endpoint requested. We use this information to operate and troubleshoot the app and help prevent misuse. If you enable push notifications, we use the browser subscription and device information needed to send them."
+      }
+    ]
+  },
+  {
+    "title": "Who can receive information",
+    "paragraphs": [
+      {
+        "bullet": true,
+        "text": "**People you choose to share with.** Other users, meeting participants, or the public may see what you submit to a shared area, according to the feature’s audience. People who receive content may keep their own copies."
+      },
+      {
+        "bullet": true,
+        "text": "**Authorized ministry personnel.** Staff and approved volunteers may access information needed for their assigned responsibilities, such as moderating submissions, caring for people, coordinating events, or handling support."
+      },
+      {
+        "bullet": true,
+        "text": "**Service providers and linked services.** We use providers for hosting, account and data storage, email delivery, abuse prevention, live meetings, and donations. Examples include Vercel, Supabase, Resend, Cloudflare Turnstile, Daily, and Zeffy for the functions described above. A provider receives information relevant to the feature it supplies. External sites and services you open may have their own privacy notices."
+      },
+      {
+        "bullet": true,
+        "text": "**Linked products.** L&F and Bimah can use a shared L&F sign-in. This policy covers the L&F App and its part of that sign-in, not every feature or data practice of Bimah, Rare Network, or other linked services."
+      },
+      {
+        "bullet": true,
+        "text": "**Safety and legal obligations.** We may disclose information when required by law or when reasonably necessary to protect people, investigate abuse, or protect the service."
+      }
+    ]
+  },
+  {
+    "title": "Facebook and Instagram",
+    "paragraphs": [
+      {
+        "bullet": false,
+        "text": "Authorized staff may prepare captions and artwork in the L&F workspace. The workspace keeps draft changes and staff approval records. Direct publication from the L&F App is not enabled. When staff separately publish a post using Meta Business Suite, Meta receives the content they submit. The L&F workspace does not connect ordinary members’ personal Facebook or Instagram accounts. See the [Facebook and Instagram privacy notice](https://app.lostandfoundproject.org/social-privacy) for more detail. We will update this section if we begin receiving or using additional information from Meta through an app connection."
+      }
+    ]
+  },
+  {
+    "title": "Retention, deletion, and your choices",
+    "paragraphs": [
+      {
+        "bullet": false,
+        "text": "Different records have different purposes. We keep information as needed to operate the relevant feature, maintain appropriate ministry or nonprofit records, address safety or disputes, and meet legal obligations. Account information, meeting content, giving records, outreach approvals, and backups are not necessarily kept for the same length of time. Removing an account does not automatically remove every related record, content other people have copied, or posts already on external platforms."
+      },
+      {
+        "bullet": false,
+        "text": "L&F Live uses a scheduled cleanup for eligible room chat and private attendee-to-facilitator messages after the meeting has been marked ended for at least 90 days. Unpublished recap drafts become eligible once both the meeting end and the last draft update are at least 90 days old. The cleanup runs on a weekly schedule, so 90 days is not a guaranteed date of deletion. This schedule does not apply to personal or facilitator notes, published recaps, or other categories of app data."
+      },
+      {
+        "bullet": false,
+        "text": "You can update information in your account where controls are available, change notification settings, or revoke microphone, camera, screen-sharing, or push permissions in your browser. Some account and security messages are separate from optional notifications."
+      },
+      {
+        "bullet": false,
+        "text": "To ask for access, correction, or deletion, email **info@lostandfoundproject.org** or follow the [data deletion instructions](https://app.lostandfoundproject.org/data-deletion). If you can sign in, you can use **Account → Delete My Account** to delete the account you use to sign in. If you use that same sign-in for Bimah, deleting it can also remove your ability to sign in there. It does not necessarily delete all records on either service. If you want to remove information from just one service while keeping your sign-in, contact us first. We may need to verify your identity or authority before acting. If a record needs to be retained, we will explain what we can about that decision. Please do not send passwords, login codes, or access tokens with a request."
+      }
+    ]
+  },
+  {
+    "title": "Security and children’s privacy",
+    "paragraphs": [
+      {
+        "bullet": false,
+        "text": "We use account authentication and access controls to restrict access to nonpublic information. No internet service can guarantee absolute security. Let us know if you think an account or private information has been exposed."
+      },
+      {
+        "bullet": false,
+        "text": "L&F member accounts are intended for people who are 18 or older. The app does not ask every account holder to confirm their age. A limited Faith to Share pilot asks approved participants to confirm that they are 18 or older. We do not ask for a birth date, an ID, or independent proof of age. When a participant confirms, we keep the affirmative result, the account ID, the applicable policy version, and the time of confirmation to apply the pilot’s access rule. Deleting the underlying account removes this confirmation from the active database. Turning off the pilot does not remove saved confirmations. This check does not apply to Bimah or to other L&F accounts. If you are a parent or guardian and believe a child has provided personal information to us, please contact **info@lostandfoundproject.org** so we can review and address it."
+      }
+    ]
+  },
+  {
+    "title": "Changes and contact",
+    "paragraphs": [
+      {
+        "bullet": false,
+        "text": "We will post updates to this policy here and update the effective date when we do. Questions or requests: **[info@lostandfoundproject.org](mailto:info@lostandfoundproject.org)**."
+      }
+    ]
+  }
+]

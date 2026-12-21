@@ -16,5 +16,5 @@ test("Context Lab is active and keeps background subordinate to Scripture",async
  const page=await source("app","learn","context","page.tsx");
  assert.match(learn,/title:"Context Lab"[\s\S]*active:true/);
  assert.match(page,/Background information serves Scripture; it does not control Scripture/);
- assert.match(page,/Use the skill in Emmaus/);
+ assert.match(page,/Use the skill in Bimah/);
 });

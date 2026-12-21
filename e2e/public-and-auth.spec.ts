@@ -40,3 +40,16 @@ test('unsafe external redirect destination is not forwarded to signup', async ({
   await expect(page.getByRole('link', { name: 'Create one' })).toHaveAttribute('href', '/signup');
   await expect(page.getByRole('link', { name: 'Forgot password?' })).toHaveAttribute('href', '/forgot-password');
 });
+
+test('outreach artwork never leaks through anonymous entry points', async ({page, request}) => {
+  await page.goto('/outreach/artwork');
+  const location=new URL(page.url());
+  expect(location.pathname).toBe('/login');
+  expect(location.searchParams.get('next')).toBe('/outreach/artwork');
+  const list=await request.get('/api/outreach/artwork');
+  expect(list.status()).toBe(403);
+  expect(await list.json()).toEqual({error:'unavailable'});
+  const image=await request.get('/api/outreach/artwork/10000000-0000-4000-8000-000000000001?download=1');
+  expect(image.status()).toBe(403);
+  expect(image.headers()['cache-control']).toContain('no-store');
+});

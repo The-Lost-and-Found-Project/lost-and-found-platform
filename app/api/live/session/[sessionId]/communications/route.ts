@@ -1,4 +1,4 @@
-import {buildSharedRecap,formatLegacySharedRecap} from "@/lib/lf-live/recap-draft.mjs";
+import {boundedSharedRecapSources,RECAP_SOURCE_PAGE_SIZE,buildSharedRecap,formatLegacySharedRecap} from "@/lib/lf-live/recap-draft.mjs";
 import {communicationEnabled} from "@/lib/lf-live/communication-rollout";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -41,20 +41,22 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (channel === "recap") {
     if (!ctx.facilitator && !ctx.attended) return NextResponse.json({error:"Recaps are for meeting attendees."},{status:403});
     if (!ctx.session.live_ended_at || ctx.session.status !== "completed") return NextResponse.json({ error: "The recap will be available after the meeting ends." }, { status: 409 });
-    const sharedSources=()=>ctx.db.from("study_session_live_posts").select("post_type,title,body,scripture_reference").eq("session_id",sessionId).eq("author_user_id",ctx.user.id).eq("is_published",true).in("post_type",["scripture","resource","question","announcement"]).order("created_at",{ascending:true}).limit(50);
+    const sharedSources=()=>ctx.db.from("study_session_live_posts").select("post_type,title,body,scripture_reference").eq("session_id",sessionId).eq("author_user_id",ctx.user.id).eq("is_published",true).in("post_type",["scripture","resource","question","announcement"]).order("created_at",{ascending:false}).order("id",{ascending:false}).limit(RECAP_SOURCE_PAGE_SIZE+1);
     if(request.nextUrl.searchParams.get("sources")==="shared"){
       if(!ctx.facilitator)return NextResponse.json({error:"Only the facilitator can prepare a draft."},{status:403});
       const {data,error}=await sharedSources();
       if(error)return NextResponse.json({error:"Could not load shared materials."},{status:503});
-      return NextResponse.json({sources:data??[]},{headers:{"Cache-Control":"no-store"}});
+      const page=boundedSharedRecapSources(data);
+      return NextResponse.json({sources:page.sources,moreSourcesAvailable:page.moreAvailable},{headers:{"Cache-Control":"no-store"}});
     }
     const { data, error } = await ctx.db.from("study_session_live_recaps").select("body,updated_at,author_user_id").eq("session_id", sessionId).maybeSingle();
     if (error) return NextResponse.json({ error: "Could not load the meeting recap." }, { status: 500 });
     // This is an unpublished suggestion: attendees never receive it and GET never writes a recap.
     if(ctx.facilitator&&!data){
       const {data:sources,error:sourceError}=await sharedSources();
-      const draft=formatLegacySharedRecap(buildSharedRecap(sources??[]));
-      return NextResponse.json({recap:null,suggestedDraft:sourceError?"":draft.body,autoDraft:{status:sourceError?"unavailable":draft.body?"prepared":"empty",omitted:draft.omitted}},{headers:{"Cache-Control":"no-store"}});
+      const page=boundedSharedRecapSources(sources);
+      const draft=formatLegacySharedRecap(buildSharedRecap(page.sources));
+      return NextResponse.json({recap:null,suggestedDraft:sourceError?"":draft.body,autoDraft:{status:sourceError?"unavailable":draft.body?"prepared":"empty",omitted:draft.omitted,moreSourcesAvailable:!sourceError&&page.moreAvailable}},{headers:{"Cache-Control":"no-store"}});
     }
     return NextResponse.json({ recap: data || null }, { headers: { "Cache-Control": "no-store" } });
   }

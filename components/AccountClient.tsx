@@ -111,9 +111,7 @@ export default function AccountClient({
       <div className="mt-8 rounded-2xl border border-red-100 bg-red-50/50 p-6 shadow-sm">
         <p className="text-sm font-semibold text-red-800">Danger Zone</p>
         <p className="mt-1 text-sm text-red-700">
-          Permanently delete your account. This can&apos;t be undone. If you
-          delete your account, your existing community contributions will be
-          handled according to the ministry&apos;s privacy and record-retention policy.
+          Permanently delete your sign-in account. This can&apos;t be undone and can also remove your access to Bimah if you use this same sign-in.
         </p>
 
         {!confirmingDelete ? (
@@ -125,10 +123,17 @@ export default function AccountClient({
           </button>
         ) : (
           <div className="mt-4 space-y-3">
-            <p className="text-sm text-red-800">
+            <div id="delete-account-impact" className="space-y-2 text-sm text-red-800">
+              <p><strong>This deletes your shared sign-in.</strong> You could lose access to both L&amp;F and Bimah.</p>
+              <p>It does not automatically remove all records in either app. To request removal of specific information without deleting your sign-in, use the <Link href="/data-deletion" className="font-semibold underline underline-offset-4">data deletion instructions</Link> instead.</p>
+            </div>
+            <label htmlFor="delete-account-confirmation" className="block text-sm text-red-800">
               Type <span className="font-semibold">DELETE</span> to confirm.
-            </p>
+            </label>
             <input
+              id="delete-account-confirmation"
+              aria-describedby="delete-account-impact"
+              autoComplete="off"
               type="text"
               value={deleteConfirmText}
               onChange={(e) => setDeleteConfirmText(e.target.value)}

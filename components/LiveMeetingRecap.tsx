@@ -27,7 +27,7 @@ export default function LiveMeetingRecap({ sessionId, facilitator }: { sessionId
         setInitialBody(existing);
         setPublished(Boolean(result.recap)); setLoaded(true);
         if (facilitator && !result.recap) {
-          setNotice(result.autoDraft?.status === "prepared" ? "Automatic draft ready from shared meeting materials. Spoken discussion was not transcribed." + (result.autoDraft.omitted ? " Some material exceeded the length limit; use the shared materials option to review it." : "")
+          setNotice(result.autoDraft?.status === "prepared" ? "Automatic draft ready from shared meeting materials. Spoken discussion was not transcribed." + (result.autoDraft.moreSourcesAvailable ? " Only the 50 most recent shared items were considered. Review earlier meeting materials separately." : "") + (result.autoDraft.omitted ? " Some material exceeded the length limit; review the original meeting materials." : "")
             : result.autoDraft?.status === "unavailable" ? "Shared materials could not be loaded. Try again or write a recap."
             : "No eligible shared materials were found. Add your own recap below.");
         }
@@ -52,16 +52,17 @@ export default function LiveMeetingRecap({ sessionId, facilitator }: { sessionId
       const response = await fetch(`/api/live/session/${sessionId}/communications?channel=recap&sources=shared`, {cache:"no-store"});
       const result = await response.json();
       if (!response.ok) throw Error(result.error || "Could not load shared materials.");
+      const capNotice = result.moreSourcesAvailable ? " Only the 50 most recent shared items were checked. Review earlier meeting materials separately." : "";
       const sources = (result.sources ?? []) as Parameters<typeof buildSharedRecap>[0];
       const missing = sources.filter(source => !Object.values(buildSharedRecap([source]).content).some(value => value && body.includes(value)));
       const draft = buildSharedRecap(missing);
       const additions = formatLegacySharedRecap(draft).body;
-      if (!additions) { setNotice("No missing eligible shared material. You can still edit your recap."); return; }
-      if (body.includes(additions)) { setNotice("The shared-material draft is already in your recap."); return; }
+      if (!additions) { setNotice("No missing eligible material among the items checked. You can still edit your recap." + capNotice); return; }
+      if (body.includes(additions)) { setNotice("The shared-material draft is already in your recap." + capNotice); return; }
       const next = [body, additions].filter(Boolean).join("\n\n");
       if (next.length > 12000) { setNotice("The material exceeds the recap limit. Shorten your draft before appending."); return; }
       setBody(next);
-      setNotice("Shared materials added. Review for sensitive information before sharing.");
+      setNotice("Shared materials added. Review for sensitive information before sharing." + capNotice);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not prepare a draft."); }
     finally { setBusy(false); }
   }

@@ -7,7 +7,11 @@
       "release/lf-learning-lab-navigation-20261216": false,
       "release/lf-reflections-60-20261217": false,
       "release/lf-live-device-stage-20261217": false,
-      "release/lf-live-rehearsal-20261217": false
+      "release/lf-live-rehearsal-20261217": false,
+      "release/lfp-faith-to-share-20261219": false,
+      "release/lfp-faith-pilot-20261219": false,
+      "fix/ci-public-read-function-hardening": false,
+      "feat/live-automatic-recap": false
     }
   },
   "crons": [
