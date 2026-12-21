@@ -201,9 +201,14 @@ try {
  read=await expect(notes,a,"GET",undefined,200,"Private notes stay available after meeting");
  check(read.note.body==="Synthetic private notes A","Saved private note is retained");
  // Real signed-in route checks in the disposable CI database. Nothing is saved or shared by opening the suggestion.
- await insert("study_session_live_posts",{session_id:session,author_user_id:host,post_type:"scripture",title:"CI opening reading",scripture_reference:"James 1:2-4",is_published:true});
- await insert("study_session_live_posts",{session_id:session,author_user_id:host,post_type:"announcement",title:"CI shared closing action",is_published:true});
- await insert("study_session_live_posts",{session_id:session,author_user_id:host,post_type:"announcement",title:"CI unpublished marker",is_published:false});
+ // Hosted Production has service-role SELECT on this table. Mirror that existing read ACL
+ // only inside the disposable local runner, and seed rows through its fixture connection.
+ check(/^[0-9a-f-]{36}$/i.test(session)&&/^[0-9a-f-]{36}$/i.test(host),"Fixture identifiers are generated UUIDs");
+ execSql("grant select on public.study_session_live_posts to service_role; "
+   +"insert into public.study_session_live_posts(session_id,author_user_id,post_type,title,scripture_reference,is_published) values "
+   +"('"+session+"','"+host+"','scripture','CI opening reading','James 1:2-4',true),"
+   +"('"+session+"','"+host+"','announcement','CI shared closing action',null,true),"
+   +"('"+session+"','"+host+"','announcement','CI unpublished marker',null,false);");
  read=await expect(recap,h,"GET",undefined,200,"Host opens private automatic recap suggestion");
  check(read.autoDraft?.status==="prepared"&&read.recap?.revision===0&&read.recap?.status==="draft","Suggestion has not been saved");
  check(read.recap.content.scripture.includes("CI opening reading")&&read.recap.content.highlights.includes("CI shared closing action"),"Suggestion uses published host material");
