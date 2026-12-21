@@ -61,7 +61,8 @@ const auditedFixes=[
  ["20261203220000_isolate_ministry_content_policy_helpers.sql","512fd9f50513d67f594618318604fbf6dc81606b6bc80a516f2bb14d18a2b869"],
  ["20261214150000_restore_member_learning_progress_privileges.sql","c520648539ac37fdff3d776d6b939aad6d2087aac652ec02268b600daea54818"],
  ["20261214160000_harden_public_read_and_prayer_trigger_functions.sql","db2d1b2bd5da35db10933d48ba0bbdd4f5d3a7f480d8d0c6c15d893def9cb2d1"],
- ["20261214170000_harden_study_session_rsvp_search_path.sql","1574780bc8a15796eaafd8224039c04e1b3e1b037fef2d6bd38a8c0ef8d5923c"]
+ ["20261214170000_harden_study_session_rsvp_search_path.sql","1574780bc8a15796eaafd8224039c04e1b3e1b037fef2d6bd38a8c0ef8d5923c"],
+ ["20261221222421_scope_live_recap_retention_to_expired_drafts.sql","4e9051620bb827c8118beabbf132c3c0f56ca11c5681fa9f73ba562b1504eeb6"]
 ];
 // #400: exact, already-hosted historical grants; NOT approved for reapplication.
 // See docs/study-slide-boundary-review.md and PR #401 for follow-up restrictions.
@@ -98,7 +99,7 @@ for(const [name,hash] of [...expected,...currentBase,...liveStudio,...auditedFix
  assert.equal(actualHash,hash,`Migration changed without review: ${name}. Re-review the SQL and update the manifest deliberately.`);
 }
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
- console.log("RELEASE SCOPE VALID: 9 reviewed release migrations, 12 pinned current-base migrations, 13 pinned L&F Live migrations, 6 pinned audit remediations, 2 pinned historical study grants, 2 pinned historical prayer-care migrations, and 2 pinned historical communications migrations match.");
+ console.log("RELEASE SCOPE VALID: 9 reviewed release migrations, 12 pinned current-base migrations, 13 pinned L&F Live migrations, 7 pinned audit remediations, 2 pinned historical study grants, 2 pinned historical prayer-care migrations, and 2 pinned historical communications migrations match.");
  console.log("Only the 9 reviewed release migrations enter the offline bundle.");
  console.log("NO DATABASE ACTION TAKEN. Hosted history differs from repository (#181).");
  console.log("DO NOT run unrestricted 'supabase db push' against L&F Production.");
