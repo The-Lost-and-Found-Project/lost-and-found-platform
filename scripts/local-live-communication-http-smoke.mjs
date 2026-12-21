@@ -137,7 +137,12 @@ try {
  await expect(chat+"?room=main",a,"GET",undefined,409,"Moved participant cannot continue reading old room");
  await expect(chat,a,"POST",{body:"Synthetic breakout only",roomId:room},201,"Moved participant posts in assigned breakout");
  await expect(chat+"?room="+room,b,"GET",undefined,409,"Main room participant cannot read breakout");
- await expect(chat+"?room="+room,h,"GET",undefined,409,"Host must join breakout to read its chat");
+ // The host can read one selected active breakout's chat; writes remain room-scoped.
+ const hostBreakout=await expect(chat+"?room="+room,h,"GET",undefined,200,"Host can read the selected active breakout chat");
+ check(hostBreakout.messages.some(m=>m.body==="Synthetic breakout only"),"Host sees message from the selected breakout");
+ await expect(chat,h,"POST",{body:"Synthetic host write should be blocked",roomId:room},409,"Host cannot post to an unjoined breakout");
+ const hostMain=await expect(chat+"?room=main",h,"GET",undefined,200,"Host can return to the main chat without changing rooms");
+ check(!hostMain.messages.some(m=>m.body==="Synthetic breakout only"),"Main chat does not aggregate breakout messages");
  read=await expect(chat+"?room=main",b,"GET",undefined,200,"Main room remains readable");
  check(!read.messages.some(m=>m.body==="Synthetic breakout only"),"Breakout chat is isolated");
  await expect(contact,a,"POST",{body:"Synthetic private Alice"},201,"Attendee contacts assigned host");
