@@ -80,6 +80,16 @@ jobs:
       - name: Verify multi-account live meeting communications and recap isolation
         run: node scripts/local-live-communication-http-smoke.mjs
 
+      - name: Verify concurrent recap cleanup on a disposable database
+        env:
+          PGPASSWORD: postgres
+          LFP_RETENTION_DISPOSABLE: "yes"
+          LFP_RETENTION_DISPOSABLE_DB_URL: postgresql://postgres@127.0.0.1:54322/lfp_retention_fixture
+        run: |
+          createdb -h 127.0.0.1 -p 54322 -U postgres lfp_retention_fixture
+          trap 'dropdb -h 127.0.0.1 -p 54322 -U postgres lfp_retention_fixture' EXIT
+          node tests/live-retention-race/concurrent-fixture.mjs
+
       - name: Test RLS helper authorization against local database
         env:
           PGPASSWORD: postgres
