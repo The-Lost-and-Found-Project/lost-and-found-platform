@@ -25,6 +25,7 @@ const expected=[
 // included in the nine-file targeted bundle. Any new migration or edit
 // forces review rather than silently broadening the deployment scope.
 const currentBase=[
+["20261214160000_harden_public_read_and_prayer_trigger_functions.sql","db2d1b2bd5da35db10933d48ba0bbdd4f5d3a7f480d8d0c6c15d893def9cb2d1"],
 ["20261111182457_marriage_journey_private_progress.sql","49a03ddf4071ae1ffeb092ad9783600e54f7bc0db5d7d2beded4609f5da96bed"],
 ["20261111184730_marriage_mentor_consent.sql","2ee8724b5b46fa4025baeb40382a32d875014c3e3220b072591bb8fd8ceaf717"],
 ["20261111234134_marriage_journey_assignments.sql","cd9d60d80277f1dbfcd9819157943bbd8d2d58d9837b0d5c32376e00053dc3f7"],
