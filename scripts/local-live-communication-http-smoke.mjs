@@ -200,6 +200,23 @@ try {
  await expect(contact,a,"GET",undefined,403,"Ended meeting private contact is closed");
  read=await expect(notes,a,"GET",undefined,200,"Private notes stay available after meeting");
  check(read.note.body==="Synthetic private notes A","Saved private note is retained");
+ // Real signed-in route checks in the disposable CI database. Nothing is saved or shared by opening the suggestion.
+ // Hosted Production has service-role SELECT on this table. Mirror that existing read ACL
+ // only inside the disposable local runner, and seed rows through its fixture connection.
+ check(/^[0-9a-f-]{36}$/i.test(session)&&/^[0-9a-f-]{36}$/i.test(host),"Fixture identifiers are generated UUIDs");
+ execSql("grant select on public.study_session_live_posts to service_role; "
+   +"insert into public.study_session_live_posts(session_id,author_user_id,post_type,title,scripture_reference,is_published) values "
+   +"('"+session+"','"+host+"','scripture','CI opening reading','James 1:2-4',true),"
+   +"('"+session+"','"+host+"','announcement','CI shared closing action',null,true),"
+   +"('"+session+"','"+host+"','announcement','CI unpublished marker',null,false);");
+ read=await expect(recap,h,"GET",undefined,200,"Host opens private automatic recap suggestion");
+ check(read.autoDraft?.status==="prepared"&&read.recap?.revision===0&&read.recap?.status==="draft","Suggestion has not been saved");
+ check(read.recap.content.scripture.includes("CI opening reading")&&read.recap.content.highlights.includes("CI shared closing action"),"Suggestion uses published host material");
+ check(!JSON.stringify(read).includes("CI unpublished marker")&&!JSON.stringify(read).includes("Synthetic private notes A"),"Unpublished material and private notes stay excluded");
+ read=await expect(recap,a,"GET",undefined,200,"Attendee opens recap before host approval");
+ check(read.recap===null,"Attendee never sees the unsaved host suggestion");
+ const autoRow=await service.from("study_session_recaps").select("session_id").eq("session_id",session).maybeSingle();
+ check(!autoRow.error&&autoRow.data===null,"Opening the automatic recap did not write a record");
  await expect(recap,a,"PUT",{action:"save",revision:0,content},403,"Attendee cannot create recap");
  await expect(recap,h,"PUT",{action:"save",revision:0,content},200,"Host saves recap draft");
  read=await expect(recap,b,"GET",undefined,200,"Attendee checks unpublished recap");
