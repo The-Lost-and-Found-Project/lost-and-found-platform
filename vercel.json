@@ -11,7 +11,8 @@
       "release/lfp-faith-to-share-20261219": false,
       "release/lfp-faith-pilot-20261219": false,
       "fix/ci-public-read-function-hardening": false,
-      "feat/live-automatic-recap": false
+      "feat/live-automatic-recap": false,
+      "test/lf-live-recap-host-rehearsal": false
     }
   },
   "crons": [

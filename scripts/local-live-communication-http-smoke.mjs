@@ -200,6 +200,18 @@ try {
  await expect(contact,a,"GET",undefined,403,"Ended meeting private contact is closed");
  read=await expect(notes,a,"GET",undefined,200,"Private notes stay available after meeting");
  check(read.note.body==="Synthetic private notes A","Saved private note is retained");
+ // Real signed-in route checks in the disposable CI database. Nothing is saved or shared by opening the suggestion.
+ await insert("study_session_live_posts",{session_id:session,author_user_id:host,post_type:"scripture",title:"CI opening reading",scripture_reference:"James 1:2-4",is_published:true});
+ await insert("study_session_live_posts",{session_id:session,author_user_id:host,post_type:"announcement",title:"CI shared closing action",is_published:true});
+ await insert("study_session_live_posts",{session_id:session,author_user_id:host,post_type:"announcement",title:"CI unpublished marker",is_published:false});
+ read=await expect(recap,h,"GET",undefined,200,"Host opens private automatic recap suggestion");
+ check(read.autoDraft?.status==="prepared"&&read.recap?.revision===0&&read.recap?.status==="draft","Suggestion has not been saved");
+ check(read.recap.content.scripture.includes("CI opening reading")&&read.recap.content.highlights.includes("CI shared closing action"),"Suggestion uses published host material");
+ check(!JSON.stringify(read).includes("CI unpublished marker")&&!JSON.stringify(read).includes("Synthetic private notes A"),"Unpublished material and private notes stay excluded");
+ read=await expect(recap,a,"GET",undefined,200,"Attendee opens recap before host approval");
+ check(read.recap===null,"Attendee never sees the unsaved host suggestion");
+ const autoRow=await service.from("study_session_recaps").select("session_id").eq("session_id",session).maybeSingle();
+ check(!autoRow.error&&autoRow.data===null,"Opening the automatic recap did not write a record");
  await expect(recap,a,"PUT",{action:"save",revision:0,content},403,"Attendee cannot create recap");
  await expect(recap,h,"PUT",{action:"save",revision:0,content},200,"Host saves recap draft");
  read=await expect(recap,b,"GET",undefined,200,"Attendee checks unpublished recap");
