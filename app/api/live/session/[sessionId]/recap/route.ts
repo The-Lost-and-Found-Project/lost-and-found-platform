@@ -1,3 +1,4 @@
+import {boundedSharedRecapSources,RECAP_SOURCE_PAGE_SIZE,buildSharedRecap} from "@/lib/lf-live/recap-draft.mjs";
 import {communicationEnabled} from "@/lib/lf-live/communication-rollout";
 import {NextRequest,NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
@@ -23,11 +24,13 @@ async function access(sessionId:string){
 export async function GET(request:NextRequest,{params}:{params:Promise<{sessionId:string}>}){
  const {sessionId}=await params;const ctx=await access(sessionId);if(!ctx)return reply({error:"Recap unavailable."},403);
  if(!ctx.ended)return reply({host:ctx.host,ended:false,recap:null});
+ const sharedSources=()=>ctx.db.from("study_session_live_posts").select("id,post_type,title,body,scripture_reference").eq("session_id",sessionId).eq("author_user_id",ctx.userId).eq("is_published",true).in("post_type",["scripture","resource","question","announcement"]).order("created_at",{ascending:false}).order("id",{ascending:false}).limit(RECAP_SOURCE_PAGE_SIZE+1);
  if(request.nextUrl.searchParams.get("sources")==="shared"){
   if(!ctx.host)return reply({error:"Only the host can select recap sources."},403);
-  const {data,error}=await ctx.db.from("study_session_live_posts").select("id,post_type,title,body,scripture_reference").eq("session_id",sessionId).eq("author_user_id",ctx.userId).eq("is_published",true).in("post_type",["scripture","resource","question","announcement"]).order("created_at",{ascending:false}).limit(50);
+  const {data,error}=await sharedSources();
   if(error)return reply({error:"Could not load shared materials."},503);
-  return reply({sources:data??[]});
+  const page=boundedSharedRecapSources(data);
+  return reply({sources:page.sources,moreSourcesAvailable:page.moreAvailable});
  }
  let query=ctx.db.from("study_session_recaps").select("revision,status,content,updated_at,published_at").eq("session_id",sessionId);
  if(!ctx.host)query=query.eq("status","published");
@@ -39,7 +42,14 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{sessionI
   notificationPending=!!notificationError;
  }
  const empty=Object.fromEntries(Object.keys(RECAP_FIELDS).map(key=>[key,""]));
- return reply({host:ctx.host,ended:true,recap:data??(ctx.host?{revision:0,status:"draft",content:empty}:null),notificationPending});
+ // Never replace a saved or published recap. Only an authenticated host of an ended meeting gets an automatic draft.
+ if(ctx.host&&!data){
+  const {data:sources,error:sourceError}=await sharedSources();
+  const page=boundedSharedRecapSources(sources);
+  const draft=buildSharedRecap(page.sources);
+  return reply({host:true,ended:true,recap:{revision:0,status:"draft",content:sourceError?empty:draft.content},notificationPending:false,autoDraft:{status:sourceError?"unavailable":draft.included?"prepared":"empty",omitted:draft.omitted,moreSourcesAvailable:!sourceError&&page.moreAvailable}});
+ }
+ return reply({host:ctx.host,ended:true,recap:data??null,notificationPending});
 }
 export async function PUT(request:NextRequest,{params}:{params:Promise<{sessionId:string}>}){
  const {sessionId}=await params;const ctx=await access(sessionId);

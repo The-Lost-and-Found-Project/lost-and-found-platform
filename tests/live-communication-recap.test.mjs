@@ -40,7 +40,7 @@ test("recap source selector offers only host-authored published meeting-wide mat
  assert.match(api,/\.eq\("author_user_id",ctx.userId\)\.eq\("is_published",true\)\.in\("post_type",\["scripture","resource","question","announcement"\]\)/);
  const ui=fs.readFileSync("components/MeetingRecap.tsx","utf8");
  assert.match(ui,/onClick=\{\(\)=>addSource\(source\)\}/);
- assert.match(ui,/Nothing is imported automatically/);
+ assert.match(ui,/initial private draft uses your published Scripture/);
 });
 
 test("recap availability exposes metadata only to verified active hosts and attendees",()=>{

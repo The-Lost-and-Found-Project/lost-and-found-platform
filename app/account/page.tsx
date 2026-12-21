@@ -17,5 +17,5 @@ export default async function AccountPage() {
 
   const available=await readAvailableRecaps();
   return <><AccountClient email={user.email ?? ""} createdAt={user.created_at} />
-    {process.env.LFP_LIVE_COMMUNICATION_ENABLED==="true"&&<div className="mx-auto max-w-4xl px-4 pb-6"><Link href="/account/meeting-history" className="text-sm font-bold underline">Meeting history &amp; notes{available.length>0&&<span className="ml-2 text-xs font-semibold"> · {available.length} published {available.length===1?"recap":"recaps"} available</span>}</Link></div>}</>;
+    <div className="mx-auto max-w-4xl px-4 pb-6"><Link href="/account/meeting-history" className="text-sm font-bold underline">{process.env.LFP_LIVE_COMMUNICATION_ENABLED==="true"?"Meeting history & notes":"Meeting history"}{available.length>0&&<span className="ml-2 text-xs font-semibold"> · {available.length} published {available.length===1?"recap":"recaps"} available</span>}</Link></div></>;
 }
