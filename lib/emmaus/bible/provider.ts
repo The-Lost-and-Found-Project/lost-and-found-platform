@@ -119,7 +119,7 @@ async function getNltChapter(book: string, chapter: number): Promise<BibleChapte
   const query = new URLSearchParams({ "content-type": "text", "include-notes": "false", "include-titles": "false", "include-chapter-numbers": "false", "include-verse-numbers": "true" });
   const response = await request<{ data: { content: string; reference: string; copyright?: string }; meta?: { fumsId?: string; fumsToken?: string } }>(`/bibles/${encodeURIComponent(bible.id)}/chapters/${encodeURIComponent(`${apiBook.id}.${chapter}`)}?${query}`);
   const content = response.data.content.trim();
-  const markers = Array.from(content.matchAll(/\\[(\\d+)\\]/g));
+  const markers = Array.from(content.matchAll(/\[(\d+)\]/g));
   const verses = markers.map((match, index) => {
     const start = (match.index ?? 0) + match[0].length;
     const end = index + 1 < markers.length ? markers[index + 1].index ?? content.length : content.length;
